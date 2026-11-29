@@ -2,6 +2,83 @@
 
 Notable changes to Parenthèse. Dates are in YYYY-MM-DD format.
 
+## 1.8.0 (2026-12-01)
+
+### Getting started
+
+- "Create my tree" opens "Start with yourself" straight away. The tree comes before the account: it lives under a provisional account with no email or password, and "Keep your tree" asks for one at the fifth person or the first share. A provisional tree with no visit for 30 days is deleted. In the browsers built into Instagram, Facebook or Messenger, the prompt comes at the first person, since the tree would not follow into Safari or Chrome (#251, #259, #266).
+- A provisional tree says when it will be deleted. "Keep your tree" gives the date, a line at the top of the tree repeats it at each visit with "Keep my tree", and it turns red for someone who comes back less than 7 days before the deletion (#293).
+- "Continue with Google" through the existing OIDC sign-in. The client secret is sent in the request body when the provider announces it, as Google requires. The button is hidden in in-app browsers, where Google refuses sign-in, and a provisional tree follows the account from "Sign in" too (#259, #261, #262).
+- The father and mother are drawn as dashed "?" boxes around the first person, then the grandparents once a parent is in, up to the grandparents. The add form is short, and "+" is separate from the pencil. A single box serves every sibling who has only that parent (#253, #267).
+- An empty tree shows a first portrait, "You", where the first person will appear, instead of a floating card (#277).
+- "I already have a tree" asks where the tree is: Geneanet, Heredis, MyHeritage, Ancestry, Filae, FamilySearch, Gramps or another software. Picking one shows where to find the GEDCOM file in two steps and what happens to the photos. The choice is optional, the file field works as before. A link with `?account=register&start=import` opens tree creation straight on the import (#292).
+- A tree name already taken gets a suffix (`famille-martin-2`) instead of an error. Old addresses of a renamed tree redirect to the new one (#256, #266).
+
+### Family links
+
+- The share link carries the tree password after the `#` (`/arbre/<slug>#cle=…`), which never reaches the server: the link opens the tree without anything to copy. Old links still go through the password screen. A new link pasted in a tab already open is read too (#247, #254, #260).
+- A relative is welcomed by first name, "Is this you, Claire?", and sends one photo at a time with who is on it (#248, #249, #254).
+- A relative's access lasts 30 days instead of 24 hours, so coming back the next day from the browser history works. Changing the tree password still ends every access (#264).
+- Messages a family can read: a cut connection, a server error or a rate limit say what happened and how long to wait (#263, #264).
+
+### Tree
+
+- Living or deceased is a visible two-way choice, in the add form and in Infos. Choosing deceased shows the date and place right away, and a birth more than 110 years ago starts as deceased (#274).
+- Portrait shape for the whole tree: varied (as before), round, square or Polaroid, in Tree settings > Display, now with a preview of the tree (#275).
+- A person with no photo shows a quiet silhouette instead of initials (#252).
+- On their birthday, a living person with an exact birth date wears a paper hat and "98 today" replaces their birth year. Confetti go off when the tree opens, once a day per device, and not when the device asks for reduced motion (#241).
+- A partner added without children no longer sits between a person and the parent of their children (#276).
+- Siblings put in order by hand keep that order (#284).
+- With family tabs turned off, every in-law family is drawn and no tab badge is left (#280).
+- Deleting a parent no longer detaches the children from the other parent (#265).
+- A person with neither first nor last name can be saved (#255).
+- A moment typed by hand gets its type when its name is known: "Burial" or "Residence" typed in "What?" saves a real burial or residence, exported as BURI or RESI (#289).
+- "Burial" is among the suggested moments (#289).
+- Ancestor families sit in the order of their lines: when both pairs of grandparents have their own parents in the tree, each pair's parents sit above them instead of after everyone else. A couple is centred over its children, and the children of a second marriage sit under that union (#290).
+
+### Tree picture and link previews
+
+- A tree's picture is its first letter, an icon from a menu of 20, or a cropped photo. It shows in the menu, the tree list, the invitation, the browser tab and the home screen (#270).
+- A `/arbre/…` link pasted in WhatsApp, Messenger or iMessage shows the tree's name and its picture in a frame. No person's name and no count. The picture can be read without the password (#271, #272).
+
+### Memories
+
+- Videos have a thumbnail. For YouTube, the server fetches it once from i.ytimg.com and serves it itself, so the family's browser still doesn't contact YouTube before playing. For an uploaded video, the browser takes a frame at upload (#278).
+- Videos, voice recordings and documents up to the announced 20 MB really go through. Above about 9 MB they were refused before (#268).
+- A file changed or moved after it was chosen asks to be chosen again, instead of "try again" (#281).
+- A link pasted in the source of a moment or a memory opens with a click (#289).
+
+### Search
+
+- Search ignores accents, hyphens and apostrophes, takes words in any order, and finds a birth name or one word of a place ("brive" finds Brive-la-Gaillarde) (#268).
+
+### Export
+
+- The GEDCOM export keeps a child of a single parent and is reserved to the tree's managers. A large GEDCOM is checked before import (#265).
+
+### Languages
+
+- The interface is in Chinese and Italian, each with its own kinship terms, and Italian month names are understood in dates. Thanks to Arc676 (#273, #285).
+- Chinese, Japanese and Korean names show the family name first with no space (房仕龙), and search finds a single character. Their family name is no longer in italics (#258, #279, #289).
+- In French, a second cousin is "Cousin issu de germain", and uncles and nephews go on past great-uncle: "Arrière-grand-oncle", "Arrière-petit-neveu", where a great-great-uncle read "5 liens" (#238).
+
+### Interface
+
+- Short messages ("Saved", "Undo") sit at the top left instead of over the tree and the dock (#257).
+- The tree settings tabs fit on one line on a phone (#269).
+
+### Privacy
+
+- The hosted instance measures its audience without cookies or local storage: the visit id lives in memory and goes with the tab (#287, #288).
+
+### Update
+
+There are six database changes (provisional accounts, old tree addresses, last visit, tree photo, portrait shape, sibling order). With Docker, `docker compose pull` and `docker compose up -d` apply them on start.
+
+With `ALLOW_REGISTRATION=true` (the default), anyone who reaches the instance can now start a tree without an account; set it to `false` to keep sign-up closed, which turns provisional trees off too. `JWT_TREE_ACCESS_EXPIRES_IN` defaults to `30d`. The bundled nginx accepts 30 MB requests.
+
+Dependencies are updated, including `cross-spawn` 7.1.2 for a critical advisory and `effect` 3.22.1 under Prisma (#296, #297, #299).
+
 ## 1.7.0 (2026-11-15)
 
 ### Languages
