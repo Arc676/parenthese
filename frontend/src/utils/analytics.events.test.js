@@ -112,6 +112,15 @@ describe('propriétés communes et identité', () => {
     expect(posthog.register).toHaveBeenLastCalledWith(expect.objectContaining({ tree_kind: 'account', app_version: expect.any(String) }))
   })
 
+  it('envoie tout de suite, par beacon, un évènement parti quand la page se ferme', async () => {
+    fakePage('https://app.parenthese.io/')
+    const analytics = await loadWithKey()
+    analytics.trackAppEvent('tree_time_spent', { seconds: 42 }, { leaving: true })
+    expect(posthog.capture).toHaveBeenLastCalledWith('tree_time_spent', { seconds: 42 }, { send_instantly: true, transport: 'sendBeacon' })
+    analytics.trackAppEvent('tree_viewed', { via: 'key' })
+    expect(posthog.capture).toHaveBeenLastCalledWith('tree_viewed', { via: 'key' })
+  })
+
   it('garde les évènements partis avant le chargement de PostHog', async () => {
     fakePage('https://app.parenthese.io/')
     vi.stubEnv('VITE_POSTHOG_KEY', 'phc_test')

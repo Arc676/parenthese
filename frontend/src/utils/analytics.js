@@ -231,10 +231,12 @@ export function toErrorCode(error) {
   return code || 'unknown'
 }
 
-export function trackAppEvent(eventName, properties = {}) {
+// leaving : la page se ferme, l'évènement part tout de suite par sendBeacon au lieu d'attendre le prochain envoi groupé
+export function trackAppEvent(eventName, properties = {}, { leaving = false } = {}) {
   if (!eventName) return
   if (ph) {
-    ph.capture(eventName, properties)
+    if (leaving) ph.capture(eventName, properties, { send_instantly: true, transport: 'sendBeacon' })
+    else ph.capture(eventName, properties)
     return
   }
   enqueue({ type: 'capture', eventName, properties })

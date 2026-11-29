@@ -1030,7 +1030,7 @@ function App() {
       if (!shareSegmentStartedAtRef.current) return
       const seconds = Math.max(1, Math.round((Date.now() - shareSegmentStartedAtRef.current) / 1000))
       shareSegmentStartedAtRef.current = 0
-      trackAppEvent('tree_time_spent', { seconds, tree_id: opaqueTreeId })
+      trackAppEvent('tree_time_spent', { seconds, tree_id: opaqueTreeId }, { leaving: true })
     }
     const handleVisibilityChange = () => {
       if (document.visibilityState === 'hidden') sendSegment()
