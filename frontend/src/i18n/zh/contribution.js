@@ -217,6 +217,7 @@ export default {
   "Il manque votre prénom": "还缺少你的名字",
   "Copiez-le à la main": "手动复制",
   "La connexion a été coupée. Vérifiez le réseau, puis réessayez.": "连接已中断。请检查网络后重试。",
+  "Ce fichier n'a pas pu être lu. Il a peut-être changé depuis que vous l'avez choisi. Choisissez-le de nouveau.": "无法读取这个文件。它或许被选择后被改编了。请重新试一次。",
   "Ça n'a pas marché. Réessayez dans un moment.": "操作失败。请稍后重试。",
   "Cette photo est au format HEIC, que Parenthèse ne lit pas encore. Envoyez-la en JPEG, ou faites-en une capture d'écran.": "这张照片是HEIC格式，Parenthèse 目前还无法读取。请以JPEG格式发送，或截屏后再发送。",
   "Souvenir pour {name}": "{name}的回忆",
