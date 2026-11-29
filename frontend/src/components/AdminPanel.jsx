@@ -27,6 +27,7 @@ import { readGedcomBundle, zipErrorMessage } from '../utils/gedcomBundle.js'
 import Skeleton from './Skeleton.jsx'
 import TreeVisualField from './TreeVisualField.jsx'
 import PortraitShapeField from './PortraitShapeField.jsx'
+import { trackAppEvent } from '../utils/analytics.js'
 import DisplayPreview from './DisplayPreview.jsx'
 import { visualModeOf, visualPayload } from '../utils/treeVisual.js'
 
@@ -195,6 +196,7 @@ const AdminPanel = ({
     setSuccessMessage('')
     try {
       await updateTreeSettings(treeId, { surnameUppercase: on }, authToken)
+      trackAppEvent('display_setting_changed', { setting: 'surname_uppercase', value: on ? 'on' : 'off' })
     } catch {
       onSurnameUppercaseChange?.(!on)
       setErrorMessage(t("Impossible d'enregistrer ce réglage."))
@@ -203,7 +205,6 @@ const AdminPanel = ({
     }
   }
 
-  // Forme des portraits, réglage de l'arbre comme les capitales : toute la famille voit les mêmes cadres
   const handlePortraitShapeChange = async (shape) => {
     if (!treeId || !authToken || savingPortraitShape) return
     const previous = portraitShape
@@ -213,6 +214,7 @@ const AdminPanel = ({
     setSuccessMessage('')
     try {
       await updateTreeSettings(treeId, { portraitShape: shape }, authToken)
+      trackAppEvent('display_setting_changed', { setting: 'portrait_shape', value: shape })
     } catch {
       onPortraitShapeChange?.(previous)
       setErrorMessage(t("Impossible d'enregistrer ce réglage."))
@@ -242,8 +244,7 @@ const AdminPanel = ({
         ...visualPayload(treeVisual),
       }
 
-      // Seulement quand le nom change : un arbre à suffixe (famille-martin-2) ne redemande rien à chaque
-      // enregistrement. L'ancienne adresse reste à l'arbre, les liens déjà envoyés marchent encore.
+      // Un arbre à suffixe (famille-martin-2) ne redemande rien tant que le nom ne change pas
       const normalized = normalizeSlug(nextName)
       const slugWillChange = nextName !== tree.name && normalized && normalized !== tree.slug
       if (slugWillChange) {
@@ -255,7 +256,9 @@ const AdminPanel = ({
         }
       }
 
+      const previousVisual = visualModeOf(tree).mode
       const updated = await updateTree(treeId, payload, authToken)
+      if (treeVisual.mode !== previousVisual) trackAppEvent('display_setting_changed', { setting: 'tree_visual', value: treeVisual.mode })
       setTree(updated)
       setTreeName(updated?.name || nextName)
       setTreeDescription(updated?.description || '')

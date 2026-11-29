@@ -1,30 +1,29 @@
+import { isInAppBrowser } from './inAppBrowser.js'
+
 let ph = null
 let initStarted = false
 let enabled = false
 const queuedEvents = []
 const MAX_QUEUED_EVENTS = 100
+const commonProps = {}
 
 function flushQueue() {
   if (!ph) return
   while (queuedEvents.length > 0) {
     const next = queuedEvents.shift()
-    if (next.type === 'identify' && typeof ph.identify === 'function') {
-      ph.identify(next.distinctId, next.properties)
-      continue
-    }
-    if (next.type === 'reset' && typeof ph.reset === 'function') {
-      ph.reset()
-      continue
-    }
-    if (next.type === 'capture' && typeof ph.capture === 'function') {
-      ph.capture(next.eventName, next.properties)
-    }
+    if (next.type === 'identify') ph.identify(next.distinctId, next.properties, next.setOnce)
+    else if (next.type === 'reset') ph.reset()
+    else if (next.type === 'register') ph.register(next.properties)
+    else if (next.type === 'capture') ph.capture(next.eventName, next.properties)
   }
 }
 
-// L'adresse d'un arbre (/arbre/<slug>) vaut clé d'accès en lecture : elle ne quitte jamais le
-// navigateur. Toute chaîne envoyée à PostHog ($current_url, $pathname, $referrer,
-// $initial_current_url, $session_entry_url, propriétés de personne...) est réécrite en /arbre/:slug.
+function enqueue(entry) {
+  if (!enabled || queuedEvents.length >= MAX_QUEUED_EVENTS) return
+  queuedEvents.push(entry)
+}
+
+// L'adresse d'un arbre (/arbre/<slug>) vaut clé d'accès en lecture : elle ne quitte jamais le navigateur.
 const TREE_PATH_RE = /\/arbre\/[^/?#\s]+/g
 const TREE_PATH_ENCODED_RE = /%2Farbre%2F(?:(?!%2F|%3F|%23)[^&#\s])+/gi
 
@@ -52,21 +51,64 @@ export function scrubAnalyticsEvent(event) {
   return next
 }
 
-// Source d'arrivée (?source=hn, landing, app-shared...) : lue à l'ouverture et gardée en mémoire le temps
-// de la visite, pour que l'inscription dise d'où vient le visiteur même après quelques clics. Rien n'est
-// écrit sur l'appareil : la mesure d'audience ne pose ni cookie ni stockage local, donc aucun consentement
-// à demander. La première source connue gagne, « direct » ne remplace jamais une vraie source.
-let arrivalSource = ''
+const BRIDGE_PARAMS = ['ph', 'phs', 'ref']
+const BRIDGE_ID_RE = /^[A-Za-z0-9-]{8,64}$/
+const KNOWN_REFS = ['google', 'bing', 'duckduckgo', 'qwant', 'ecosia', 'yahoo', 'facebook', 'instagram', 'messenger', 'linkedin', 'reddit', 'youtube', 'tiktok', 'github', 'chatgpt', 'perplexity', 'autre']
 
-// fallback : source donnée par l'app quand l'adresse n'en porte pas (arbre-partage, demo), au même rang
+let arrivalSource = ''
+let bridge = null
+
+function cleanSource(value) {
+  return String(value || '').trim().toLowerCase().replace(/[^a-z0-9_-]/g, '').slice(0, 40)
+}
+
+export function refFromDomain(domain) {
+  const host = String(domain || '').toLowerCase().replace(/^www\./, '')
+  if (!host) return ''
+  if (/(^|\.)parenthese\.io$/.test(host)) return ''
+  if (/^(chat\.openai\.com|chatgpt\.com)$/.test(host)) return 'chatgpt'
+  if (host === 'l.facebook.com' || host === 'lm.facebook.com' || host === 'm.facebook.com') return 'facebook'
+  if (host === 'l.instagram.com') return 'instagram'
+  const match = KNOWN_REFS.find((name) => new RegExp(`(^|\\.)${name}\\.[a-z.]+$`).test(host))
+  return match || 'autre'
+}
+
+export function readBridge() {
+  if (bridge) return bridge
+  bridge = { distinctId: '', sessionId: '', ref: '' }
+  try {
+    const url = new URL(window.location.href)
+    const params = url.searchParams
+    const distinctId = params.get('ph') || ''
+    const sessionId = params.get('phs') || ''
+    const ref = cleanSource(params.get('ref'))
+    if (BRIDGE_ID_RE.test(distinctId)) bridge.distinctId = distinctId
+    if (BRIDGE_ID_RE.test(sessionId)) bridge.sessionId = sessionId
+    if (KNOWN_REFS.includes(ref)) bridge.ref = ref
+    if (!bridge.ref) {
+      const external = document.referrer ? new URL(document.referrer).hostname : ''
+      bridge.ref = refFromDomain(external)
+    }
+    if (BRIDGE_PARAMS.some((name) => params.has(name))) {
+      BRIDGE_PARAMS.forEach((name) => params.delete(name))
+      window.history.replaceState(window.history.state, '', `${url.pathname}${url.search}${url.hash}`)
+    }
+  } catch {
+    return bridge
+  }
+  return bridge
+}
+
 export function rememberSource(fallback = '') {
   if (arrivalSource) return
   try {
-    const fromUrl = new URLSearchParams(window.location.search).get('source') || fallback
-    const clean = String(fromUrl || '').trim().toLowerCase().replace(/[^a-z0-9_-]/g, '').slice(0, 40)
-    if (clean && clean !== 'direct') arrivalSource = clean
+    const clean = cleanSource(new URLSearchParams(window.location.search).get('source') || fallback)
+    if (clean && clean !== 'direct') {
+      arrivalSource = clean
+      if (initStarted) setCommonProps({ source: clean })
+    }
   } catch {
-    // Adresse illisible : l'inscription partira sans source
+    arrivalSource = ''
   }
 }
 
@@ -74,36 +116,40 @@ export function getSource() {
   return arrivalSource || 'direct'
 }
 
-function normalizeRole(value) {
-  return String(value || '').trim().toLowerCase()
+export function getArrivalRef() {
+  return readBridge().ref || ''
+}
+
+export function getAppVersion() {
+  return import.meta.env.VITE_APP_VERSION || 'dev'
 }
 
 export function initAppAnalytics() {
   if (initStarted) return
   initStarted = true
+  const { distinctId, sessionId } = readBridge()
   rememberSource()
 
   const key = import.meta.env.VITE_POSTHOG_KEY
   if (!key) return
 
   enabled = true
+  Object.assign(commonProps, { app_version: getAppVersion(), in_app: isInAppBrowser(), bridged: Boolean(distinctId), source: getSource(), arrival_ref: getArrivalRef() || 'aucun' })
+  const bootstrap = distinctId ? { distinctID: distinctId, ...(sessionId ? { sessionID: sessionId } : {}) } : undefined
   import('posthog-js')
     .then(({ default: posthog }) => {
       posthog.init(key, {
         api_host: import.meta.env.VITE_POSTHOG_HOST || 'https://us.i.posthog.com',
-        // Ni cookie ni stockage local : l'identifiant de visite vit en mémoire et disparaît avec l'onglet.
         persistence: 'memory',
+        ...(bootstrap ? { bootstrap } : {}),
         defaults: '2026-01-30',
         person_profiles: 'identified_only',
         autocapture: false,
         capture_pageview: false,
         disable_session_recording: true,
-        // Aucun feature flag dans le code. Sans ça, /flags recevrait les propriétés de personne
-        // ($initial_current_url...), que before_send ne voit pas.
+        // /flags recevrait les propriétés de personne ($initial_current_url), que before_send ne voit pas
         advanced_disable_flags: true,
-        // Verrouillé dans le code plutôt que laissé au tableau de bord PostHog : clics morts, cartes de chaleur
-        // et exceptions enverraient le texte des éléments (des noms de la famille) ou des messages d'erreur, que
-        // before_send ne nettoie pas. Aucun script externe (replay, sondages, site apps), la CSP n'en autorise pas.
+        // Le texte des éléments et des erreurs (des noms de la famille) échapperait à before_send
         capture_dead_clicks: false,
         capture_heatmaps: false,
         capture_exceptions: false,
@@ -115,6 +161,7 @@ export function initAppAnalytics() {
         disable_external_dependency_loading: true,
         before_send: scrubAnalyticsEvent,
       })
+      posthog.register({ ...commonProps })
       ph = posthog
       flushQueue()
     })
@@ -122,6 +169,14 @@ export function initAppAnalytics() {
       enabled = false
       queuedEvents.length = 0
     })
+}
+
+export function setCommonProps(properties) {
+  const changed = Object.entries(properties).some(([key, value]) => commonProps[key] !== value)
+  if (!changed) return
+  Object.assign(commonProps, properties)
+  if (ph) ph.register(properties)
+  else enqueue({ type: 'register', properties })
 }
 
 function fnv1aHash(input) {
@@ -138,11 +193,29 @@ export function toOpaqueTreeId(treeId) {
   return fnv1aHash(String(treeId))
 }
 
-export function toJourneyRole(rawRole) {
-  const role = normalizeRole(rawRole)
-  if (role === 'visitor') return 'visitor'
-  if (role === 'contributor') return 'contributor_anon'
-  return null
+export function toTreeKind({ accessMode, provisional = false } = {}) {
+  const mode = String(accessMode || '').toLowerCase()
+  if (mode === 'demo') return 'demo'
+  if (mode === 'share') return 'shared'
+  if (mode === 'member') return provisional ? 'provisional' : 'account'
+  return 'none'
+}
+
+// Un même mot de passe ouvre en lecture et en contribution : le rôle du jeton ne distingue plus la famille
+export function toJourneyRole({ accessMode, role, authenticated = false } = {}) {
+  const mode = String(accessMode || '').toLowerCase()
+  const tokenRole = String(role || '').trim().toLowerCase()
+  if (mode === 'demo') return 'demo'
+  if (mode === 'share') {
+    if (tokenRole === 'visitor') return 'visitor'
+    return authenticated ? 'family_account' : 'family'
+  }
+  if (mode === 'member') {
+    if (tokenRole === 'owner') return 'owner'
+    if (tokenRole === 'admin') return 'manager'
+    return 'member'
+  }
+  return 'none'
 }
 
 export function toInteractionMediaType(rawType) {
@@ -152,40 +225,47 @@ export function toInteractionMediaType(rawType) {
   return 'text'
 }
 
+export function toErrorCode(error) {
+  const raw = error?.payload?.error || error?.code || (error?.status ? `http_${error.status}` : '')
+  const code = String(raw || '').toLowerCase().replace(/[^a-z0-9_]/g, '').slice(0, 40)
+  return code || 'unknown'
+}
+
 export function trackAppEvent(eventName, properties = {}) {
   if (!eventName) return
-
-  if (ph && typeof ph.capture === 'function') {
+  if (ph) {
     ph.capture(eventName, properties)
     return
   }
-
-  if (!enabled) return
-  if (queuedEvents.length >= MAX_QUEUED_EVENTS) return
-  queuedEvents.push({ type: 'capture', eventName, properties })
+  enqueue({ type: 'capture', eventName, properties })
 }
 
-export function identifyUser(distinctId, properties = {}) {
+export function identifyUser(distinctId) {
   const normalizedDistinctId = String(distinctId || '').trim()
   if (!normalizedDistinctId) return
-
-  if (ph && typeof ph.identify === 'function') {
-    ph.identify(normalizedDistinctId, properties)
+  const setOnce = { first_source: getSource(), first_ref: getArrivalRef() || 'aucun', first_bridged: Boolean(readBridge().distinctId) }
+  if (ph) {
+    ph.identify(normalizedDistinctId, {}, setOnce)
     return
   }
+  enqueue({ type: 'identify', distinctId: normalizedDistinctId, properties: {}, setOnce })
+}
 
-  if (!enabled) return
-  if (queuedEvents.length >= MAX_QUEUED_EVENTS) return
-  queuedEvents.push({ type: 'identify', distinctId: normalizedDistinctId, properties })
+// Un arbre provisoire qui rejoint un compte déjà identifié : posthog-js ne fusionne pas deux personnes identifiées
+export function mergeIdentity(previousDistinctId, nextDistinctId) {
+  const previous = String(previousDistinctId || '').trim()
+  const next = String(nextDistinctId || '').trim()
+  if (!previous || !next || previous === next) return
+  identifyUser(next)
+  trackAppEvent('$merge_dangerously', { alias: previous })
 }
 
 export function resetUser() {
-  if (ph && typeof ph.reset === 'function') {
+  if (ph) {
     ph.reset()
+    ph.register({ ...commonProps })
     return
   }
-
-  if (!enabled) return
-  if (queuedEvents.length >= MAX_QUEUED_EVENTS) return
-  queuedEvents.push({ type: 'reset' })
+  enqueue({ type: 'reset' })
+  enqueue({ type: 'register', properties: { ...commonProps } })
 }

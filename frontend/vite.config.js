@@ -1,15 +1,20 @@
+import { execSync } from 'node:child_process'
 import { defineConfig, loadEnv } from 'vite'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 
-// https://vite.dev/config/
+function appVersion(env) {
+  if (env.VITE_APP_VERSION) return env.VITE_APP_VERSION
+  try {
+    return execSync('git describe --tags --always', { stdio: ['ignore', 'pipe', 'ignore'] }).toString().trim() || 'dev'
+  } catch {
+    return 'dev'
+  }
+}
+
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), '')
-  // Dev seulement : VITE_DEV_PROXY_TARGET fait passer l'API et les médias par le serveur Vite, avec
-  // VITE_API_BASE_URL vide (même origine). Deux usages, voir .env.development.local :
-  //   - https://app.parenthese.io : tester le front local sur un arbre réel (nginx retire /api côté prod)
-  //   - http://127.0.0.1:4000 + VITE_DEV_PROXY_STRIP_API=1 : backend local, Vite retire /api comme nginx
-  //     (sans ça, les liens partagés /api/arbre/:slug et les médias /api/... répondent 404 en local)
+  // Dev seulement : un front local sur l'API de prod, ou un backend local dont Vite retire /api comme nginx
   const proxyTarget = env.VITE_DEV_PROXY_TARGET
   const stripApi = env.VITE_DEV_PROXY_STRIP_API === '1'
   const proxy = proxyTarget
@@ -22,9 +27,9 @@ export default defineConfig(({ mode }) => {
 
   return {
     plugins: [react(), tailwindcss()],
+    define: { 'import.meta.env.VITE_APP_VERSION': JSON.stringify(appVersion(env)) },
     server: { proxy },
-    // Mêmes navigateurs qu'avec Vite 7 : Vite 8 relève sa cible par défaut (Safari 16.4, Chrome 111),
-    // et la famille ouvre souvent l'arbre sur un vieil iPad ou un ancien téléphone
+    // La famille ouvre souvent l'arbre sur un vieil iPad : Vite 8 relève sa cible par défaut
     build: { target: ['chrome107', 'edge107', 'firefox104', 'safari16'] },
     test: {
       environment: 'node',

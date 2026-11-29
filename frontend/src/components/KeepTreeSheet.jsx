@@ -6,11 +6,6 @@ import { dateLocale, t } from '../i18n/index.js'
 import { richText, withEmphasis } from '../utils/richText.jsx'
 import { PRIVACY_URL } from '../utils/siteLinks.js'
 
-// « Gardez votre arbre » (#251) : l'arbre fait avant le compte reçoit un compte. Ne demande que ce qui manque,
-// l'email et le mot de passe, ou le fournisseur de connexion : le prénom et le nom sont déjà dans l'arbre.
-// reason : 'fifth' (cinquième personne, une seule fois ; la première dans le navigateur d'une appli), 'share'
-// (envoyer l'arbre demande un compte), 'manager' (inviter un co-gérant aussi), 'return' (retour après plus de 23 jours,
-// l'arbre allait s'effacer), 'menu'.
 function formatDay(value) {
   const date = value ? new Date(value) : null
   if (!date || Number.isNaN(date.getTime())) return ''
@@ -34,13 +29,12 @@ function KeepTreeSheet({
   const [password, setPassword] = useState('')
 
   useEffect(() => {
-    const onKey = (event) => { if (event.key === 'Escape' && !loading) onClose?.() }
+    const onKey = (event) => { if (event.key === 'Escape' && !loading) onClose?.('escape') }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
   }, [loading, onClose])
 
   const forShare = reason === 'share'
-  // Envoyer ou inviter : la personne attend autre chose que le compte, « Annuler » la ramène où elle était
   const blocking = forShare || reason === 'manager'
   const lastVisit = formatDay(lastVisitAt)
   const title = forShare
@@ -64,7 +58,7 @@ function KeepTreeSheet({
   }
 
   return (
-    <div className="pz-overlay" role="dialog" aria-modal="true" aria-labelledby="keepTreeTitle" onClick={(event) => { if (event.target === event.currentTarget && !loading) onClose?.() }}>
+    <div className="pz-overlay" role="dialog" aria-modal="true" aria-labelledby="keepTreeTitle" onClick={(event) => { if (event.target === event.currentTarget && !loading) onClose?.('backdrop') }}>
       <form className="pz-modal keep-tree" onSubmit={handleSubmit}>
         <div className="pz-modal-head">
           <h2 id="keepTreeTitle" className="pz-title">{withEmphasis(title)}</h2>
@@ -106,7 +100,6 @@ function KeepTreeSheet({
 
         {errorMessage && <div className="pz-error" role="alert">{errorMessage}</div>}
 
-        {/* Même consentement que l'inscription : garder l'arbre, c'est créer le compte */}
         <p className="pz-small pz-auth-legal">
           {richText(
             t('En créant un compte, vous acceptez {slot}.'),
@@ -117,7 +110,7 @@ function KeepTreeSheet({
         </p>
 
         <div className="pz-modal-actions keep-tree-actions">
-          <button type="button" className="pz-btn pz-btn--ghost" onClick={onClose} disabled={loading}>
+          <button type="button" className="pz-btn pz-btn--ghost" onClick={() => onClose?.('button')} disabled={loading}>
             {blocking ? t('Annuler') : t('Plus tard')}
           </button>
           {passwordLogin && (

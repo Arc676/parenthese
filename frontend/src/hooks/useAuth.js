@@ -13,7 +13,7 @@ import {
   updateLastOpenedTree,
 } from '../api/authApi'
 import { listTrees } from '../api/treeApi'
-import { getSource, trackAppEvent } from '../utils/analytics'
+import { getSource, mergeIdentity, toErrorCode, trackAppEvent } from '../utils/analytics'
 import { getAccountDeletionErrorMessage, getAccountErrorMessage } from '../utils/errorMessages'
 import { clearAccountLocalData } from '../utils/localHygiene.js'
 
@@ -51,10 +51,8 @@ export function useAuth() {
   const [accountError, setAccountError] = useState('')
 
   const authenticated = Boolean(userAuth.token)
-  // Arbre fait avant le compte (#251) : session sans email, à garder avant 30 jours
   const provisional = authenticated && userAuth.user?.provisional === true
 
-  // Prénom du compte : lu sur le serveur, gardé dans le profil local pour le bandeau de la porte
   const refreshAccountProfile = async (token) => {
     try {
       const response = await fetchAccountProfile(token)
@@ -63,7 +61,7 @@ export function useAuth() {
       saveUserProfile(merged)
       setUserAuth((current) => (current.token === token ? { ...current, user: merged } : current))
     } catch {
-      // Profil non lu : le bandeau reste neutre, la session n'est pas touchée
+      return
     }
   }
 
@@ -76,9 +74,14 @@ export function useAuth() {
     return { trees, lastOpenedTree: lastTree }
   }
 
-  // Session ouverte : jeton et profil gardés sur l'appareil, puis les arbres du compte
-  const openSession = async (token, user) => {
-    if (loadUserProfile()?.provisional === true && user?.provisional !== true) trackAppEvent('account_kept', { source: getSource() })
+  const openSession = async (token, user, measure = {}) => {
+    const previous = loadUserProfile()
+    if (previous?.provisional === true && user?.provisional !== true) {
+      mergeIdentity(previous.id, user?.id)
+      trackAppEvent('account_kept', { method: measure.method || 'password', reason: measure.keepReason || 'menu', joined_existing: Boolean(user?.id && previous.id && user.id !== previous.id), source: getSource() })
+    } else if (measure.method && measure.method !== 'register') {
+      trackAppEvent('signed_in', { method: measure.method, from: measure.from || 'account' })
+    }
     localStorage.setItem(USER_TOKEN_STORAGE_KEY, token)
     saveUserProfile(user || null)
     setUserAuth({ token, user })
@@ -91,12 +94,12 @@ export function useAuth() {
   }
 
   // Depuis un arbre provisoire, la session part avec la connexion : l'arbre rejoint le compte retrouvé
-  const handleLogin = (email, password) => signIn(() => loginUser(email, password, provisional ? userAuth.token : ''))
+  const handleLogin = (email, password, measure = {}) => signIn(() => loginUser(email, password, provisional ? userAuth.token : ''), { ...measure, method: 'login' })
 
-  // Retour d'une connexion OIDC : le jeton de passage devient une session, comme une connexion par mot de passe
-  const handleOidcExchange = (code) => signIn(() => exchangeOidcCode(code))
+  const handleOidcExchange = (code, measure = {}) => signIn(() => exchangeOidcCode(code), { ...measure, method: 'oidc' })
 
-  const signIn = async (request) => {
+  const signIn = async (request, measure) => {
+    const wasProvisional = loadUserProfile()?.provisional === true
     setAccountLoading(true)
     setAccountError('')
 
@@ -107,9 +110,10 @@ export function useAuth() {
         ...(storedProfile && storedProfile.email === result.user?.email ? storedProfile : {}),
         ...(result.user || {}),
       }
-      await openSession(result.token, mergedUser)
+      await openSession(result.token, mergedUser, measure)
       return true
     } catch (error) {
+      trackAppEvent(wasProvisional ? 'keep_failed' : 'sign_in_failed', { method: measure.method, ...(wasProvisional ? { reason: measure.keepReason || 'menu' } : { from: measure.from || 'account' }), error: toErrorCode(error) })
       setAccountError(getAccountErrorMessage(error))
       return false
     } finally {
@@ -127,7 +131,7 @@ export function useAuth() {
         ...(result.user || {}),
         firstName: firstName || result.user?.firstName || '',
       }
-      await openSession(result.token, mergedUser)
+      await openSession(result.token, mergedUser, { method: 'register' })
       return true
     } catch (error) {
       setAccountError(getAccountErrorMessage(error))
@@ -137,7 +141,6 @@ export function useAuth() {
     }
   }
 
-  // « Créer mon arbre » sans compte : la session du compte provisoire, ouverte comme une autre
   const handleStartProvisional = async (firstName) => {
     const result = await startProvisionalAccount(firstName)
     localStorage.setItem(USER_TOKEN_STORAGE_KEY, result.token)
@@ -146,7 +149,6 @@ export function useAuth() {
     return result.token
   }
 
-  // Au chargement : la session provisoire revient (du cookie si le stockage est vide) et ses 30 jours repartent.
   // Renvoie la visite d'avant, ou null sans arbre provisoire. Un arbre effacé entre-temps vide la session gardée.
   const resumeProvisional = async () => {
     const stored = restoreUserToken()
@@ -163,15 +165,15 @@ export function useAuth() {
     }
   }
 
-  // « Gardez votre arbre » par email et mot de passe : une session de compte remplace la session provisoire
-  const handleKeep = async (email, password) => {
+  const handleKeep = async (email, password, keepReason = 'menu') => {
     setAccountLoading(true)
     setAccountError('')
     try {
       const result = await keepProvisionalAccount(userAuth.token, email, password)
-      await openSession(result.token, { ...(userAuth.user || {}), ...result.user })
+      await openSession(result.token, { ...(userAuth.user || {}), ...result.user }, { method: 'password', keepReason })
       return true
     } catch (error) {
+      trackAppEvent('keep_failed', { method: 'password', reason: keepReason, error: toErrorCode(error) })
       setAccountError(getAccountErrorMessage(error))
       return false
     } finally {
@@ -189,10 +191,9 @@ export function useAuth() {
         await logoutUser(token)
       }
     } catch {
-      // ignore logout errors and clear local session anyway
+      setAccountError('')
     } finally {
       localStorage.removeItem(USER_TOKEN_STORAGE_KEY)
-      // Brouillons, fiche « c'est moi » et profil : rien du compte ne reste pour la personne suivante
       clearAccountLocalData()
       setUserAuth({ token: '', user: null })
       setAccountTrees([])
@@ -211,7 +212,6 @@ export function useAuth() {
     setLastOpenedTree(null)
   }
 
-  // Renvoie null en cas de succès (session locale effacée), sinon un message d'erreur affichable.
   const handleDeleteAccount = async (confirmation) => {
     const token = userAuth.token
     if (!token) {

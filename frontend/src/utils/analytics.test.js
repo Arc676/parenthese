@@ -3,9 +3,9 @@ import { scrubAnalyticsEvent, scrubTreeSlug, toInteractionMediaType, toJourneyRo
 
 describe('analytics helpers', () => {
   it('maps journey roles for shared visitors', () => {
-    expect(toJourneyRole('visitor')).toBe('visitor')
-    expect(toJourneyRole('contributor')).toBe('contributor_anon')
-    expect(toJourneyRole('owner')).toBeNull()
+    expect(toJourneyRole({ accessMode: 'share', role: 'visitor' })).toBe('visitor')
+    expect(toJourneyRole({ accessMode: 'share', role: 'contributor' })).toBe('family')
+    expect(toJourneyRole({ accessMode: 'member', role: 'owner' })).toBe('owner')
   })
 
   it('normalizes media types for tree interaction', () => {

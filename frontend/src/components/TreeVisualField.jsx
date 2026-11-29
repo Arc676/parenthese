@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { ChevronDown, Crop, ImagePlus } from 'lucide-react'
 import { saveTreeImageCrop, uploadTreeImage } from '../api/treeApi'
+import { trackAppEvent } from '../utils/analytics.js'
 import { t } from '../i18n/index.js'
 import { fileToBase64, getAccountErrorMessage } from '../utils/errorMessages'
 import { getUploadMimeType, validateMediaFile } from '../utils/mediaUpload'
@@ -10,20 +11,15 @@ import PortraitCropModal from './PortraitCropModal.jsx'
 import PzBusy from './PzBusy.jsx'
 import TreeMark from './TreeMark.jsx'
 
-// Visuel de l'arbre, un seul des trois : la première lettre, une icône, ou une photo (Patch, 21/11).
-// L'icône et la lettre suivent « Enregistrer » ; la photo s'enregistre à la validation du recadrage, comme un portrait.
-// Choisir la lettre ou une icône quand l'arbre a une photo la retire, à l'enregistrement.
-//   value : { mode: 'letter' | 'icon' | 'photo', icon }
-//   image : la photo enregistrée ({ urlPath, crop }) ou null
+// La photo s'enregistre à la validation du recadrage, la lettre et l'icône avec « Enregistrer »
 export default function TreeVisualField({ treeId, authToken, treeName, value, image, onChange, onImageSaved, disabled = false }) {
   const [menuOpen, setMenuOpen] = useState(false)
-  const [crop, setCrop] = useState(null) // { src, initialCrop, file? } pendant le recadrage
+  const [crop, setCrop] = useState(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const fileRef = useRef(null)
   const pickRef = useRef(null)
 
-  // Le menu d'icônes se ferme au clic dehors et avec Échap
   useEffect(() => {
     if (!menuOpen) return undefined
     const onPointer = (event) => { if (!pickRef.current?.contains(event.target)) setMenuOpen(false) }
@@ -36,13 +32,11 @@ export default function TreeVisualField({ treeId, authToken, treeName, value, im
     }
   }, [menuOpen])
 
-  // L'aperçu local d'une photo choisie est libéré quand la fenêtre se ferme
   useEffect(() => () => { if (crop?.file && crop.src) URL.revokeObjectURL(crop.src) }, [crop])
 
   const chooseMode = (mode) => {
     setError('')
     if (mode === 'photo') {
-      // Pas encore de photo : la galerie s'ouvre, le choix ne change qu'une fois la photo validée
       if (image) onChange({ ...value, mode: 'photo' })
       else fileRef.current?.click()
       return
@@ -82,6 +76,7 @@ export default function TreeVisualField({ treeId, authToken, treeName, value, im
           crop: nextCrop,
         }, authToken)
         : await saveTreeImageCrop(treeId, nextCrop, authToken)
+      if (crop.file) trackAppEvent('display_setting_changed', { setting: 'tree_visual', value: 'photo' })
       onImageSaved(result?.image || null, Boolean(crop.file))
       setCrop(null)
     } catch (uploadError) {

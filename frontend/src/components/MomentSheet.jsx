@@ -8,6 +8,8 @@ import { DESCRIBED_TYPES, eventTitle } from '../utils/lifeTimeline.js'
 import { vitalChanges } from '../utils/lifeStatus.js'
 import { inferMediaTypeFromMimeType } from '../utils/mediaUpload.js'
 import { readContributorName, saveContributorName } from '../utils/contributorName.js'
+import { toOpaqueTreeId, trackAppEvent } from '../utils/analytics.js'
+import { sizeBucket } from '../utils/photoImport.js'
 import './MomentSheet.css'
 import ImmichAssetPicker from './ImmichAssetPicker.jsx'
 import { fetchImmichConfig } from '../api/immichApi.js'
@@ -182,6 +184,7 @@ export default function MomentSheet({ person, entry = null, treeId, token, media
     setError('')
     try {
       // Un fichier refusé au milieu de l'envoi : le moment est déjà créé, on ne le recrée pas en réessayant
+      const isNew = !editing && !created.current
       let eventId = event?.id || created.current?.id || null
       let status = created.current?.status || 'approved'
       if (vital) {
@@ -194,8 +197,7 @@ export default function MomentSheet({ person, entry = null, treeId, token, media
         await updateUnion(treeId, union.id, { unionType, startDate: start, startDatePrecision: start && approx && !day ? 'about' : null, startPlace: place.trim() || null }, token)
         onUnionSaved?.(union.id, { unionType, startYear: start ? Number(start.slice(0, 4)) : null })
       }
-      // Un couple qui n'est pas un mariage, une naissance ou un décès, sans source, note ni souvenir : leur date
-      // est sur le couple ou la fiche, rien à garder à côté
+      // Un couple sans mariage ni extras, une naissance ou un décès sans extras : leur date est sur le couple ou la fiche
       const extras = Boolean(sources.trim() || notes.trim() || linkedIds.length || files.length)
       const needsRow = union ? married || extras : vital ? extras : true
       if (editing) {
@@ -206,10 +208,13 @@ export default function MomentSheet({ person, entry = null, treeId, token, media
         status = response?.event?.status || 'approved'
         created.current = { id: eventId, status }
       }
+      if (isNew && created.current) {
+        const tree_id = toOpaqueTreeId(treeId)
+        trackAppEvent('moment_added', { type: buildPayload().type || 'custom', by: isAdmin ? 'manager' : 'family', status: status === 'pending' ? 'pending' : 'applied', files: sizeBucket(files.length), tree_id })
+        if (status === 'pending') trackAppEvent('proposal_sent', { kind: 'moment', changes: sizeBucket(1 + files.length), status: 'pending', tree_id })
+      }
       if (!isAdmin && name.trim()) saveContributorName(name.trim())
-      // Les nouveaux fichiers deviennent des souvenirs rattachés au moment, un par un ; chaque fichier envoyé
-      // sort de la liste, pour qu'un nouvel essai n'envoie que ceux qui restent
-      // Légende : le moment pour une photo, le nom du fichier pour un acte ou une vidéo (« acte-naissance »)
+      // Chaque fichier envoyé sort de la liste : un nouvel essai n'envoie que ceux qui restent
       const momentTitle = entry?.milestone ? entry.title : what.trim()
       const uploaded = files.length > 0
       for (const item of files) {

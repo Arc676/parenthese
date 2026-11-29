@@ -149,9 +149,8 @@ function ContextualNavbar({
   const isFamily = (navbarType === 'contributor_anon' || navbarType === 'contributor_auth') && Boolean(onAddSouvenirClick)
   const isDemo = userRole.accessMode === 'demo' && !['admin', 'contributor_auth', 'contributor_anon', 'visitor'].includes(navbarType)
   const showMobileAnnot = isPhone && editModeActive && annotationTools
-  const accountRole = toJourneyRole(userRole.role) || 'visitor'
   const accountClickProps = {
-    role: accountRole,
+    role: toJourneyRole({ accessMode: userRole.accessMode, role: userRole.role, authenticated }),
     tree_id: toOpaqueTreeId(activeTreeId),
   }
 
@@ -168,8 +167,6 @@ function ContextualNavbar({
     scrollWhenReady(20)
   }
 
-  // Création de compte dans l'app
-  // via : « ajouter » (menu Ajouter de la famille) ou « compte » (menu du compte)
   const handleCreateAccountClick = (via = 'compte') => {
     trackAppEvent('create_account_clicked', { ...accountClickProps, via })
     onProfileClick?.('register', via)

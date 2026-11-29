@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { uploadPersonMedia, reorderPersonMedia, deletePersonMedia, updatePersonMedia, updateMediaPeople, fetchPersonLife, uploadMediaThumbnail } from '../api/treeApi'
 import { getPersonMedias, setMediaThumbnail } from '../data/mockData'
 import { fileToBase64, getAccountErrorMessage } from '../utils/errorMessages'
@@ -6,12 +6,12 @@ import { getUploadMimeType, resolveUploadMediaType, validateMediaFile } from '..
 import { prepareImageForUpload } from '../utils/photoImport.js'
 import { captureVideoFrame, isVideoFileMime, videoThumbnailField } from '../utils/videoFrame.js'
 import { readContributorName, saveContributorName } from '../utils/contributorName'
+import { toOpaqueTreeId, trackAppEvent } from '../utils/analytics'
+import { sizeBucket } from '../utils/photoImport.js'
 import { t } from '../i18n/index.js'
 
-// Vidéos dont la miniature a déjà été tentée pendant cette session (réussie ou non) : une seule fois chacune
 const thumbnailAttempts = new Set()
 
-// Souvenir envoyé par la famille : en attente de la relecture du propriétaire
 function noticeFor(created) {
   return created?.status === 'pending'
     ? t("Merci, c'est envoyé. Le souvenir apparaîtra dans la fiche quand la personne qui gère l'arbre l'aura accepté.")
@@ -32,9 +32,17 @@ export function useMediaManager({
   const selectedPersonMedias = selectedPerson ? getPersonMedias(selectedPerson.id) : []
 
   const canUploadMedia = canEditCurrentTree || canSubmitContribution
+  const uploadViaRef = useRef('card')
 
-  // Fichier vidéo envoyé avant les miniatures : quand il passe sous les yeux de qui gère l'arbre (la fiche de la
-  // personne ouverte), son navigateur prend l'image et l'envoie, une fois. Jamais chez la famille ni un visiteur.
+  const trackMemory = (created, type, via, { people = 0, proposal = true } = {}) => {
+    const pending = created?.status === 'pending'
+    const tree_id = toOpaqueTreeId(treeContext.treeId)
+    trackAppEvent('memory_added', { type, by: canEditCurrentTree ? 'manager' : 'family', status: pending ? 'pending' : 'applied', via, people: sizeBucket(people), tree_id })
+    if (pending && proposal) trackAppEvent('proposal_sent', { kind: 'memory', changes: 1, status: 'pending', tree_id })
+  }
+
+  const setUploadVia = (via) => { uploadViaRef.current = via }
+
   const missingThumbnailIds = canEditCurrentTree
     ? selectedPersonMedias
       .filter((media) => media.type === 'video' && !media.thumbUrl && media.url && isVideoFileMime(media.mimeType) && !thumbnailAttempts.has(media.id))
@@ -53,10 +61,9 @@ export function useMediaManager({
         if (!thumbnailBase64) continue
         try {
           const saved = await uploadMediaThumbnail(treeId, media.id, thumbnailBase64, accessToken)
-          // Posée sur le souvenir sans recharger l'arbre : la fiche ouverte et la vidéo en lecture restent
           if (saved?.thumbUrlPath && setMediaThumbnail(media.id, saved.thumbUrlPath)) bumpAssetRevision?.()
         } catch {
-          // Refusée ou déjà là : la vignette sombre reste
+          continue
         }
       }
     })()
@@ -71,6 +78,7 @@ export function useMediaManager({
   }
 
   const handleCloseMediaManager = () => {
+    uploadViaRef.current = 'card'
     setMediaManagerState((current) => ({
       ...current,
       visible: false,
@@ -101,13 +109,11 @@ export function useMediaManager({
       return false
     }
 
-    // Prénom de la personne qui propose (famille), retenu pour la fois suivante
     const byLabel = submittedByLabel ? { submittedByLabel } : {}
     if (submittedByLabel) saveContributorName(submittedByLabel)
 
     const personId = selectedPerson.id
 
-    // YouTube video — no file needed
     if (mediaType === 'video' && youtubeUrl) {
       setMediaManagerState((current) => ({ ...current, loading: true, error: '', notice: '' }))
       try {
@@ -124,6 +130,7 @@ export function useMediaManager({
           },
           treeContext.accessToken,
         )
+        trackMemory(created, 'youtube', uploadViaRef.current)
         await refreshAfterMediaMutation(personId)
         setMediaManagerState((current) => ({ ...current, loading: false, error: '', notice: noticeFor(created) }))
         return true
@@ -135,7 +142,6 @@ export function useMediaManager({
 
     const resolvedType = resolveUploadMediaType(file, mediaType)
     const resolvedCitationText = String(citationText || caption || '').trim()
-    // Photo de téléphone trop lourde (souvent plus de 5 Mo) : réduite avant l'envoi, comme les portraits
     if (resolvedType === 'photo') file = await prepareImageForUpload(file)
     const validationError = validateMediaFile(file, resolvedType, { citationText: resolvedCitationText })
     if (validationError) {
@@ -182,7 +188,6 @@ export function useMediaManager({
             dataBase64,
             caption,
             source,
-            // Qui est sur la photo, dit à l'envoi : relu avec le souvenir quand il vient de la famille
             ...(resolvedType === 'photo' && people.length ? { people } : {}),
             ...(await videoThumbnailField(file, resolvedType)),
             ...byLabel,
@@ -191,6 +196,7 @@ export function useMediaManager({
         )
       }
 
+      trackMemory(created, resolvedType, uploadViaRef.current, { people: resolvedType === 'photo' ? people.length : 0 })
       await refreshAfterMediaMutation(personId)
 
       setMediaManagerState((current) => ({
@@ -210,9 +216,6 @@ export function useMediaManager({
     }
   }
 
-  // Fichier d'un moment de l'onglet Vie (photo, vidéo, enregistrement, acte en PDF…) : envoyé comme un
-  // souvenir de la personne et rattaché au moment. Pour la famille, il rejoint la relecture du moment.
-  // Renvoie le souvenir créé ; une erreur remonte avec un message lisible.
   const uploadMomentFile = async (personId, file, { lifeEventId, caption = null, submittedByLabel = null } = {}) => {
     if (!canUploadMedia || !treeContext.treeId || !treeContext.accessToken) throw new Error(t('Action non autorisée.'))
     const type = resolveUploadMediaType(file, 'auto')
@@ -237,13 +240,13 @@ export function useMediaManager({
         },
         treeContext.accessToken,
       )
+      trackMemory(created, type, 'moment', { proposal: false })
       return created
     } catch (error) {
       throw new Error(getAccountErrorMessage(error), { cause: error })
     }
   }
 
-  // Après l'enregistrement d'un moment : les nouveaux souvenirs apparaissent dans la fiche
   const refreshMomentMedia = (personId) => refreshAfterMediaMutation(personId)
 
   const handleMovePersonMedia = async (mediaId, direction) => {
@@ -319,7 +322,6 @@ export function useMediaManager({
     }
   }
 
-  // Modifier un souvenir (visionneuse) : le serveur refuse tout autre rôle que l'administrateur
   const handleUpdatePersonMedia = async (personId, mediaId, payload) => {
     if (!canEditCurrentTree || !treeContext.treeId || !treeContext.accessToken) {
       throw new Error('forbidden')
@@ -329,8 +331,6 @@ export function useMediaManager({
     await refreshAfterMediaMutation(personId)
   }
 
-  // Personnes identifiées sur un souvenir : administrateur, appliqué et arbre rafraîchi ; famille, une
-  // proposition (status « pending »), rien ne change avant la relecture
   const handleUpdateMediaPeople = async (ownerPersonId, mediaId, people) => {
     if (!canUploadMedia || !treeContext.treeId || !treeContext.accessToken) {
       throw new Error('forbidden')
@@ -342,6 +342,7 @@ export function useMediaManager({
       { people, ...(name ? { submittedByLabel: name } : {}) },
       treeContext.accessToken,
     )
+    if (result?.status === 'pending') trackAppEvent('proposal_sent', { kind: 'people', changes: sizeBucket(people.length), status: 'pending', tree_id: toOpaqueTreeId(treeContext.treeId) })
     if (result?.status === 'approved') await refreshAfterMediaMutation(ownerPersonId)
     return result
   }
@@ -360,6 +361,7 @@ export function useMediaManager({
     handleUploadPersonMedia,
     handleMovePersonMedia,
     uploadMomentFile,
+    setUploadVia,
     refreshMomentMedia,
     handleDeletePersonMedia,
     handleUpdatePersonMedia,

@@ -9,13 +9,10 @@ const INITIAL_STATE = {
   selfFirstName: '',
   selfLastName: '',
   selfBirthYear: '',
-  // « J'ai déjà un arbre » : fichier GEDCOM exporté d'un logiciel, importé à la création
   start: 'self',
   gedcomFile: null,
 }
 
-// Un seul écran avant l'arbre (#251) : « Commencez par vous ». L'arbre s'appelle « Famille » suivi du nom tapé, il se
-// renomme dans ses réglages ; un arbre importé s'appelle « Mon arbre ».
 function treeNameFor(form) {
   if (form.start === 'import') return t('Mon arbre')
   return t('Famille {name}', { name: form.selfLastName.trim() })
@@ -38,7 +35,7 @@ function TreeCreationWizard({
 
     setError('')
     setForm({ ...INITIAL_STATE, selfFirstName: defaultFirstName || '' })
-    // À l'ouverture seulement : le compte provisoire, né pendant la création, ne doit pas vider le formulaire
+    // Le compte provisoire, né pendant la création, ne doit pas vider le formulaire
   }, [visible]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const canCreate = useMemo(() => {
@@ -53,6 +50,13 @@ function TreeCreationWizard({
 
   const updateField = (key, value) => {
     setForm((current) => ({ ...current, [key]: value }))
+  }
+
+  const handleClose = () => {
+    const filled = form.start === 'import'
+      ? Boolean(form.gedcomFile)
+      : Boolean(form.selfFirstName.trim() && form.selfFirstName.trim() !== (defaultFirstName || '').trim()) || Boolean(form.selfLastName.trim() || form.selfBirthYear.trim())
+    onClose?.({ start: form.start, filled, failed: Boolean(error) })
   }
 
   const handleCreate = async (event) => {
@@ -166,7 +170,7 @@ function TreeCreationWizard({
           {error && <div className="pz-error tree-wizard-error" role="alert">{error}</div>}
 
           <div className="pz-modal-actions tw-actions">
-            <button type="button" className="pz-btn pz-btn--ghost" onClick={onClose} disabled={loading}>
+            <button type="button" className="pz-btn pz-btn--ghost" onClick={handleClose} disabled={loading}>
               {t('Retour')}
             </button>
             <button type="submit" className="pz-btn pz-btn--primary" disabled={!canCreate}>
