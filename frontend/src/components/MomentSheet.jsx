@@ -4,7 +4,7 @@ import { X, Paperclip, Images, FileText, Mic, Play, Check } from 'lucide-react'
 import { t } from '../i18n/index.js'
 import { shortNameLabel } from '../utils/personName.js'
 import { createLifeEvent, updateLifeEvent, deleteLifeEvent, updateUnion } from '../api/treeApi.js'
-import { DESCRIBED_TYPES, eventTitle } from '../utils/lifeTimeline.js'
+import { DESCRIBED_TYPES, eventTitle, foldWord, typeOfTitle } from '../utils/lifeTimeline.js'
 import { vitalChanges } from '../utils/lifeStatus.js'
 import { inferMediaTypeFromMimeType } from '../utils/mediaUpload.js'
 import { readContributorName, saveContributorName } from '../utils/contributorName.js'
@@ -33,7 +33,6 @@ const ACCEPTED_FILES = 'image/*,video/*,audio/*,application/pdf'
 const FILE_ICONS = { video: Play, audio: Mic, document: FileText }
 
 // « Décès » tapé ou touché dans « Quoi ? » : le décès de la fiche, pas un moment à part
-const foldWord = (value) => String(value ?? '').trim().toLowerCase().normalize('NFD').replace(/\p{M}/gu, '')
 const DEATH_WORDS = new Set([foldWord(t('Décès')), 'deces'])
 
 const yearOf = (value) => String(value ?? '').match(/^(\d{4})/)?.[1] || ''
@@ -154,11 +153,11 @@ export default function MomentSheet({ person, entry = null, treeId, token, media
       }
     }
     const text = what.trim()
-    const suggestion = SUGGESTIONS.find((s) => s.label.toLowerCase() === text.toLowerCase())
-    const type = editing ? event.type : (suggestion?.type || 'custom')
+    const knownType = SUGGESTIONS.find((s) => foldWord(s.label) === foldWord(text))?.type || typeOfTitle(text)
+    const type = editing ? event.type : (knownType || 'custom')
     const textField = DESCRIBED_TYPES.includes(type) ? 'description' : 'label'
-    // Une suggestion reprise telle quelle n'a pas besoin de libellé : le type suffit
-    const textValue = !editing && suggestion ? null : text
+    // Un libellé connu repris tel quel n'a pas besoin de libellé : le type suffit
+    const textValue = !editing && knownType ? null : text
     const start = day || year || null
     let datePrecision = null
     if (start && endYear) datePrecision = approx ? 'between' : 'from'
