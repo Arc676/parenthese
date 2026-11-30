@@ -196,4 +196,14 @@ export const archetypes = [
       filiations: [L('A1', 'uA', 1), L('A2', 'uA', 2), L('B1', 'uB', 1), L('B2', 'uB', 2), L('C1', 'uC'), L('X', 'uAB'), L('Y', 'uBC')],
     },
   },
+  {
+    slug: 'quatre-grands-parents',
+    note: "Les quatre grands-parents ont leurs parents : la rangée du dessus se lit parents de GA, de GB, de GC, de GD (signalé par un utilisateur le 29/11).",
+    reference: 'Kid',
+    graph: {
+      persons: ids(['Ap', 'Am', 'Bp', 'Bm', 'Cp', 'Cm', 'Dp', 'Dm', 'GA', 'GB', 'GC', 'GD', 'F', 'M', 'Kid']),
+      unions: [U('uA', 'Ap', 'Am'), U('uB', 'Bp', 'Bm'), U('uC', 'Cp', 'Cm'), U('uD', 'Dp', 'Dm'), U('uAB', 'GA', 'GB'), U('uCD', 'GD', 'GC'), U('uFM', 'F', 'M')],
+      filiations: [L('GA', 'uA'), L('GB', 'uB'), L('GC', 'uC'), L('GD', 'uD'), L('F', 'uAB'), L('M', 'uCD'), L('Kid', 'uFM')],
+    },
+  },
 ]

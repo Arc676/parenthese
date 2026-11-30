@@ -19,6 +19,13 @@ import { persons as globalPersons, unions as globalUnions, filiations as globalF
 //   Le conjoint est tourné vers l'extérieur de sa fratrie pour que sa
 //   famille ne passe pas au-dessus des frères et sœurs.
 //
+//   Une famille de conjoint garde sa place au-dessus de lui même quand
+//   celles des générations suivantes, construites avant elle, la prenaient :
+//   la place est réservée et le bloc de l'enfant est refait (trois fois au
+//   plus), ses belles-familles se poussent au-delà. Une rangée d'ancêtres
+//   se lit ainsi dans l'ordre des lignées (parents du grand-père, de la
+//   grand-mère paternels, puis maternels), sans fil qui en croise un autre.
+//
 //   Le sang de la référence gagne : les lignées de la personne de
 //   référence sont dessinées d'abord, les familles des pièces rapportées
 //   s'y attachent. Une famille reliée deux fois (cousins qui se marient,
@@ -364,6 +371,7 @@ function layoutOnce(graphData, referenceId, forcedSide, familyTabs = true) {
     return s
   }
   const inlaws = [] // { anchorId, side } : toutes les belles-familles construites, pour la seconde passe
+  const reserves = new Map()
 
   // `outer` : côté extérieur hérité de la lignée (−1 gauche, +1 droite). Les belles-familles d'une branche vont
   // toutes du même côté, celui où la branche est au bord de l'arbre, pour ne pas se poser entre deux familles.
@@ -385,7 +393,8 @@ function layoutOnce(graphData, referenceId, forcedSide, familyTabs = true) {
 
   // `parentsOnly` : la chaîne est au milieu de sa fratrie, les belles-familles de ses conjoints se réduisent
   // aux parents au-dessus du conjoint, le reste devient un onglet
-  function buildBlock(chain, ownerUnion = null, outer = 0, parentsOnly = false) {
+  function buildBlock(chain, ownerUnion = null, outer = 0, parentsOnly = false, attempt = 0) {
+    const before = { tabs: tabs.length, external: new Set(externalEdges), inlaws: inlaws.length, big: bigFamilies.length }
     placed.add(chain)
     const gen = genOf(chain)
     const childBlocks = []
@@ -509,7 +518,7 @@ function layoutOnce(graphData, referenceId, forcedSide, familyTabs = true) {
         // Sa famille est déjà un onglet (un autre conjoint l'a amenée) : même badge, même onglet
         const A = byId.get(id)
         A._familyTab = { anchorId: owner.anchorId, label: owner.label, count: owner.count, tabKey: owner.anchorId.replace(/^p-/, ''), place: 'above' }
-        owner.hinges.push(id)
+        if (!owner.hinges.includes(id)) owner.hinges.push(id)
         owner.hingeEdges.push([pu, id])
         continue
       }
@@ -639,13 +648,16 @@ function layoutOnce(graphData, referenceId, forcedSide, familyTabs = true) {
       }
       return [rx - FAMILY_GAP, rx + rowW + FAMILY_GAP]
     }
-    const reserveParents = (r, rx) => { if (ownerUnion) mergeRows(r, new Map([[gen - 1, [parentsSpan(rx)]]]), 0) }
+    const reserveAbove = (r, rx) => {
+      if (ownerUnion) mergeRows(r, new Map([[gen - 1, [parentsSpan(rx)]]]), 0)
+      if (reserves.has(chain)) mergeRows(r, reserves.get(chain), rx)
+    }
     // 1) Le côté de chaque famille : celui prévu (extérieur de la branche), sauf si l'autre côté la rapproche
     //    nettement. Le couple se retourne alors et l'enfant ira au bout de sa fratrie de ce côté-là.
     {
       const trial = new Map([...rowsBase].map(([g, l]) => [g, l.map(i => [...i])]))
       mergeRows(trial, new Map([[gen, [[rowX, rowX + rowW]]]]), 0)
-      reserveParents(trial, rowX)
+      reserveAbove(trial, rowX)
       for (const p of built) {
         if (chain.length !== 3) break
         const ideal = idealOf(p, rowX)
@@ -669,7 +681,7 @@ function layoutOnce(graphData, referenceId, forcedSide, familyTabs = true) {
     const placeAll = (rx) => {
       const r = new Map([...rowsBase].map(([g, l]) => [g, l.map(i => [...i])]))
       mergeRows(r, new Map([[gen, [[rx, rx + rowW]]]]), 0)
-      reserveParents(r, rx)
+      reserveAbove(r, rx)
       const list = []
       let maxPush = 0, sideOfMax = 0
       for (const p of built) {
@@ -695,12 +707,44 @@ function layoutOnce(graphData, referenceId, forcedSide, familyTabs = true) {
       return res
     }
     let result = placeBest()
+    function claimAbove() {
+      const wish = new Map([...rowsBase].filter(([g]) => g >= gen).map(([g, l]) => [g, l.map(i => [...i])]))
+      mergeRows(wish, new Map([[gen, [[rowX, rowX + rowW]]]]), 0)
+      reserveAbove(wish, rowX)
+      for (const p of built) mergeRows(wish, p.block.rows, pushHybrid(p.block.rows, idealOf(p, rowX), wish, p.side, gen, FAMILY_GAP))
+      let changed = false
+      childBlocks.forEach((b, i) => {
+        if (b.ghost) return
+        const at = packed.xs[i] + b.chain[0]
+        const claim = new Map()
+        for (const [g, list] of wish) {
+          const occ = g < gen && b.rows.get(g)
+          if (!occ) continue
+          const hit = list.filter(([l, r]) => overlaps(l, r, occ.map(([a, c]) => [a + packed.xs[i], c + packed.xs[i]]), FAMILY_GAP))
+          if (hit.length) claim.set(g, hit.map(([l, r]) => [l - at, r - at]))
+        }
+        if (!claim.size) return
+        const kc = chainOf.get(b.kid)
+        if (JSON.stringify([...claim]) === JSON.stringify([...(reserves.get(kc) || [])])) return
+        reserves.set(kc, claim)
+        changed = true
+      })
+      return changed
+    }
     // 3) Une belle-famille qui ne se colle pas à son enfant (poussée de plus de FAMILY_FIT_PX) se réduit aux
     //    parents du conjoint, le reste devient un onglet, et tout se pose à nouveau
     const tooFar = result.list.map((a, i) => ({ a, p: built[i] })).filter(({ a, p }) => Math.abs(a.x - a.ideal) > FAMILY_FIT_PX && p.block.rows.size > 1)
     if (tooFar.length) {
       for (const { p } of [...tooFar].sort((u, v) => v.p.snap.tabsBefore - u.p.snap.tabsBefore)) p.block = reduceToParents(p)
       result = placeBest()
+    }
+    if (attempt < 3 && claimAbove()) {
+      forgetTabs(before.tabs, tabs.length)
+      unplace(new Set([...chain, ...childBlocks.flatMap(b => [...b.members]), ...built.flatMap(p => [...p.block.members])]))
+      forgetExternal(before.external, new Set(externalEdges))
+      inlaws.length = before.inlaws
+      bigFamilies.length = before.big
+      return buildBlock(chain, ownerUnion, outer, parentsOnly, attempt + 1)
     }
     rows.clear()
     for (const [g, l] of result.rows) rows.set(g, l)
