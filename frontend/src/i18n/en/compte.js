@@ -250,7 +250,9 @@ export default {
   "Gardez votre arbre": "Keep your tree",
   "Pour inviter, <em>gardez votre arbre</em>": "To invite, <em>keep your tree</em>",
   "Il faut un compte pour gérer l'arbre à plusieurs.": "You need an account to manage the tree with others.",
-  "Votre dernière visite date du {date}. Sans compte, l'arbre s'efface après 30 jours sans visite.": "Your last visit was on {date}. Without an account, the tree is deleted after 30 days without a visit.",
-  "Ouvert dans une application, l'arbre ne suivra pas dans votre navigateur. Sans compte, il s'efface après 30 jours sans visite.": "Opened inside an app, the tree won't follow you to your browser. Without an account, it is deleted after 30 days without a visit.",
-  "Sans compte, il reste sur cet appareil 30 jours après votre dernière visite.": "Without an account, it stays on this device for 30 days after your last visit.",
+  "Sans compte, votre arbre allait être supprimé le {date}, 30 jours après votre dernière visite.": "Without an account, your tree was going to be deleted on {date}, 30 days after your last visit.",
+  "Ouvert dans une application, l'arbre ne suivra pas dans votre navigateur. Sans compte, il sera supprimé le {date} si vous ne revenez pas avant.": "Opened inside an app, the tree won't follow you to your browser. Without an account, it will be deleted on {date} unless you come back before then.",
+  "Sans compte, votre arbre et ses photos seront supprimés le {date} si vous ne revenez pas avant.": "Without an account, your tree and its photos will be deleted on {date} unless you come back before then.",
+  "Sans compte, cet arbre sera supprimé le {date} si vous ne revenez pas avant.": "Without an account, this tree will be deleted on {date} unless you come back before then.",
+  "Cet arbre allait être supprimé le {date}. Sans compte, il le sera le {next} si vous ne revenez pas avant.": "This tree was going to be deleted on {date}. Without an account, it will be deleted on {next} unless you come back before then.",
 }

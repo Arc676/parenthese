@@ -249,7 +249,9 @@ export default {
   "Gardez votre arbre": "Behalte deinen Stammbaum",
   "Pour inviter, <em>gardez votre arbre</em>": "Zum Einladen <em>behalte deinen Stammbaum</em>",
   "Il faut un compte pour gérer l'arbre à plusieurs.": "Du brauchst ein Konto, um den Stammbaum gemeinsam zu verwalten.",
-  "Votre dernière visite date du {date}. Sans compte, l'arbre s'efface après 30 jours sans visite.": "Dein letzter Besuch war am {date}. Ohne Konto wird der Stammbaum nach 30 Tagen ohne Besuch gelöscht.",
-  "Ouvert dans une application, l'arbre ne suivra pas dans votre navigateur. Sans compte, il s'efface après 30 jours sans visite.": "In einer App geöffnet, folgt dir der Stammbaum nicht in deinen Browser. Ohne Konto wird er nach 30 Tagen ohne Besuch gelöscht.",
-  "Sans compte, il reste sur cet appareil 30 jours après votre dernière visite.": "Ohne Konto bleibt er nach deinem letzten Besuch 30 Tage auf diesem Gerät.",
+  "Sans compte, votre arbre allait être supprimé le {date}, 30 jours après votre dernière visite.": "Ohne Konto wäre dein Stammbaum am {date} gelöscht worden, 30 Tage nach deinem letzten Besuch.",
+  "Ouvert dans une application, l'arbre ne suivra pas dans votre navigateur. Sans compte, il sera supprimé le {date} si vous ne revenez pas avant.": "In einer App geöffnet, folgt dir der Stammbaum nicht in deinen Browser. Ohne Konto wird er am {date} gelöscht, wenn du nicht vorher wiederkommst.",
+  "Sans compte, votre arbre et ses photos seront supprimés le {date} si vous ne revenez pas avant.": "Ohne Konto werden dein Stammbaum und seine Fotos am {date} gelöscht, wenn du nicht vorher wiederkommst.",
+  "Sans compte, cet arbre sera supprimé le {date} si vous ne revenez pas avant.": "Ohne Konto wird dieser Stammbaum am {date} gelöscht, wenn du nicht vorher wiederkommst.",
+  "Cet arbre allait être supprimé le {date}. Sans compte, il le sera le {next} si vous ne revenez pas avant.": "Dieser Stammbaum wäre am {date} gelöscht worden. Ohne Konto wird er am {next} gelöscht, wenn du nicht vorher wiederkommst.",
 }

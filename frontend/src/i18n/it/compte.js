@@ -244,7 +244,9 @@ export default {
   "Gardez votre arbre": 'Conserva il tuo albero',
   "Pour inviter, <em>gardez votre arbre</em>": 'Per invitare qualcuno, <em>conserva il tuo albero</em>',
   "Il faut un compte pour gérer l'arbre à plusieurs.": 'Serve un conto per gestire l’albero in più persone.',
-  "Votre dernière visite date du {date}. Sans compte, l'arbre s'efface après 30 jours sans visite.": 'La tua ultima visita è stata il {date}. Senza conto, l’albero viene eliminato dopo 30 giorni senza visite.',
-  "Ouvert dans une application, l'arbre ne suivra pas dans votre navigateur. Sans compte, il s'efface après 30 jours sans visite.": 'Aperto in un’app, l’albero non sarà disponibile nel tuo browser. Senza conto, viene eliminato dopo 30 giorni senza visite.',
-  "Sans compte, il reste sur cet appareil 30 jours après votre dernière visite.": 'Senza conto, resta su questo dispositivo per 30 giorni dalla tua ultima visita.',
+  "Sans compte, votre arbre allait être supprimé le {date}, 30 jours après votre dernière visite.": 'Senza conto, il tuo albero sarebbe stato eliminato il {date}, 30 giorni dopo la tua ultima visita.',
+  "Ouvert dans une application, l'arbre ne suivra pas dans votre navigateur. Sans compte, il sera supprimé le {date} si vous ne revenez pas avant.": 'Aperto in un’app, l’albero non sarà disponibile nel tuo browser. Senza conto, verrà eliminato il {date} se non torni prima.',
+  "Sans compte, votre arbre et ses photos seront supprimés le {date} si vous ne revenez pas avant.": 'Senza conto, il tuo albero e le sue foto verranno eliminati il {date} se non torni prima.',
+  "Sans compte, cet arbre sera supprimé le {date} si vous ne revenez pas avant.": 'Senza conto, questo albero verrà eliminato il {date} se non torni prima.',
+  "Cet arbre allait être supprimé le {date}. Sans compte, il le sera le {next} si vous ne revenez pas avant.": 'Questo albero sarebbe stato eliminato il {date}. Senza conto, verrà eliminato il {next} se non torni prima.',
 }
