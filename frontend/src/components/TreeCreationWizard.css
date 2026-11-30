@@ -33,3 +33,22 @@
 .tw-photo-text { display: grid; gap: 2px; min-width: 0; }
 .tw-photo-text strong { font: 500 14px var(--pz-sans); color: var(--pz-ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .tw-photo-text span { font: 400 12.5px var(--pz-sans); color: var(--pz-muted); }
+
+.tw-software { display: flex; flex-wrap: wrap; gap: 6px; }
+.tw-chip {
+  min-height: 36px;
+  padding: 0 12px;
+  border: 1px solid var(--pz-line);
+  border-radius: 999px;
+  background: var(--pz-surface);
+  font: 500 13px var(--pz-sans);
+  color: var(--pz-ink);
+  cursor: pointer;
+}
+@media (hover: hover) and (pointer: fine) { .tw-chip:hover { border-color: var(--pz-a300); } }
+.tw-chip.is-active { background: var(--pz-ink); border-color: var(--pz-ink); color: var(--pz-surface); }
+.tw-chip:focus-visible { outline: 2px solid var(--pz-a500); outline-offset: 2px; }
+.tw-guide { display: grid; gap: 6px; padding: 10px 12px; border-radius: var(--pz-r-m); background: var(--pz-a50); font: 400 13px/1.45 var(--pz-sans); color: var(--pz-ink); }
+.tw-guide ol { margin: 0; padding-left: 20px; display: grid; gap: 4px; list-style: decimal; }
+.tw-guide li::marker { color: var(--pz-muted); }
+.tw-guide p { margin: 0; color: var(--pz-muted); }

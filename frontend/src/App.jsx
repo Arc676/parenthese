@@ -685,8 +685,12 @@ function App() {
   )
   const [treeWizardVisible, setTreeWizardVisible] = useState(false)
   const treeWizardFromRef = useRef('other')
+  const [treeWizardStart, setTreeWizardStart] = useState('self')
+  const pendingWizardStartRef = useRef(null)
   const openTreeWizard = (from) => {
     treeWizardFromRef.current = from
+    setTreeWizardStart(pendingWizardStartRef.current || 'self')
+    pendingWizardStartRef.current = null
     setTreeWizardVisible(true)
   }
   useEffect(() => {
@@ -3067,7 +3071,8 @@ function App() {
         return
       }
 
-      // ?account=register (CTA de la landing) : « Commencez par vous », sans écran de compte (#251)
+      // ?account=register (CTA de la landing) : « Commencez par vous », sans écran de compte (#251) ; &start=import ouvre l'import
+      if (query.get('account') === 'register' && query.get('start') === 'import') pendingWizardStartRef.current = 'import'
       if (query.get('account') === 'register' && provisionalAllowed) {
         startedFromWelcomeRef.current = true
         handleUseDemo()
@@ -4366,6 +4371,7 @@ function App() {
         visible={treeWizardVisible}
         loading={treeWizardLoading}
         defaultFirstName={accountUser?.firstName || ''}
+        initialStart={treeWizardStart}
         onClose={handleCloseTreeWizard}
         onSubmit={handleCreateTreeFromWizard}
       />

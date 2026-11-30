@@ -11,6 +11,21 @@ const INITIAL_STATE = {
   selfBirthYear: '',
   start: 'self',
   gedcomFile: null,
+  software: null,
+}
+
+function exportGuides() {
+  const kept = (site) => t('Les photos restent sur {site}, vous les ajouterez ensuite.', { site })
+  return [
+    { id: 'geneanet', name: 'Geneanet', steps: [t('Menu à côté du titre de l’arbre, « Exporter & Restaurer », puis « Exports et sauvegardes ».'), t('Choisissez votre arbre en ligne, au format GEDCOM.')], note: kept('Geneanet') },
+    { id: 'heredis', name: 'Heredis', steps: [t('Fichier, Exporter, GEDCOM, en cochant « Créer un dossier de médias ».'), t('Mettez le .ged et ce dossier dans un zip.')], note: t('Les photos arrivent avec le zip.') },
+    { id: 'myheritage', name: 'MyHeritage', steps: [t('Arbre, « Gérer arbres », puis « Exporter vers GEDCOM ».'), t('Le fichier vous arrive par e-mail.')], note: kept('MyHeritage') },
+    { id: 'ancestry', name: 'Ancestry', steps: [t('Dans votre arbre, « Plus », puis « Configuration de l’arbre ».'), t('« Exporter l’arbre », puis « Télécharger votre fichier GEDCOM ».')], note: kept('Ancestry') },
+    { id: 'filae', name: 'Filae', steps: [t('Icône Réglages en haut à droite de l’arbre, « Gedcom », puis « Exporter l’arbre ».'), t('Puis « Télécharger le fichier gedcom ».')], note: kept('Filae') },
+    { id: 'familysearch', name: 'FamilySearch', steps: [t('FamilySearch n’exporte pas son arbre lui-même. Reliez-le à RootsMagic ou Ancestral Quest.'), t('Exportez-le en GEDCOM depuis ce logiciel.')] },
+    { id: 'gramps', name: 'Gramps', steps: [t('Arbres familiaux, Exporter, puis GEDCOM.'), t('Pour les photos, mettez le .ged et leur dossier dans un zip.')] },
+    { id: 'other', name: t('Autre logiciel'), steps: [t('Cherchez « Exporter » puis « GEDCOM » dans le menu Fichier ou les réglages de l’arbre.'), t('Si vos photos sont dans un dossier, mettez-le dans un zip avec le .ged.')] },
+  ]
 }
 
 function treeNameFor(form) {
@@ -22,6 +37,7 @@ function TreeCreationWizard({
   visible,
   loading,
   defaultFirstName = '',
+  initialStart = 'self',
   onClose,
   onSubmit,
 }) {
@@ -34,7 +50,7 @@ function TreeCreationWizard({
     }
 
     setError('')
-    setForm({ ...INITIAL_STATE, selfFirstName: defaultFirstName || '' })
+    setForm({ ...INITIAL_STATE, start: initialStart, selfFirstName: defaultFirstName || '' })
     // Le compte provisoire, né pendant la création, ne doit pas vider le formulaire
   }, [visible]) // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -47,6 +63,9 @@ function TreeCreationWizard({
   if (!visible) {
     return null
   }
+
+  const guides = exportGuides()
+  const guide = guides.find((item) => item.id === form.software)
 
   const updateField = (key, value) => {
     setForm((current) => ({ ...current, [key]: value }))
@@ -98,7 +117,23 @@ function TreeCreationWizard({
             <>
               <div className="pz-modal-head">
                 <h2 id="treeWizardTitle" className="pz-title">{withEmphasis(t('Importez <em>votre arbre</em>'))}</h2>
-                <p className="pz-sub">{t('Heredis, Geneanet, Gramps, MyHeritage ou Ancestry savent exporter un fichier .ged. Parenthèse reprend les personnes, les liens et les dates, puis vous aide à retrouver les photos.')}</p>
+                <p className="pz-sub">{t('Parenthèse reprend les personnes, les liens et les dates de votre logiciel.')}</p>
+              </div>
+              <div className="pz-field">
+                <span className="pz-label" id="wizardSoftware">{t('Votre arbre est sur')}</span>
+                <div className="tw-software" role="group" aria-labelledby="wizardSoftware">
+                  {guides.map((guide) => (
+                    <button key={guide.id} type="button" className={`tw-chip ${form.software === guide.id ? 'is-active' : ''}`} aria-pressed={form.software === guide.id} onClick={() => updateField('software', form.software === guide.id ? null : guide.id)}>
+                      {guide.name}
+                    </button>
+                  ))}
+                </div>
+                {guide && (
+                  <div className="tw-guide">
+                    <ol>{guide.steps.map((step) => <li key={step}>{step}</li>)}</ol>
+                    {guide.note && <p>{guide.note}</p>}
+                  </div>
+                )}
               </div>
               <div className="pz-field">
                 <label htmlFor="wizardGedcom" className="tw-photo">
