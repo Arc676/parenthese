@@ -26,8 +26,10 @@ import { persons as globalPersons, unions as globalUnions, filiations as globalF
 //   se lit ainsi dans l'ordre des lignées (parents du grand-père, de la
 //   grand-mère paternels, puis maternels), sans fil qui en croise un autre.
 //
-//   Ces deux règles valent pour la lignée directe de la référence (ses
-//   ancêtres) : ailleurs, refaire des blocs coûterait cher pour rien.
+//   Ces deux règles valent pour les ancêtres de la référence et ceux de
+//   ses descendants (les familles qui se rejoignent sous elle), quelle que
+//   soit sa place dans l'arbre : ailleurs, refaire des blocs coûterait
+//   cher pour rien.
 //   Un couple de la lignée, seul sous ses parents, dont le conjoint amène
 //   les siens, glisse avec ses descendants à mi-chemin entre ses deux
 //   couples de parents (le sablier des outils de généalogie : la personne
@@ -229,6 +231,19 @@ function layoutOnce(graphData, referenceId, forcedSide, familyTabs = true) {
     while (down.length) {
       const id = down.shift()
       for (const u of (unionsOfPerson.get(id) || [])) for (const k of (childrenOfUnion.get(u) || [])) if (!blood.has(k)) { blood.add(k); down.push(k) }
+    }
+    const heirs = [referenceKey]
+    const seen = new Set(heirs)
+    while (heirs.length) {
+      const id = heirs.shift()
+      for (const u of (unionsOfPerson.get(id) || [])) for (const k of (childrenOfUnion.get(u) || [])) if (!seen.has(k)) { seen.add(k); heirs.push(k) }
+    }
+    const climb = [...seen]
+    while (climb.length) {
+      const id = climb.shift()
+      lineage.add(id)
+      const pu = parentUnionOf.get(id)
+      for (const p of pu ? [byId.get(pu)?._data?.p1Key, byId.get(pu)?._data?.p2Key] : []) if (p && byId.get(p)?._type === 'person' && !lineage.has(p)) climb.push(p)
     }
   }
   const isBloodChain = (chain) => chain.some(id => blood.has(id))
