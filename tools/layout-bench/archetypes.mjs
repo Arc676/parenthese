@@ -126,6 +126,16 @@ export const archetypes = [
     },
   },
   {
+    slug: 'remariage-belle-famille',
+    note: 'W a un enfant K1 avec X, dont les parents et la sœur sont saisis, puis K2 avec N, de la lignée. Chaque enfant reste sous son union, sans fil croisé.',
+    reference: 'N',
+    graph: {
+      persons: ids(['Pa', 'Ma', 'N', 'S', 'T', 'Ty', 'TyP', 'TyM', 'Ty2', 'T1', 'W', 'X', 'XP', 'XM', 'X2', 'K1', 'K2']),
+      unions: [U('u', 'Pa', 'Ma'), U('uX', 'XP', 'XM'), U('uTy', 'TyP', 'TyM'), U('uT', 'T', 'Ty'), U('u1', 'X', 'W', 1), U('u2', 'W', 'N', 2)],
+      filiations: [L('N', 'u', 1), L('S', 'u', 2), L('T', 'u', 3), L('X', 'uX', 1), L('X2', 'uX', 2), L('Ty', 'uTy', 1), L('Ty2', 'uTy', 2), L('T1', 'uT'), L('K1', 'u1'), L('K2', 'u2')],
+    },
+  },
+  {
     slug: 'cousins',
     note: 'Deux cousins germains se marient (implexe de même degré). Aucun conflit de rangée.',
     reference: 'K',
