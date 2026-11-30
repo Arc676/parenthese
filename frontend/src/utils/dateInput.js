@@ -36,9 +36,18 @@ export function formatDigitsAsDate(text, { order, sep } = dateFormat) {
 
 // Noms des mois sans accents, en minuscules, dans les langues de l'appli (« janner » : Jänner, en Autriche)
 const MONTHS = [
-  ['janvier', 'january', 'januar', 'janner'], ['fevrier', 'february', 'februar'], ['mars', 'march', 'marz'], ['avril', 'april'],
-  ['mai', 'may'], ['juin', 'june', 'juni'], ['juillet', 'july', 'juli'], ['aout', 'august'], ['septembre', 'september'],
-  ['octobre', 'october', 'oktober'], ['novembre', 'november'], ['decembre', 'december', 'dezember'],
+  ['janvier', 'january', 'januar', 'janner', 'gennaio'],
+  ['fevrier', 'february', 'februar', 'febbraio'],
+  ['mars', 'march', 'marz', 'marzo'],
+  ['avril', 'april', 'aprile'],
+  ['mai', 'may', 'maggio'],
+  ['juin', 'june', 'juni', 'giugno'],
+  ['juillet', 'july', 'juli', 'luglio'],
+  ['aout', 'august', 'agosto'],
+  ['septembre', 'september', 'settembre'],
+  ['octobre', 'october', 'oktober', 'ottobre'],
+  ['novembre', 'november'],
+  ['decembre', 'december', 'dezember', 'dicembre'],
 ]
 const normalize = (s) => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
 

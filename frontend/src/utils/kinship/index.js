@@ -15,6 +15,7 @@ import nameFr from './fr.js'
 import nameEn from './en.js'
 import nameDe from './de.js'
 import nameZh from './zh.js'
+import nameIt from './it.js'
 
 export { kinshipFacts, normalizeSex } from './facts.js'
 
@@ -23,6 +24,7 @@ const NAMERS = {
   en: nameEn,
   de: nameDe,
   zh: nameZh,
+  it: nameIt,
 }
 
 export function nameKinship(path, lang = locale) {
