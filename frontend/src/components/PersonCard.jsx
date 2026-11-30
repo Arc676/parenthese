@@ -17,7 +17,7 @@ import PortraitCropModal from './PortraitCropModal.jsx'
 import { imagePlacement } from '../utils/portraitCrop.js'
 import { t, dateLocale } from '../i18n/index.js'
 import { formatPlace } from '../utils/place.js'
-import { fullNameLabel, isFirstNameUnknown, isSurnameUppercase, shortNameLabel, surnameLabel } from '../utils/personName.js'
+import { fullNameLabel, isFirstNameUnknown, isSurnameUppercase, shortNameLabel, surnameInItalic, surnameLabel } from '../utils/personName.js'
 import PersonName from './PersonName.jsx'
 import { dateEntryToText, dateWarnings, isYearOnly } from '../utils/dateInput.js'
 import { ageInYears } from '../utils/age.js'
@@ -785,7 +785,7 @@ const PersonCard = ({
               />
               <input
                 type="text"
-                className={`pc-input pc-input--name pc-input--last${isSurnameUppercase() ? ' pz-caps' : ''}`}
+                className={`pc-input pc-input--name${surnameInItalic(getEditValue('lastName', person.lastName)) ? ' pc-input--last' : ''}${isSurnameUppercase() ? ' pz-caps' : ''}`}
                 value={getEditValue('lastName', person.lastName)}
                 onChange={(e) => handleFieldChange('lastName', e.target.value)}
                 placeholder={t('Nom')}
