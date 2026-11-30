@@ -26,16 +26,17 @@ import { persons as globalPersons, unions as globalUnions, filiations as globalF
 //   se lit ainsi dans l'ordre des lignées (parents du grand-père, de la
 //   grand-mère paternels, puis maternels), sans fil qui en croise un autre.
 //
+//   Un couple seul sous ses parents, dont le conjoint amène les siens,
+//   glisse avec ses descendants à mi-chemin entre ses deux couples de
+//   parents (le sablier des outils de généalogie : la personne au centre,
+//   un fil de chaque côté), si le trajet est libre et vaut au moins deux
+//   écarts de famille : un petit glissement ouvrirait un trou où une
+//   famille d'ancêtres viendrait se glisser.
+//
 //   Ces deux règles valent pour les ancêtres de la référence et ceux de
 //   ses descendants (les familles qui se rejoignent sous elle), quelle que
 //   soit sa place dans l'arbre : ailleurs, refaire des blocs coûterait
 //   cher pour rien.
-//   Un couple de la lignée, seul sous ses parents, dont le conjoint amène
-//   les siens, glisse avec ses descendants à mi-chemin entre ses deux
-//   couples de parents (le sablier des outils de généalogie : la personne
-//   au centre, un fil de chaque côté), si le trajet est libre et vaut au
-//   moins deux écarts de famille : un petit glissement ouvrirait un trou
-//   où une famille d'ancêtres viendrait se glisser.
 //
 //   Le sang de la référence gagne : les lignées de la personne de
 //   référence sont dessinées d'abord, les familles des pièces rapportées
