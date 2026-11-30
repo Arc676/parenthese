@@ -14,25 +14,17 @@ import './MomentSheet.css'
 import ImmichAssetPicker from './ImmichAssetPicker.jsx'
 import { fetchImmichConfig } from '../api/immichApi.js'
 
-// Fiche « Ajouter un moment » de l'onglet Vie : quoi, quand, où, et des souvenirs (photo, vidéo, acte en
-// PDF, enregistrement). La date exacte, la fin, la source et la note restent dans « Plus de détails ».
-// Trois usages : ajouter (administrateur ou famille), modifier un moment (administrateur), et compléter une
-// naissance ou un décès (administrateur). Pour un couple, la fiche dit aussi si c'est un mariage, et en garde la
-// date et le lieu (onglet Vie, 28/10). La date et le lieu d'une naissance ou d'un décès sont ceux de la fiche :
-// ils s'enregistrent comme dans Infos (onVitalSave), et un décès ajouté marque la personne décédée (live du 22/11).
-
-// Suggestions touchables : le texte exact devient le type correspondant (exporté en GEDCOM sous sa balise)
 const SUGGESTIONS = [
   { label: t('Baptême'), type: 'baptism' },
   { label: t('Déménagement'), type: 'residence' },
   { label: t('Diplôme'), type: 'graduation' },
   { label: t('Service militaire'), type: 'military' },
   { label: t('Retraite'), type: 'retirement' },
+  { label: t('Inhumation'), type: 'burial' },
 ]
 const ACCEPTED_FILES = 'image/*,video/*,audio/*,application/pdf'
 const FILE_ICONS = { video: Play, audio: Mic, document: FileText }
 
-// « Décès » tapé ou touché dans « Quoi ? » : le décès de la fiche, pas un moment à part
 const DEATH_WORDS = new Set([foldWord(t('Décès')), 'deces'])
 
 const yearOf = (value) => String(value ?? '').match(/^(\d{4})/)?.[1] || ''
@@ -46,12 +38,10 @@ function FileThumb({ type, url }) {
 
 export default function MomentSheet({ person, entry = null, treeId, token, medias = [], isAdmin = false, onUploadFile, onClose, onSaved, onDelete, onUnionSaved, onVitalSave }) {
   const event = entry?.event || null
-  // Couple : sa date et son lieu vivent sur le couple, pas sur le moment
   const union = entry?.milestone && entry?.union ? entry.union : null
   const editing = Boolean(event)
   const canSaveVital = isAdmin && Boolean(onVitalSave)
   const personDeceased = person.isAlive === false || Boolean(person.deathDate || person.deathYear)
-  // Naissance ou décès : leur date et leur lieu vivent sur la fiche
   const vitalOf = (type) => (canSaveVital && (type === 'birth' || type === 'death') ? type : null)
   const fromPerson = (type) => ({
     date: person[`${type}Date`] || (person[`${type}Year`] ? String(person[`${type}Year`]) : ''),
@@ -63,7 +53,6 @@ export default function MomentSheet({ person, entry = null, treeId, token, media
     ? { date: union.startDate, datePrecision: union.startDatePrecision, place: union.startPlace }
     : entryVital ? fromPerson(entryVital) : event
   const [what, setWhat] = useState(() => (event && !entry?.milestone ? eventTitle(event) : ''))
-  // Nouveau moment « Décès » pour une personne en vie : il devient son décès
   const typedDeath = !entry && canSaveVital && !personDeceased && DEATH_WORDS.has(foldWord(what))
   const vital = entryVital || (typedDeath ? 'death' : null)
   const milestone = entry?.milestone || (typedDeath ? { type: 'death' } : null)
@@ -72,7 +61,6 @@ export default function MomentSheet({ person, entry = null, treeId, token, media
   const [approx, setApprox] = useState(() => ['about', 'estimated', 'calculated', 'between'].includes(dated?.datePrecision))
   const [place, setPlace] = useState(dated?.place || '')
   const [day, setDay] = useState(() => exactDay(dated?.date))
-  // Ce que la fiche avait : seuls les champs changés repartent, une précision « mars 1950 » reste intacte
   const [initialDated] = useState(() => ({
     year: yearOf(dated?.date), day: exactDay(dated?.date), place: dated?.place || '',
     approx: ['about', 'estimated', 'calculated', 'between'].includes(dated?.datePrecision),
@@ -100,7 +88,6 @@ export default function MomentSheet({ person, entry = null, treeId, token, media
   const created = useRef(null)
   const fileRef = useRef(null)
   const hasDetails = Boolean(day || endYear || sources || notes)
-  // Les champs « Quand ? » et « Où ? » : un moment à soi, un couple, une naissance ou un décès
   const withWhen = !milestone || Boolean(union) || Boolean(vital)
 
   useEffect(() => { firstFieldRef.current?.focus() }, [])
@@ -109,7 +96,6 @@ export default function MomentSheet({ person, entry = null, treeId, token, media
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
   }, [busy, onClose])
-  // Aperçus des fichiers choisis : libérés quand on en retire un, et tous à la fermeture
   const filesRef = useRef(files)
   useEffect(() => { filesRef.current = files }, [files])
   useEffect(() => () => filesRef.current.forEach((f) => f.preview && URL.revokeObjectURL(f.preview)), [])
@@ -120,7 +106,6 @@ export default function MomentSheet({ person, entry = null, treeId, token, media
 
   const mediaById = new Map(medias.map((m) => [String(m.id), m]))
   const linked = linkedIds.map((id) => mediaById.get(id)).filter(Boolean)
-  // Souvenirs qu'on peut rattacher : ceux de la fiche, sauf les citations (du texte, pas un document)
   const pickable = medias.filter((m) => m.type !== 'citation')
   const yearValid = !year || /^\d{4}$/.test(year)
   const endValid = !endYear || (/^\d{4}$/.test(endYear) && (!year || Number(endYear) >= Number(year)))
@@ -156,7 +141,6 @@ export default function MomentSheet({ person, entry = null, treeId, token, media
     const knownType = SUGGESTIONS.find((s) => foldWord(s.label) === foldWord(text))?.type || typeOfTitle(text)
     const type = editing ? event.type : (knownType || 'custom')
     const textField = DESCRIBED_TYPES.includes(type) ? 'description' : 'label'
-    // Un libellé connu repris tel quel n'a pas besoin de libellé : le type suffit
     const textValue = !editing && knownType ? null : text
     const start = day || year || null
     let datePrecision = null
@@ -182,7 +166,6 @@ export default function MomentSheet({ person, entry = null, treeId, token, media
     setBusy(true)
     setError('')
     try {
-      // Un fichier refusé au milieu de l'envoi : le moment est déjà créé, on ne le recrée pas en réessayant
       const isNew = !editing && !created.current
       let eventId = event?.id || created.current?.id || null
       let status = created.current?.status || 'approved'
@@ -196,7 +179,6 @@ export default function MomentSheet({ person, entry = null, treeId, token, media
         await updateUnion(treeId, union.id, { unionType, startDate: start, startDatePrecision: start && approx && !day ? 'about' : null, startPlace: place.trim() || null }, token)
         onUnionSaved?.(union.id, { unionType, startYear: start ? Number(start.slice(0, 4)) : null })
       }
-      // Un couple sans mariage ni extras, une naissance ou un décès sans extras : leur date est sur le couple ou la fiche
       const extras = Boolean(sources.trim() || notes.trim() || linkedIds.length || files.length)
       const needsRow = union ? married || extras : vital ? extras : true
       if (editing) {
@@ -213,7 +195,6 @@ export default function MomentSheet({ person, entry = null, treeId, token, media
         if (status === 'pending') trackAppEvent('proposal_sent', { kind: 'moment', changes: sizeBucket(1 + files.length), status: 'pending', tree_id })
       }
       if (!isAdmin && name.trim()) saveContributorName(name.trim())
-      // Chaque fichier envoyé sort de la liste : un nouvel essai n'envoie que ceux qui restent
       const momentTitle = entry?.milestone ? entry.title : what.trim()
       const uploaded = files.length > 0
       for (const item of files) {
@@ -229,7 +210,6 @@ export default function MomentSheet({ person, entry = null, treeId, token, media
   }
 
   const remove = async () => {
-    // Suppression annulable : la fiche s'en charge
     if (onDelete) {
       onDelete(event)
       return
