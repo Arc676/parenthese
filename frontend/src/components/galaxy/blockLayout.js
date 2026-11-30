@@ -26,6 +26,11 @@ import { persons as globalPersons, unions as globalUnions, filiations as globalF
 //   se lit ainsi dans l'ordre des lignées (parents du grand-père, de la
 //   grand-mère paternels, puis maternels), sans fil qui en croise un autre.
 //
+//   Un couple seul sous ses parents, dont le conjoint amène les siens,
+//   glisse avec ses descendants à mi-chemin entre ses deux couples de
+//   parents (le sablier des outils de généalogie : la personne au centre,
+//   un fil de chaque côté), si rien ne gêne, sinon au plus près.
+//
 //   Le sang de la référence gagne : les lignées de la personne de
 //   référence sont dessinées d'abord, les familles des pièces rapportées
 //   s'y attachent. Une famille reliée deux fois (cousins qui se marient,
@@ -707,6 +712,30 @@ function layoutOnce(graphData, referenceId, forcedSide, familyTabs = true) {
       return res
     }
     let result = placeBest()
+    function centerCouples() {
+      let moved = false
+      const mid = (id) => byId.get(id).width / 2
+      childBlocks.forEach((b, i) => {
+        if (b.ghost || !b.couple || childBlocks.filter(c => c.unionId === b.unionId).length !== 1) return
+        const inlawRel = b.rel(b.couple.inlaw)
+        if (inlawRel == null) return
+        const own = packed.xs[i] + b.rel(b.couple.union) + mid(b.couple.union)
+        const inlaw = packed.xs[i] + inlawRel + mid(b.couple.inlaw)
+        const dx = (rowX + offsets.get(b.unionId) + mid(b.unionId) + inlaw) / 2 - own
+        if (Math.abs(dx) < 1 || (inlaw - own) * dx <= 0) return
+        const obstacles = new Map()
+        childBlocks.forEach((o, j) => { if (j !== i && !o.ghost) mergeRows(obstacles, o.rows, packed.xs[j]) })
+        mergeRows(obstacles, b.fixedRows(), packed.xs[i])
+        for (const a of result.list) mergeRows(obstacles, a.block.rows, a.x)
+        const moving = b.movingRows()
+        const free = (d) => [...moving].every(([g, list]) => !list.some(([l, r]) => overlaps(l + packed.xs[i] + d, r + packed.xs[i] + d, obstacles.get(g) || [], FAMILY_GAP)))
+        const d = [1, 0.75, 0.5, 0.25].map(f => dx * f).find(free)
+        if (d == null) return
+        b.slide(d)
+        moved = true
+      })
+      return moved
+    }
     function claimAbove() {
       const wish = new Map([...rowsBase].filter(([g]) => g >= gen).map(([g, l]) => [g, l.map(i => [...i])]))
       mergeRows(wish, new Map([[gen, [[rowX, rowX + rowW]]]]), 0)
@@ -746,6 +775,13 @@ function layoutOnce(graphData, referenceId, forcedSide, familyTabs = true) {
       bigFamilies.length = before.big
       return buildBlock(chain, ownerUnion, outer, parentsOnly, attempt + 1)
     }
+    if (centerCouples()) {
+      const out = new Map()
+      childBlocks.forEach((b, i) => { if (!b.ghost) mergeRows(out, b.rows, packed.xs[i]) })
+      mergeRows(out, new Map([[gen, [[rowX, rowX + rowW]]]]), 0)
+      for (const a of result.list) mergeRows(out, a.block.rows, a.x)
+      result.rows = out
+    }
     rows.clear()
     for (const [g, l] of result.rows) rows.set(g, l)
     const attachments = result.list.map(a => ({ block: a.block, x: a.x }))
@@ -769,7 +805,7 @@ function layoutOnce(graphData, referenceId, forcedSide, familyTabs = true) {
     rowX -= minL
     const kidXs = packed.xs.map(x => x - minL)
     for (const [k, x] of ghosts) ghosts.set(k, x - minL)
-    for (const a of attachments) { a.x -= minL; if (a.parents) a.parents.x -= minL }
+    for (const a of attachments) a.x -= minL
 
     const rel = (id) => {
       if (offsets.has(id)) return rowX + offsets.get(id)
@@ -780,25 +816,45 @@ function layoutOnce(graphData, referenceId, forcedSide, familyTabs = true) {
         if (r != null) return kidXs[i] + r
       }
       for (const a of attachments) {
-        if (a.parents?.offsets.has(id)) return a.parents.x + a.parents.offsets.get(id)
         const r = a.block.rel(id)
         if (r != null) return a.x + r
       }
       return null
     }
-    return {
-      rows, members, external, gen, rel, attachSide, attachBig,
+    const movingRows = () => {
+      const m = new Map([[gen, [[rowX, rowX + rowW]]]])
+      childBlocks.forEach((b, i) => { if (!b.ghost) mergeRows(m, b.rows, kidXs[i]) })
+      return m
+    }
+    const fixedRows = () => {
+      const f = new Map()
+      for (const a of attachments) mergeRows(f, a.block.rows, a.x)
+      return f
+    }
+    const spouse = chain.length === 3 && built.length === 1 && attachments.length === 1 ? built[0].anchorId : null
+    const block = {
+      rows, members, external, gen, rel, attachSide, attachBig, movingRows, fixedRows,
+      couple: spouse ? { union: chain[1], inlaw: parentUnionOf.get(spouse) } : null,
       chain: [rowX, rowX + rowW],
       width: extentOf(rows)[1],
+      slide(dx) {
+        rowX += dx
+        kidXs.forEach((x, i) => { kidXs[i] = x + dx })
+        for (const [k, x] of ghosts) ghosts.set(k, x + dx)
+        const next = movingRows()
+        mergeRows(next, fixedRows(), 0)
+        rows.clear()
+        for (const [g, l] of next) rows.set(g, l)
+        block.chain = [rowX, rowX + rowW]
+        block.width = extentOf(rows)[1]
+      },
       place(x0) {
         for (const id of chain) pos.set(id, x0 + rowX + offsets.get(id))
         childBlocks.forEach((b, i) => b.place(x0 + kidXs[i]))
-        attachments.forEach(a => {
-          a.block.place(x0 + a.x)
-          if (a.parents) for (const id of a.parents.chain) pos.set(id, x0 + a.parents.x + a.parents.offsets.get(id))
-        })
+        attachments.forEach(a => a.block.place(x0 + a.x))
       },
     }
+    return block
   }
 
   // Racines : chaînes sans parents, le sang de la référence d'abord, puis par rangée, année de naissance, identifiant.
