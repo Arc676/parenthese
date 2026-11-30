@@ -295,17 +295,19 @@ function layoutOnce(graphData, referenceId, forcedSide, familyTabs = true) {
   // à gauche dans la moitié gauche, à droite dans la moitié droite, pour que sa famille se pose à côté
   // Remariage (chaîne plus longue) : si l'enfant de la lignée est à un bout, il reste du côté de sa fratrie
   // et toute la suite de conjoints (ex-époux compris) part de l'autre côté, vers la belle-famille.
+  const turned = []
+  const turn = (chain) => { chain.reverse(); turned.push(chain) }
   function orient(chain, kid, side) {
     if (!kid) return
     if (chain.length === 3) {
       const spouse = chain[0] === kid ? chain[2] : chain[0]
       if (chain[1] !== chain.find(id => byId.get(id)._type === 'union') || !parentUnionOf.has(spouse)) return
-      if ((side < 0 && chain[0] !== spouse) || (side > 0 && chain[2] !== spouse)) chain.reverse()
+      if ((side < 0 && chain[0] !== spouse) || (side > 0 && chain[2] !== spouse)) turn(chain)
       return
     }
     const i = chain.indexOf(kid)
     if (i !== 0 && i !== chain.length - 1) return
-    if ((side < 0 && i === 0) || (side > 0 && i === chain.length - 1)) chain.reverse()
+    if ((side < 0 && i === 0) || (side > 0 && i === chain.length - 1)) turn(chain)
   }
 
   const pos = new Map()
@@ -406,7 +408,7 @@ function layoutOnce(graphData, referenceId, forcedSide, familyTabs = true) {
   // `parentsOnly` : la chaîne est au milieu de sa fratrie, les belles-familles de ses conjoints se réduisent
   // aux parents au-dessus du conjoint, le reste devient un onglet
   function buildBlock(chain, ownerUnion = null, outer = 0, parentsOnly = false, attempt = 0) {
-    const before = { tabs: tabs.length, external: new Set(externalEdges), inlaws: inlaws.length, big: bigFamilies.length }
+    const before = { tabs: tabs.length, external: new Set(externalEdges), inlaws: inlaws.length, big: bigFamilies.length, turned: turned.length }
     placed.add(chain)
     const gen = genOf(chain)
     const childBlocks = []
@@ -788,6 +790,7 @@ function layoutOnce(graphData, referenceId, forcedSide, familyTabs = true) {
       forgetExternal(before.external, new Set(externalEdges))
       inlaws.length = before.inlaws
       bigFamilies.length = before.big
+      while (turned.length > before.turned) turned.pop().reverse()
       return buildBlock(chain, ownerUnion, outer, parentsOnly, attempt + 1)
     }
     if (centerCouples()) {
