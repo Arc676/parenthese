@@ -26,10 +26,14 @@ import { persons as globalPersons, unions as globalUnions, filiations as globalF
 //   se lit ainsi dans l'ordre des lignées (parents du grand-père, de la
 //   grand-mère paternels, puis maternels), sans fil qui en croise un autre.
 //
-//   Un couple seul sous ses parents, dont le conjoint amène les siens,
-//   glisse avec ses descendants à mi-chemin entre ses deux couples de
-//   parents (le sablier des outils de généalogie : la personne au centre,
-//   un fil de chaque côté), si rien ne gêne, sinon au plus près.
+//   Ces deux règles valent pour la lignée directe de la référence (ses
+//   ancêtres) : ailleurs, refaire des blocs coûterait cher pour rien.
+//   Un couple de la lignée, seul sous ses parents, dont le conjoint amène
+//   les siens, glisse avec ses descendants à mi-chemin entre ses deux
+//   couples de parents (le sablier des outils de généalogie : la personne
+//   au centre, un fil de chaque côté), si le trajet est libre et vaut au
+//   moins deux écarts de famille : un petit glissement ouvrirait un trou
+//   où une famille d'ancêtres viendrait se glisser.
 //
 //   Le sang de la référence gagne : les lignées de la personne de
 //   référence sont dessinées d'abord, les familles des pièces rapportées
@@ -64,6 +68,7 @@ const RENVOI_FAR_PX = 1440
 // Famille de conjoint poussée plus loin que ça : ses parents reviennent juste au-dessus de leur enfant
 // Famille de conjoint poussée plus loin que ça par les descendants du couple : la chaîne se décale au bord de sa rangée d'enfants
 const PARENT_SHIFT_PX = 400
+const RESERVE_PX = 400
 // Côté d'une belle-famille : le côté extérieur de la branche, sauf si l'autre côté la rapproche d'au moins ça
 const SIDE_SWITCH_PX = 1440
 // Carte de famille et pont (maquette A, retenue le 19/10). Une belle-famille plus large que ça ne se colle pas à
@@ -205,6 +210,7 @@ function layoutOnce(graphData, referenceId, forcedSide, familyTabs = true) {
     }
   }
   const blood = new Set()
+  const lineage = new Set()
   const referenceKey = result.referenceId != null ? `p-${result.referenceId}` : null
   if (referenceKey && byId.has(referenceKey)) {
     // On ne monte que depuis la référence et ses ancêtres (jamais depuis un descendant : son autre
@@ -218,6 +224,7 @@ function layoutOnce(graphData, referenceId, forcedSide, familyTabs = true) {
         if (p && byId.get(p)?._type === 'person' && !blood.has(p)) { blood.add(p); up.push(p) }
       }
     }
+    for (const id of blood) lineage.add(id)
     const down = [...blood]
     while (down.length) {
       const id = down.shift()
@@ -722,14 +729,14 @@ function layoutOnce(graphData, referenceId, forcedSide, familyTabs = true) {
         const own = packed.xs[i] + b.rel(b.couple.union) + mid(b.couple.union)
         const inlaw = packed.xs[i] + inlawRel + mid(b.couple.inlaw)
         const dx = (rowX + offsets.get(b.unionId) + mid(b.unionId) + inlaw) / 2 - own
-        if (Math.abs(dx) < 1 || (inlaw - own) * dx <= 0) return
+        if (Math.abs(dx) < 2 * FAMILY_GAP || (inlaw - own) * dx <= 0) return
         const obstacles = new Map()
         childBlocks.forEach((o, j) => { if (j !== i && !o.ghost) mergeRows(obstacles, o.rows, packed.xs[j]) })
         mergeRows(obstacles, b.fixedRows(), packed.xs[i])
         for (const a of result.list) mergeRows(obstacles, a.block.rows, a.x)
         const moving = b.movingRows()
-        const free = (d) => [...moving].every(([g, list]) => !list.some(([l, r]) => overlaps(l + packed.xs[i] + d, r + packed.xs[i] + d, obstacles.get(g) || [], FAMILY_GAP)))
-        const d = [1, 0.75, 0.5, 0.25].map(f => dx * f).find(free)
+        const free = (d) => [...moving].every(([g, list]) => !list.some(([l, r]) => overlaps(l + packed.xs[i] + Math.min(0, d), r + packed.xs[i] + Math.max(0, d), obstacles.get(g) || [], FAMILY_GAP)))
+        const d = [1, 0.75, 0.5, 0.25].map(f => dx * f).find(x => Math.abs(x) >= 2 * FAMILY_GAP && free(x))
         if (d == null) return
         b.slide(d)
         moved = true
@@ -740,13 +747,21 @@ function layoutOnce(graphData, referenceId, forcedSide, familyTabs = true) {
       const wish = new Map([...rowsBase].filter(([g]) => g >= gen).map(([g, l]) => [g, l.map(i => [...i])]))
       mergeRows(wish, new Map([[gen, [[rowX, rowX + rowW]]]]), 0)
       reserveAbove(wish, rowX)
-      for (const p of built) mergeRows(wish, p.block.rows, pushHybrid(p.block.rows, idealOf(p, rowX), wish, p.side, gen, FAMILY_GAP))
+      const claimed = new Map()
+      if (reserves.has(chain)) mergeRows(claimed, reserves.get(chain), rowX)
+      built.forEach((p, k) => {
+        const ideal = idealOf(p, rowX)
+        const x = pushHybrid(p.block.rows, ideal, wish, p.side, gen, FAMILY_GAP)
+        mergeRows(wish, p.block.rows, x)
+        const placedAt = result.list[k]
+        if (lineage.has(p.anchorId) && Math.abs(placedAt.x - placedAt.ideal) - Math.abs(x - ideal) > RESERVE_PX) mergeRows(claimed, new Map([...p.block.rows].filter(([g]) => g < gen)), x)
+      })
       let changed = false
       childBlocks.forEach((b, i) => {
         if (b.ghost) return
         const at = packed.xs[i] + b.chain[0]
         const claim = new Map()
-        for (const [g, list] of wish) {
+        for (const [g, list] of claimed) {
           const occ = g < gen && b.rows.get(g)
           if (!occ) continue
           const hit = list.filter(([l, r]) => overlaps(l, r, occ.map(([a, c]) => [a + packed.xs[i], c + packed.xs[i]]), FAMILY_GAP))
@@ -831,7 +846,7 @@ function layoutOnce(graphData, referenceId, forcedSide, familyTabs = true) {
       for (const a of attachments) mergeRows(f, a.block.rows, a.x)
       return f
     }
-    const spouse = chain.length === 3 && built.length === 1 && attachments.length === 1 ? built[0].anchorId : null
+    const spouse = chain.length === 3 && built.length === 1 && attachments.length === 1 && lineage.has(built[0].anchorId) ? built[0].anchorId : null
     const block = {
       rows, members, external, gen, rel, attachSide, attachBig, movingRows, fixedRows,
       couple: spouse ? { union: chain[1], inlaw: parentUnionOf.get(spouse) } : null,
