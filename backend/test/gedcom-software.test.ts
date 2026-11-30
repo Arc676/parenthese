@@ -13,6 +13,12 @@ describe('logiciel d’origine d’un GEDCOM', () => {
     expect(gedcomSoftware(head('1 SOUR FTB', '2 NAME Family Tree Builder', '2 CORP MyHeritage Ltd.'))).toBe('myheritage')
   })
 
+  it('préfère le SOUR à la société qui édite le logiciel', () => {
+    expect(gedcomSoftware(head('1 SOUR FTM', '2 NAME Family Tree Maker for Mac OS X', '2 CORP Ancestry.com'))).toBe('ftm')
+    expect(gedcomSoftware(head('1 SOUR Legacy', '2 NAME Legacy (R)', '2 CORP MyHeritage USA Inc.'))).toBe('legacy')
+    expect(gedcomSoftware(head('1 SOUR SyniumFamilyTree', '2 CORP Synium Software GmbH Germany'))).toBe('macfamilytree')
+  })
+
   it('ne renvoie qu’une valeur de la liste, jamais le texte du fichier', () => {
     expect(gedcomSoftware(head('1 SOUR Logiciel de la famille Dupont'))).toBe('autre')
     expect(gedcomSoftware(parseGedcom('0 @I1@ INDI\n1 NAME Jean /Dupont/'))).toBe('inconnu')
