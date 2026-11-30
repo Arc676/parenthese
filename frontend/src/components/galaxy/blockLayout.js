@@ -52,6 +52,12 @@ import { persons as globalPersons, unions as globalUnions, filiations as globalF
 //   de sa fratrie. Le trait vers un conjoint qui n'est pas à côté d'elle
 //   passe au-dessus des portraits (elkLayout starOf, renderers traceJump).
 //
+//   Remariage : la chaîne prend son orientation (tournée vers les familles
+//   des conjoints) avant que ses enfants soient rangés, pour que chaque
+//   union reste au-dessus de ses propres enfants. Une chaîne dont la
+//   prévision a raté est défaite et rebâtie une fois, et l'orientation
+//   apprise sert aux passes suivantes.
+//
 //   Un conjoint isolé (sans parent ni enfant) est un petit portrait collé
 //   à son partenaire, du côté libre de la chaîne, dans l'ordre des
 //   mariages : jamais entre lui et le parent de ses enfants, quel que
@@ -132,7 +138,8 @@ const overlaps = (l, r, list, gap) => list.some(([a, b]) => l < b + gap && r > a
 // tenant (mode « tout l'arbre »), les grandes familles sont seulement signalées dans `families`.
 export function computeBlockLayout(graphData = null, referenceId = null, { familyTabs = true } = {}) {
   const forced = new Map()
-  let result = layoutOnce(graphData, referenceId, forced, familyTabs)
+  const learnedTurn = new Map()
+  let result = layoutOnce(graphData, referenceId, forced, familyTabs, learnedTurn)
   // Chaque passe fixe le côté des belles-familles d'après la passe précédente ; on s'arrête dès que plus rien
   // ne change, ou après quatre passes (les positions bougent d'une passe à l'autre)
   for (let pass = 0; pass < 4 && result._inlaws?.length; pass++) {
@@ -149,12 +156,12 @@ export function computeBlockLayout(graphData = null, referenceId = null, { famil
       if (want !== side && forced.get(anchorId) !== want) { forced.set(anchorId, want); changed = true }
     }
     if (!changed) break
-    result = layoutOnce(graphData, referenceId, forced, familyTabs)
+    result = layoutOnce(graphData, referenceId, forced, familyTabs, learnedTurn)
   }
   return result
 }
 
-function layoutOnce(graphData, referenceId, forcedSide, familyTabs = true) {
+function layoutOnce(graphData, referenceId, forcedSide, familyTabs, learnedTurn) {
   const result = computeLayout(graphData, referenceId)
   const nodes = result.children
   const byId = new Map(nodes.map(n => [n.id, n]))
@@ -310,6 +317,7 @@ function layoutOnce(graphData, referenceId, forcedSide, familyTabs = true) {
   // à gauche dans la moitié gauche, à droite dans la moitié droite, pour que sa famille se pose à côté
   // Remariage (chaîne plus longue) : si l'enfant de la lignée est à un bout, il reste du côté de sa fratrie
   // et toute la suite de conjoints (ex-époux compris) part de l'autre côté, vers la belle-famille.
+  const inlawSide = (chain, id, outer) => ((chain.length === 3 && outer) ? outer : (forcedSide.get(id) ?? (chain.indexOf(id) < chain.length / 2 ? -1 : 1)))
   const turned = []
   const turn = (chain) => { chain.reverse(); turned.push(chain) }
   function orient(chain, kid, side) {
@@ -422,16 +430,44 @@ function layoutOnce(graphData, referenceId, forcedSide, familyTabs = true) {
 
   // `parentsOnly` : la chaîne est au milieu de sa fratrie, les belles-familles de ses conjoints se réduisent
   // aux parents au-dessus du conjoint, le reste devient un onglet
-  function buildBlock(chain, ownerUnion = null, outer = 0, parentsOnly = false, attempt = 0) {
+  function buildBlock(chain, ownerUnion = null, outer = 0, parentsOnly = false, attempt = 0, replay = null) {
     const before = { tabs: tabs.length, external: new Set(externalEdges), inlaws: inlaws.length, big: bigFamilies.length, turned: turned.length }
     placed.add(chain)
     const gen = genOf(chain)
     const childBlocks = []
     const external = []
     const kidsOfChain = []
-    for (const id of chain) {
-      if (byId.get(id)._type !== 'union') continue
+    const unionsAtStart = chain.filter(id => byId.get(id)._type === 'union')
+    const chainKey = [...unionsAtStart].sort().join()
+    const learned = !replay && learnedTurn.get(chainKey)
+    const buildOrder = replay || learned?.order || unionsAtStart
+    for (const id of buildOrder) {
       for (const k of (childrenOfUnion.get(id) || [])) kidsOfChain.push({ unionId: id, kid: k })
+    }
+    const kidsHere = chain.filter(id => byId.get(id)._type === 'person' && ownerUnion && parentUnionOf.get(id) === ownerUnion)
+    const kidOfChain = kidsHere.length === 1 ? kidsHere[0] : null
+    let retournee = false
+    const plannedSide = new Map()
+    if (learned) {
+      if (unionsAtStart[0] !== learned.first) turn(chain)
+      retournee = true
+    }
+    const start = !replay && !learned && buildOrder.filter(u => childrenOfUnion.get(u)?.length).length > 1
+      ? { tabs: tabs.length, external: new Set(externalEdges), attached: new Set(attachedEdges), inlaws: inlaws.length, bigFamilies: bigFamilies.length }
+      : null
+    if (start) {
+      const trial = [...chain]
+      for (const id of chain) {
+        const pu = parentUnionOf.get(id)
+        if (byId.get(id)._type !== 'person' || !pu || pu === ownerUnion) continue
+        const pc = chainOf.get(pu)
+        const top = topChainOf(pc)
+        if (placed.has(pc) || placed.has(top) || tabOfChain.has(top) || tabOfChain.has(pc)) continue
+        plannedSide.set(id, inlawSide(trial, id, outer))
+        orient(trial, kidOfChain, plannedSide.get(id))
+      }
+      retournee = trial.find(id => byId.get(id)._type === 'union') !== buildOrder[0]
+      if (trial[0] !== chain[0]) turn(chain)
     }
     // Remariage : les enfants de chaque union restent groupés dans l'ordre des unions de la chaîne, et une
     // belle-famille va du côté de son union (gauche pour la première, droite pour la dernière), jamais au-delà
@@ -467,11 +503,11 @@ function layoutOnce(graphData, referenceId, forcedSide, familyTabs = true) {
     // le moins : les couples de la fratrie restent groupés sous leurs parents, le gros bloc part au-delà
     // (Patch, 20/10 : « Antoine devrait être juste en dessous de ses parents »)
     const offCenter = (b) => (b.chain[0] + b.chain[1]) / 2 - b.width / 2
-    const byOffCenter = (list) => [...list].sort((a, b) => offCenter(b) - offCenter(a))
+    const byOffCenter = (list, end = 0) => [...list].sort((a, b) => end * ((b.retournee ? 1 : 0) - (a.retournee ? 1 : 0)) || offCenter(b) - offCenter(a))
     const kids = unionsOfChain.flatMap(u => {
       const group = childBlocks.filter(b => b.unionId === u)
       if (chosenUnions.has(u)) return group
-      return [...byOffCenter(group.filter(b => b.attachSide < 0)), ...byOffCenter(group.filter(b => !b.attachSide)), ...byOffCenter(group.filter(b => b.attachSide > 0))]
+      return [...byOffCenter(group.filter(b => b.attachSide < 0), 1), ...byOffCenter(group.filter(b => !b.attachSide)), ...byOffCenter(group.filter(b => b.attachSide > 0), -1)]
     })
     // La branche qui mène au conjoint d'une autre famille va au bout, du côté de cette famille
     if (anchor) {
@@ -531,9 +567,6 @@ function layoutOnce(graphData, referenceId, forcedSide, familyTabs = true) {
       anchor = saved
       return nb
     }
-    // L'enfant de la lignée dans cette chaîne (celui dont les parents sont ownerUnion), s'il est seul
-    const kidsHere = chain.filter(id => byId.get(id)._type === 'person' && ownerUnion && parentUnionOf.get(id) === ownerUnion)
-    const kidOfChain = kidsHere.length === 1 ? kidsHere[0] : null
     for (const id of [...chain]) {
       if (byId.get(id)._type !== 'person') continue
       const pu = parentUnionOf.get(id)
@@ -553,7 +586,7 @@ function layoutOnce(graphData, referenceId, forcedSide, familyTabs = true) {
       }
       // Le côté extérieur de la branche prime : une branche au bout de sa fratrie pose ses belles-familles au-delà,
       // jamais dans la fratrie des aînés (Patch, 20/10 : la branche de Paul à droite d'Eugénie)
-      const side = (chain.length === 3 && outer) ? outer : (forcedSide.get(id) ?? (chain.length > 3 ? (chain.indexOf(id) < chain.length / 2 ? -1 : 1) : (chain.indexOf(id) < chain.length / 2 ? -1 : 1)))
+      const side = plannedSide.get(id) ?? inlawSide(chain, id, outer)
       const saved = anchor
       const tabsBefore = tabs.length
       const externalBefore = new Set(externalEdges)
@@ -607,6 +640,19 @@ function layoutOnce(graphData, referenceId, forcedSide, familyTabs = true) {
 
     // Chaîne centrée sur la rangée de ses enfants directs (fantômes compris), décalée au plus près si une
     // famille de conjoint occupe déjà cette rangée
+    const unionsNow = chain.filter(id => byId.get(id)._type === 'union')
+    if (start && unionsNow[0] !== unionsOfChain[0] && new Set(childBlocks.map(b => b.unionId)).size > 1) {
+      forgetTabs(start.tabs, tabs.length)
+      unplace(new Set([...chain, ...childBlocks.flatMap(b => [...b.members]), ...built.flatMap(p => [...p.block.members])]))
+      forgetExternal(start.external, new Set(externalEdges))
+      for (const e of [...attachedEdges]) if (!start.attached.has(e)) attachedEdges.delete(e)
+      inlaws.length = start.inlaws
+      bigFamilies.length = start.bigFamilies
+      learnedTurn.set(chainKey, { first: unionsNow[0], order: buildOrder })
+      const again = buildBlock(chain, ownerUnion, outer, parentsOnly, attempt, buildOrder)
+      again.retournee = true
+      return again
+    }
     let rowW = chainWidth(chain)
     let offsets = chainOffsets(chain)
     const kidRowL = childBlocks.length ? Math.min(...childBlocks.map((b, i) => packed.xs[i] + b.chain[0])) : 0
@@ -806,7 +852,7 @@ function layoutOnce(graphData, referenceId, forcedSide, familyTabs = true) {
       inlaws.length = before.inlaws
       bigFamilies.length = before.big
       while (turned.length > before.turned) turned.pop().reverse()
-      return buildBlock(chain, ownerUnion, outer, parentsOnly, attempt + 1)
+      return buildBlock(chain, ownerUnion, outer, parentsOnly, attempt + 1, replay)
     }
     if (centerCouples()) {
       const out = new Map()
@@ -866,7 +912,7 @@ function layoutOnce(graphData, referenceId, forcedSide, familyTabs = true) {
     }
     const spouse = chain.length === 3 && built.length === 1 && attachments.length === 1 && lineage.has(built[0].anchorId) ? built[0].anchorId : null
     const block = {
-      rows, members, external, gen, rel, attachSide, attachBig, movingRows, fixedRows,
+      rows, members, external, gen, rel, attachSide, attachBig, movingRows, fixedRows, retournee,
       couple: spouse ? { union: chain[1], inlaw: parentUnionOf.get(spouse) } : null,
       chain: [rowX, rowX + rowW],
       width: extentOf(rows)[1],
