@@ -38,6 +38,7 @@ api:
     secret:
       name: null
       secretKey: secret
+  replicas: 1
   volumeClaim:
     class: null
     create: false
@@ -55,3 +56,4 @@ web:
   image:
     name: ghcr.io/iliesallali/parenthese-web
     tag: latest
+  replicas: 1

@@ -5,7 +5,7 @@ metadata:
   name: api
   namespace: "{{ .Release.Namespace }}"
 spec:
-  replicas: 1
+  replicas: {{ .Values.api.replicas }}
   selector:
     matchLabels:
       app: parenthese-api
@@ -36,7 +36,7 @@ spec:
             - name: DATABASE_URL
               value: postgresql://$(POSTGRES_USER):$(POSTGRES_PASSWORD)@{{ .Values.api.dbUrl }}:5432/$(POSTGRES_DB)
 
-            # {{- if .Values.api.auth.oidc.enabled }}
+            {{- if .Values.api.auth.oidc.enabled }}
             - name: OIDC_ISSUER
               valueFrom:
                 secretKeyRef:
@@ -64,7 +64,7 @@ spec:
                   key: "{{ .Values.api.auth.oidc.secret.nameKey }}"
             - name: OIDC_REQUIRE_VERIFIED_EMAIL
               value: "{{ .Values.api.auth.oidc.requireVerifiedEmail }}"
-            # {{- end }}
+            {{- end }}
 
             - name: PASSWORD_LOGIN
               value: "{{ .Values.api.auth.allowPasswords }}"
@@ -81,13 +81,25 @@ spec:
                 secretKeyRef:
                   name: "{{ .Values.api.jwt.secret.name }}"
                   key: "{{ .Values.api.jwt.secret.secretKey }}"
+
+            {{- with .Values.api.extraEnv -}}
+            {{- . | toYaml | nindent 12 }}
+            {{- end }}
           volumeMounts:
             - name: data
               mountPath: /app/storage/media
               readOnly: false
+
+            {{- with .Values.api.extraMounts -}}
+            {{- . | toYaml | nindent 12 -}}
+            {{- end }}
           ports:
             - containerPort: 4000
       volumes:
         - name: data
           persistentVolumeClaim:
             claimName: "{{ .Values.api.volumeClaim.name }}"
+
+        {{- with .Values.api.extraVolumes -}}
+        {{- . | toYaml | nindent 8 -}}
+        {{- end }}
