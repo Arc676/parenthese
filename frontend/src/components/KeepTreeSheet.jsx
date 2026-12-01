@@ -10,6 +10,7 @@ import { PRIVACY_URL } from '../utils/siteLinks.js'
 function KeepTreeSheet({
   reason = 'menu',
   lastVisitAt = null,
+  deletionAt = null,
   inApp = false,
   loading = false,
   errorMessage = '',
@@ -22,7 +23,6 @@ function KeepTreeSheet({
 }) {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
-  const [now] = useState(() => Date.now())
 
   useEffect(() => {
     const onKey = (event) => { if (event.key === 'Escape' && !loading) onClose?.('escape') }
@@ -33,7 +33,7 @@ function KeepTreeSheet({
   const forShare = reason === 'share'
   const blocking = forShare || reason === 'manager'
   const missedDeletion = formatDay(deletionDayAfter(lastVisitAt))
-  const deletion = formatDay(deletionDayAfter(now))
+  const deletion = formatDay(deletionAt)
   const title = forShare
     ? t("Pour l'envoyer, <em>gardez votre arbre</em>")
     : reason === 'manager' ? t('Pour inviter, <em>gardez votre arbre</em>') : t('Gardez <em>votre arbre</em>')

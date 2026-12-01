@@ -25,7 +25,7 @@ describe('« Gardez votre arbre »', () => {
   afterEach(() => { vi.useRealTimers() })
 
   it('à la cinquième personne : email et mot de passe, « Plus tard », et la date de suppression', () => {
-    const html = sheet({ reason: 'fifth' })
+    const html = sheet({ reason: 'fifth', deletionAt: '2026-12-30T10:00:00.000Z' })
     expect(html).toContain('Gardez <em>votre arbre</em>')
     expect(html).toContain('seront supprimés le 30 décembre si vous ne revenez pas avant')
     expect(html).toContain('id="keepEmail"')
@@ -43,7 +43,7 @@ describe('« Gardez votre arbre »', () => {
   })
 
   it('dans le navigateur d’une appli : l’arbre ne suivra pas dans le navigateur', () => {
-    const html = sheet({ reason: 'fifth', inApp: true })
+    const html = sheet({ reason: 'fifth', inApp: true, deletionAt: '2026-12-30T10:00:00.000Z' })
     expect(html).toContain('ne suivra pas dans votre navigateur')
     expect(html).toContain('supprimé le 30 décembre')
     expect(html).toContain('Plus tard')
@@ -79,12 +79,10 @@ describe('« Gardez votre arbre »', () => {
 })
 
 describe('Le rappel d’un arbre sans compte', () => {
-  beforeEach(() => { vi.useFakeTimers(); vi.setSystemTime(new Date('2026-11-30T10:00:00.000Z')) })
-  afterEach(() => { vi.useRealTimers() })
   const notice = (props) => clean(renderToStaticMarkup(<ProvisionalNotice onKeep={noop} onDismiss={noop} {...props} />))
 
   it('dit la date de suppression, avec « Garder mon arbre » et de quoi le fermer', () => {
-    const html = notice()
+    const html = notice({ deletionAt: '2026-12-30T10:00:00.000Z' })
     expect(html).toContain('Sans compte, cet arbre sera supprimé le 30 décembre si vous ne revenez pas avant.')
     expect(html).toContain('Garder mon arbre')
     expect(html).toContain('aria-label="Fermer"')
@@ -92,7 +90,7 @@ describe('Le rappel d’un arbre sans compte', () => {
   })
 
   it('au retour à moins de 7 jours de la suppression : en alerte, avec la date manquée et la nouvelle', () => {
-    const html = notice({ lateVisitAt: '2026-11-05T10:00:00.000Z' })
+    const html = notice({ deletionAt: '2026-12-30T10:00:00.000Z', lateVisitAt: '2026-11-05T10:00:00.000Z' })
     expect(html).toContain('provisional-notice--urgent')
     expect(html).toContain('Cet arbre allait être supprimé le 5 décembre. Sans compte, il le sera le 30 décembre')
   })

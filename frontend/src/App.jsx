@@ -541,7 +541,6 @@ let oidcSignIn = null
 // Dans le navigateur d'une appli (Facebook, Instagram, Messenger…), l'arbre vit dans le stockage de l'appli et ne
 // suivra pas dans le navigateur du téléphone : on propose de le garder dès la première personne
 const KEEP_PROMPT_AT = isInAppBrowser() ? 1 : 5
-// Retour après plus de 23 jours : sans cette visite, l'arbre s'effaçait dans moins de 7 jours
 const KEEP_RETURN_AFTER_MS = 23 * 24 * 60 * 60 * 1000
 const PROVISIONAL_NOTICE_HIDDEN_KEY = 'pz-provisional-notice-hidden'
 const KEEP_ASKED_KEY = 'parenthese_keep_asked'
@@ -651,9 +650,10 @@ function App() {
   const [showConfirmModal, setShowConfirmModal] = useState(false)
   const [showDraftBanner, setShowDraftBanner] = useState(false)
   const [provisionalLateVisit, setProvisionalLateVisit] = useState(null)
-  const [provisionalNoticeHidden, setProvisionalNoticeHidden] = useState(() => sessionStorage.getItem(PROVISIONAL_NOTICE_HIDDEN_KEY) === '1')
+  const [provisionalNoticeHidden, setProvisionalNoticeHidden] = useState(() => {
+    try { return sessionStorage.getItem(PROVISIONAL_NOTICE_HIDDEN_KEY) === '1' } catch { return false }
+  })
   const [accountPanelVisible, setAccountPanelVisible] = useState(false)
-  // Chercher quelqu'un dans des sources publiques (menu « + », groupe Chercher)
   const [searchPanelVisible, setSearchPanelVisible] = useState(false)
   const [linkedSelfPersonId, setLinkedSelfPersonId] = useState('')
   const [relationFeedback, setRelationFeedback] = useState({
@@ -3978,11 +3978,12 @@ function App() {
         }}
       />
       {auth.provisional && tree.bootState === 'ready' && tree.treeContext.accessMode === 'member' && !provisionalNoticeHidden
-        && !keepSheet && !treeWizardVisible && !draftBannerVisible && !editMode.isActive && (
+        && !keepSheet && !treeWizardVisible && !draftBannerVisible && !editMode.isActive && !tree.selectedPerson && (
         <ProvisionalNotice
+          deletionAt={accountUser?.provisionalUntil || null}
           lateVisitAt={provisionalLateVisit}
           onKeep={() => setKeepSheet({ reason: 'notice' })}
-          onDismiss={() => { sessionStorage.setItem(PROVISIONAL_NOTICE_HIDDEN_KEY, '1'); setProvisionalNoticeHidden(true) }}
+          onDismiss={() => { setProvisionalNoticeHidden(true); try { sessionStorage.setItem(PROVISIONAL_NOTICE_HIDDEN_KEY, '1') } catch { return } }}
         />
       )}
       <DraftRestoreBanner
@@ -4392,6 +4393,7 @@ function App() {
         <KeepTreeSheet
           reason={keepSheet.reason}
           lastVisitAt={keepSheet.lastVisitAt || null}
+          deletionAt={accountUser?.provisionalUntil || null}
           inApp={isInAppBrowser()}
           loading={auth.accountLoading}
           errorMessage={keepSheet.error || auth.accountError}

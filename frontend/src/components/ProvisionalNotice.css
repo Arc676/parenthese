@@ -49,6 +49,11 @@
   .provisional-notice-close:hover { background: var(--pz-line-soft); color: var(--pz-ink); }
 }
 
+body:has(.expandable-search.expanded) .provisional-notice { display: none; }
+@media (min-width: 769px) {
+  body:has(.provisional-notice) .family-tabs { max-width: calc(50vw - 410px); }
+}
+
 @media (max-width: 768px) {
   .provisional-notice { top: 68px; width: calc(100vw - 24px); max-width: none; flex-wrap: wrap; border-radius: 20px; padding: 12px 8px 10px 16px; }
   .provisional-notice-text { flex: 1 1 calc(100% - 48px); }

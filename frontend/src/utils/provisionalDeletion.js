@@ -1,6 +1,6 @@
 import { dateLocale } from '../i18n/index.js'
 
-export const PROVISIONAL_DAYS = 30
+const PROVISIONAL_DAYS = 30
 const DAY_MS = 24 * 60 * 60 * 1000
 
 export function deletionDayAfter(visit) {
