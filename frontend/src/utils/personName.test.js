@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest'
-import { familyNameFirst, firstNameLabel, fullNameLabel, isFirstNameUnknown, setSurnameUppercase, shortNameLabel, surnameLabel } from './personName.js'
+import { familyNameFirst, firstNameLabel, fullNameLabel, isFirstNameUnknown, setSurnameUppercase, shortNameLabel, surnameInItalic, surnameLabel } from './personName.js'
 
 describe('prénom inconnu', () => {
   it('un prénom vide ou blanc est inconnu', () => {
@@ -67,5 +67,18 @@ describe('noms d’Asie de l’Est (#258)', () => {
   it('le japonais en kana et le coréen gardent le prénom seul', () => {
     expect(shortNameLabel({ firstName: 'さくら', lastName: '山田' })).toBe('さくら')
     expect(shortNameLabel({ firstName: '민준', lastName: '김' })).toBe('민준')
+  })
+})
+
+describe('italique du nom de famille', () => {
+  it('un nom de famille en écriture latine reste en italique', () => {
+    expect(surnameInItalic('Dupont')).toBe(true)
+    expect(surnameInItalic('Chan')).toBe(true)
+  })
+
+  it('un nom de famille chinois, japonais ou coréen n’est pas en italique', () => {
+    expect(surnameInItalic('房')).toBe(false)
+    expect(surnameInItalic('山田')).toBe(false)
+    expect(surnameInItalic('김')).toBe(false)
   })
 })

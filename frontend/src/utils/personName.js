@@ -19,6 +19,10 @@ export function surnameLabel(value) {
   return surnameUppercase ? name.toLocaleUpperCase(locale) : name
 }
 
+export function surnameInItalic(value) {
+  return !EAST_ASIAN.test(String(value ?? ''))
+}
+
 // Prénom inconnu : le backend stocke une chaîne vide. L'affichage dit « Prénom inconnu » (en italique).
 export function isFirstNameUnknown(person) {
   return !String(person?.firstName ?? '').trim()

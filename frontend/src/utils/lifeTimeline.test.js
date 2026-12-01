@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { buildLifeTimeline, describeDate } from './lifeTimeline.js'
+import { buildLifeTimeline, describeDate, typeOfTitle } from './lifeTimeline.js'
 
 const robert = { id: 3, firstName: 'Robert', birthYear: 1920, deathYear: 1995, birthDate: '1920-03-12', deathDate: '1995-05-01', birthPlace: 'Limoges,87085,Haute-Vienne,,France,' }
 const simone = { id: 5, firstName: 'Simone', lastName: 'Petit', birthYear: 1925, deathYear: 2010 }
@@ -160,5 +160,26 @@ describe('décès saisi avant la naissance (cas limites du 20/11)', () => {
     const person = { id: 1, firstName: 'Louis', birthDate: '1950-01-01', deathDate: '1905-01-01' }
     const entries = buildLifeTimeline(person, { children: [{ id: 2, firstName: 'Paul', birthDate: '1930-01-01' }] }, null)
     expect(entries.map((entry) => entry.key)).toContain('child-2')
+  })
+})
+
+describe('moment tapé à la main', () => {
+  it('un libellé connu prend son type, sans accents ni casse', () => {
+    expect(typeOfTitle('Inhumation')).toBe('burial')
+    expect(typeOfTitle('  résidence ')).toBe('residence')
+    expect(typeOfTitle('RESIDENCE')).toBe('residence')
+    expect(typeOfTitle('emigration')).toBe('emigration')
+    expect(typeOfTitle('Diplôme')).toBe('graduation')
+  })
+
+  it('un titre libre reste sans type', () => {
+    expect(typeOfTitle('Premier vélo')).toBeNull()
+    expect(typeOfTitle('Inhumation de Martin')).toBeNull()
+    expect(typeOfTitle('')).toBeNull()
+  })
+
+  it('« Décès » n’est pas un moment connu : la fiche le traite à part', () => {
+    expect(typeOfTitle('Décès')).toBeNull()
+    expect(typeOfTitle('deces')).toBeNull()
   })
 })

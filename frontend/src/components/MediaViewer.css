@@ -52,7 +52,6 @@
 .mv-people-hint { margin: 0; font: 400 14px/1.45 var(--pz-sans); color: var(--pz-ink-2); }
 .mv-people-notice { margin: 0; font: 400 13.5px/1.45 var(--pz-sans); color: var(--pz-success); }
 .mv-source { margin: 0; font: 400 13px/1.5 var(--pz-sans); color: var(--pz-muted); overflow-wrap: anywhere; }
-.mv-source a { color: var(--pz-a700); text-underline-offset: 3px; }
 
 /* --- Skins par type --- */
 

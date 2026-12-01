@@ -256,7 +256,7 @@ function SearchSourcesPanel({ visible, treeId, token, persons = [], canApply = f
         {!editing && searched && (
           <div className="sp-summary">
             <div className="sp-summary-text">
-              <p className="sp-summary-who">{searched.firstName} <em>{searched.lastName}</em></p>
+              <p className="sp-summary-who"><PersonName person={searched} /></p>
               {(searched.birthYear || searched.place) && (
                 <p className="pz-hint">{[searched.birthYear && t('né(e) vers {year}', { year: searched.birthYear }), searched.place].filter(Boolean).join(', ')}</p>
               )}
@@ -338,7 +338,7 @@ function SearchSourcesPanel({ visible, treeId, token, persons = [], canApply = f
               return (
                 <article key={key} className={`sp-result${applied[key] ? ' sp-result--done' : ''}`}>
                   <div className="sp-result-head">
-                    <div className="sp-result-name">{result.firstName} <em>{result.lastName}</em></div>
+                    <div className="sp-result-name"><PersonName person={result} /></div>
                     <span className={`sp-match${result.match === 'good' ? ' sp-match--good' : ''}`}>
                       {result.match === 'good' ? t('Correspond bien') : t('À comparer')}
                     </span>
