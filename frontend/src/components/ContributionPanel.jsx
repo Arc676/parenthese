@@ -14,6 +14,7 @@ import { toOpaqueTreeId, trackAppEvent } from '../utils/analytics.js'
 import { sexLabel } from '../utils/personSex.js'
 import { proposalTitle } from '../utils/proposalSummary.js'
 import Skeleton from './Skeleton.jsx'
+import SourceText from './SourceText.jsx'
 
 // ─── helpers ────────────────────────────────────────────────────────────────
 
@@ -668,7 +669,7 @@ const ContributionPanel = ({
                                   {momentPreview.when && <span>{momentPreview.when}</span>}
                                   {momentPreview.place && <span>{momentPreview.place}</span>}
                                   {momentPreview.notes && <p>{momentPreview.notes}</p>}
-                                  {momentPreview.sources && <p className="contrib-moment-source"><span>{t('Source')}</span> {momentPreview.sources}</p>}
+                                  {momentPreview.sources && <p className="contrib-moment-source"><span>{t('Source')}</span> <SourceText text={momentPreview.sources} /></p>}
                                 </div>
                               )}
 

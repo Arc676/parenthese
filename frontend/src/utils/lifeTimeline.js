@@ -47,6 +47,14 @@ const EVENT_LABELS = {
   marriage_settlement: t('Accord de mariage'),
 }
 
+export const foldWord = (value) => String(value ?? '').trim().toLowerCase().normalize('NFD').replace(/\p{M}/gu, '')
+
+export function typeOfTitle(text) {
+  const folded = foldWord(text)
+  if (!folded) return null
+  return Object.keys(EVENT_LABELS).find((type) => foldWord(EVENT_LABELS[type]) === folded) || null
+}
+
 // Types dont la description dit déjà ce que c'est (« Instituteur », « École normale »)
 export const DESCRIBED_TYPES = ['occupation', 'education', 'graduation', 'degree', 'title']
 

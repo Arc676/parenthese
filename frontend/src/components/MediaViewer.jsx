@@ -17,8 +17,8 @@ import { getAccountErrorMessage } from '../utils/errorMessages.js'
 import { growFromTransform, takeOrigin } from '../utils/openOrigin.js'
 import { useSheetDrag, useSheetMode } from '../hooks/useSheetDrag.js'
 import PortraitThumb from './PortraitThumb.jsx'
+import SourceText from './SourceText.jsx'
 
-const HTTP_URL_RE = /^https?:\/\/\S+$/i
 const MAX_TITLE_LENGTH = 280
 const MAX_CITATION_LENGTH = 2000
 
@@ -230,7 +230,6 @@ const MediaViewer = ({
 
   const mediaType = media?.type || ''
   const mediaSource = String(media?.source || '').trim()
-  const isMediaSourceUrl = HTTP_URL_RE.test(mediaSource)
   const mediaUrl = media?.urlHd || media?.url || ''
   const normalizedMimeType = String(media?.mimeType || '').toLowerCase()
   const isPdfDocument = mediaType === 'document' && (
@@ -699,11 +698,7 @@ const MediaViewer = ({
           {mediaSource && !editing && (
             <p className="mv-source">
               {t('Source')}{' '}
-              {isMediaSourceUrl ? (
-                <a href={mediaSource} target="_blank" rel="noreferrer">{mediaSource}</a>
-              ) : (
-                <span>{mediaSource}</span>
-              )}
+              <SourceText text={mediaSource} />
             </p>
           )}
         </div>

@@ -12,6 +12,7 @@ import { fetchImmichConfig } from '../api/immichApi.js'
 import { blurPlaceholder } from '../utils/blurhash.js'
 import { youtubeWatchUrl } from '../utils/youtube.js'
 import { MediaPeopleList, MediaPeopleMarkers } from './MediaPeople.jsx'
+import SourceText from './SourceText.jsx'
 
 const MEDIA_TYPES = [
   { value: 'photo', label: t('Photo'), Icon: Image },
@@ -26,8 +27,6 @@ const MEDIA_TYPES = [
 const FAMILY_TYPES = ['photo', 'video', 'audio', 'citation', 'document']
 const TYPE_NAMES = { photo: t('Photo'), video: t('Vidéo'), audio: t('Voix'), citation: t('Citation'), document: t('Document'), geojson: t('Carte'), gpx: t('Trace GPX') }
 const TYPE_SHORT = { video: t('Vidéo'), audio: t('Voix'), citation: '«', document: t('Doc') }
-
-const HTTP_URL_RE = /^https?:\/\/\S+$/i
 
 // Aperçu de la photo choisie : qui est dessus se dit sur la photo, comme dans la visionneuse (MediaViewer) :
 // on ajoute la personne, puis on touche son visage, et le point y reste
@@ -222,23 +221,6 @@ const MediaManagerPanel = ({
     if (event.target === event.currentTarget) {
       onClose()
     }
-  }
-
-  const renderSource = (value) => {
-    const normalized = String(value || '').trim()
-    if (!normalized) {
-      return null
-    }
-
-    if (HTTP_URL_RE.test(normalized)) {
-      return (
-        <a href={normalized} target="_blank" rel="noreferrer">
-          {normalized}
-        </a>
-      )
-    }
-
-    return normalized
   }
 
   const changeType = (value) => {
@@ -445,7 +427,7 @@ const MediaManagerPanel = ({
                     <strong>{media.label || t('Souvenir {n}', { n: index + 1 })}</strong>
                     <span>
                       {TYPE_NAMES[media.type] || media.type}
-                      {media.source && <> · {renderSource(media.source)}</>}
+                      {String(media.source || '').trim() && <> · <SourceText text={media.source.trim()} /></>}
                     </span>
                   </span>
                   {canManage && <span className="mm-actions">

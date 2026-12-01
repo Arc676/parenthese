@@ -8,6 +8,7 @@ import Skeleton from './Skeleton.jsx'
 import { useVideoThumbnail } from '../hooks/useVideoThumbnail.js'
 import './VideoThumb.css'
 import { shortNameLabel } from '../utils/personName.js'
+import SourceText from './SourceText.jsx'
 
 // Onglet Vie de la fiche : naissance, unions et décès en grands repères, les autres événements
 // plus petits entre eux, la famille proche en retrait. Les sources restent repliées.
@@ -22,7 +23,7 @@ function Sources({ text }) {
       </button>
       {open && (
         <ul className="lt-src-list">
-          {list.map((source) => <li key={source}>{source}</li>)}
+          {list.map((source) => <li key={source}><SourceText text={source} /></li>)}
         </ul>
       )}
     </div>
