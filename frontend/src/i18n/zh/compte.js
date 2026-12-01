@@ -250,7 +250,9 @@ export default {
   "Gardez votre arbre": "保留你的家谱树",
   "Pour inviter, <em>gardez votre arbre</em>": "要邀请他人，请<em>保留你的家谱树</em>",
   "Il faut un compte pour gérer l'arbre à plusieurs.": "你需要一个账号才能与他人共同管理这棵家谱树。",
-  "Votre dernière visite date du {date}. Sans compte, l'arbre s'efface après 30 jours sans visite.": "你上次访问是在{date}。没有账号时，这棵树在30天无人访问后会被删除。",
-  "Ouvert dans une application, l'arbre ne suivra pas dans votre navigateur. Sans compte, il s'efface après 30 jours sans visite.": "如果在应用中打开，这棵家谱树不会出现在你的浏览器中。没有账号时，它会在30天无人访问后被删除。",
-  "Sans compte, il reste sur cet appareil 30 jours après votre dernière visite.": "没有账号时，这棵家谱树会在你最后一次访问后的30天内保留在这台设备上。",
+  "Sans compte, votre arbre allait être supprimé le {date}, 30 jours après votre dernière visite.": "没有账号时，你的家谱树原本会在{date}被删除，即你上次访问后的第30天。",
+  "Ouvert dans une application, l'arbre ne suivra pas dans votre navigateur. Sans compte, il sera supprimé le {date} si vous ne revenez pas avant.": "如果在应用中打开，这棵家谱树不会出现在你的浏览器中。没有账号时，如果你在{date}之前没有回来，它将被删除。",
+  "Sans compte, votre arbre et ses photos seront supprimés le {date} si vous ne revenez pas avant.": "没有账号时，如果你在{date}之前没有回来，你的家谱树及其照片将被删除。",
+  "Sans compte, cet arbre sera supprimé le {date} si vous ne revenez pas avant.": "没有账号时，如果你在{date}之前没有回来，这棵家谱树将被删除。",
+  "Cet arbre allait être supprimé le {date}. Sans compte, il le sera le {next} si vous ne revenez pas avant.": "这棵家谱树原本会在{date}被删除。没有账号时，如果你在{next}之前没有回来，它将被删除。",
 }

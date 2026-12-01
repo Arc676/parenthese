@@ -28,6 +28,7 @@ import ContributionPanel from './components/ContributionPanel'
 import EditModeOverlay from './components/EditSessionBar.jsx'
 import EditConfirmModal from './components/EditConfirmModal'
 import DraftRestoreBanner from './components/DraftRestoreBanner'
+import ProvisionalNotice from './components/ProvisionalNotice.jsx'
 import AddPersonPanel from './components/AddPersonPanel'
 import SearchSourcesPanel from './components/SearchSourcesPanel.jsx'
 import ContributionSessionModal from './components/ContributionSessionModal'
@@ -540,8 +541,8 @@ let oidcSignIn = null
 // Dans le navigateur d'une appli (Facebook, Instagram, Messenger…), l'arbre vit dans le stockage de l'appli et ne
 // suivra pas dans le navigateur du téléphone : on propose de le garder dès la première personne
 const KEEP_PROMPT_AT = isInAppBrowser() ? 1 : 5
-// Retour après plus de 23 jours : sans cette visite, l'arbre s'effaçait dans moins de 7 jours
 const KEEP_RETURN_AFTER_MS = 23 * 24 * 60 * 60 * 1000
+const PROVISIONAL_NOTICE_HIDDEN_KEY = 'pz-provisional-notice-hidden'
 const KEEP_ASKED_KEY = 'parenthese_keep_asked'
 function hasAskedToKeep(userId) {
   try { return localStorage.getItem(KEEP_ASKED_KEY) === userId } catch { return false }
@@ -648,8 +649,11 @@ function App() {
   const photoStartDirtyRef = useRef(false)
   const [showConfirmModal, setShowConfirmModal] = useState(false)
   const [showDraftBanner, setShowDraftBanner] = useState(false)
+  const [provisionalLateVisit, setProvisionalLateVisit] = useState(null)
+  const [provisionalNoticeHidden, setProvisionalNoticeHidden] = useState(() => {
+    try { return sessionStorage.getItem(PROVISIONAL_NOTICE_HIDDEN_KEY) === '1' } catch { return false }
+  })
   const [accountPanelVisible, setAccountPanelVisible] = useState(false)
-  // Chercher quelqu'un dans des sources publiques (menu « + », groupe Chercher)
   const [searchPanelVisible, setSearchPanelVisible] = useState(false)
   const [linkedSelfPersonId, setLinkedSelfPersonId] = useState('')
   const [relationFeedback, setRelationFeedback] = useState({
@@ -2868,12 +2872,14 @@ function App() {
         }
       }
 
-      // Arbre provisoire : la session revient (du cookie si Safari a vidé le stockage) et ses 30 jours repartent
       if (!OIDC_RETURN) {
         const resumed = await auth.resumeProvisional()
         if (!active) return
         const lastVisit = resumed?.lastVisitAt ? new Date(resumed.lastVisitAt).getTime() : NaN
-        if (Date.now() - lastVisit > KEEP_RETURN_AFTER_MS) pendingKeepRef.current = { reason: 'return', lastVisitAt: resumed.lastVisitAt }
+        if (Date.now() - lastVisit > KEEP_RETURN_AFTER_MS) {
+          pendingKeepRef.current = { reason: 'return', lastVisitAt: resumed.lastVisitAt }
+          setProvisionalLateVisit(resumed.lastVisitAt)
+        }
       }
 
       const slug = getSlugFromPathname()
@@ -3971,7 +3977,15 @@ function App() {
           galaxyZoomApiRef.current?.focusPerson?.(fullPerson.id)
         }}
       />
-      {/* Draft Restore Banner (au reload si draft trouvé) */}
+      {auth.provisional && tree.bootState === 'ready' && tree.treeContext.accessMode === 'member' && !provisionalNoticeHidden
+        && !keepSheet && !treeWizardVisible && !draftBannerVisible && !editMode.isActive && !tree.selectedPerson && (
+        <ProvisionalNotice
+          deletionAt={accountUser?.provisionalUntil || null}
+          lateVisitAt={provisionalLateVisit}
+          onKeep={() => setKeepSheet({ reason: 'notice' })}
+          onDismiss={() => { setProvisionalNoticeHidden(true); try { sessionStorage.setItem(PROVISIONAL_NOTICE_HIDDEN_KEY, '1') } catch { return } }}
+        />
+      )}
       <DraftRestoreBanner
         visible={draftBannerVisible}
         draftTimestamp={editMode.draftTimestamp}
@@ -4379,6 +4393,7 @@ function App() {
         <KeepTreeSheet
           reason={keepSheet.reason}
           lastVisitAt={keepSheet.lastVisitAt || null}
+          deletionAt={accountUser?.provisionalUntil || null}
           inApp={isInAppBrowser()}
           loading={auth.accountLoading}
           errorMessage={keepSheet.error || auth.accountError}
