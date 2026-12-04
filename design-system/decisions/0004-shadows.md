@@ -1,20 +1,20 @@
-# 0004. Shadows: an open question
+# 0004. No drop shadows
 
-[Version française](0004-shadows.fr.md) · Open, December 2026
+[Version française](0004-shadows.fr.md) · Decided, December 2026
 
 ## Context
 
-The art direction prefers flat surfaces separated by a hairline border (`--pz-line`) over drop shadows. Yet two shadows exist and are used:
+The art direction prefers flat surfaces separated by a hairline border over drop shadows. Before this decision two shadow tokens existed, `--pz-shadow` (cards) and `--pz-shadow-lg` (windows, menus), and the inventory counted 76 hand-written shadows: about two thirds were rings drawn with a spread and no blur (focus and selection outlines), the rest drop shadows.
 
-- `--pz-shadow` (`shadow.raised`): cards (`.pz-card`).
-- `--pz-shadow-lg` (`shadow.overlay`): windows, menus and popovers above the page.
+Three options were compared on a board: no shadow at all, one soft shadow kept for what floats, and today's shadows.
 
-The inventory also counts 76 hand-written shadows in the components (December 2026): about two thirds are rings drawn with a spread and no blur (`0 0 0 3px`, focus and selection outlines), the rest are drop shadows.
+## Decision
 
-## Decision for now
+No drop shadows.
 
-Both tokens are kept exactly as they were, so that introducing the tokens changes nothing on screen. No new drop shadow is added to the system in the meantime.
+- **Surfaces** (cards, menus, the person card, fields) are set apart by their hairline border, `--pz-line`, and their white surface on the paper.
+- **Windows** are set apart by a darker scrim behind them, `--pz-scrim` (ink at 40 %), not by a shadow.
+- **Rings** are outlines, not shadows, and stay: `--pz-ring-focus` around a focused field, `--pz-ring-selected` around a hovered or selected tile.
+- `--pz-shadow` and `--pz-shadow-lg` are retired. They stay defined only for the screens not migrated yet; new code doesn't use them, and the ratchet counts every hand-written shadow.
 
-## Open question
-
-Should cards lose their shadow and rely on their border alone, and should windows keep a shadow (it separates them from the page under the backdrop) or switch to a stronger backdrop? To be decided on visual boards of the screens concerned, then recorded here.
+`--pz-sheet-underlay` is not a shadow: it is a band of surface under a sheet docked at the bottom of a phone, so the tree doesn't show when the sheet is pulled up.

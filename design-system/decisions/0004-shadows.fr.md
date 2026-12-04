@@ -1,20 +1,20 @@
-# 0004. Les ombres : une question ouverte
+# 0004. Pas d'ombres portées
 
-[English version](0004-shadows.md) · Ouverte, décembre 2026
+[English version](0004-shadows.md) · Décidée, décembre 2026
 
 ## Contexte
 
-La direction artistique préfère des surfaces à plat séparées par un filet (`--pz-line`) aux ombres portées. Deux ombres existent pourtant, et servent :
+La direction artistique préfère des surfaces plates séparées par un filet fin aux ombres portées. Avant cette décision, deux tokens d'ombre existaient, `--pz-shadow` (cartes) et `--pz-shadow-lg` (fenêtres, menus), et l'inventaire comptait 76 ombres écrites à la main : environ deux tiers étaient des anneaux dessinés par un étalement sans flou (contours de focus et de sélection), le reste des ombres portées.
 
-- `--pz-shadow` (`shadow.raised`) : les cartes (`.pz-card`).
-- `--pz-shadow-lg` (`shadow.overlay`) : fenêtres, menus et bulles au-dessus de la page.
+Trois pistes ont été comparées sur une planche : aucune ombre, une ombre douce gardée pour ce qui flotte, et les ombres d'aujourd'hui.
 
-L'inventaire compte aussi 76 ombres écrites à la main dans les composants (décembre 2026) : environ deux tiers sont des anneaux tracés par l'étalement sans flou (`0 0 0 3px`, contours de focus et de sélection), le reste des ombres portées.
+## Décision
 
-## Décision pour l'instant
+Pas d'ombres portées.
 
-Les deux tokens sont gardés tels quels, pour que l'arrivée des tokens ne change rien à l'écran. Aucune nouvelle ombre portée n'entre dans le système d'ici là.
+- **Les surfaces** (cartes, menus, fiche, champs) se détachent par leur filet, `--pz-line`, et leur fond blanc sur le papier.
+- **Les fenêtres** se détachent par un voile plus sombre derrière elles, `--pz-scrim` (encre à 40 %), pas par une ombre.
+- **Les anneaux** sont des contours, pas des ombres, et restent : `--pz-ring-focus` autour d'un champ actif, `--pz-ring-selected` autour d'une vignette survolée ou choisie.
+- `--pz-shadow` et `--pz-shadow-lg` sont retirés. Ils restent définis seulement pour les écrans pas encore migrés ; le code neuf ne s'en sert pas, et le cliquet compte chaque ombre écrite à la main.
 
-## Question ouverte
-
-Les cartes doivent-elles perdre leur ombre et ne garder que leur filet, et les fenêtres garder une ombre (elle les détache de la page sous le voile) ou passer à un voile plus marqué ? À trancher sur des planches visuelles des écrans concernés, puis à noter ici.
+`--pz-sheet-underlay` n'est pas une ombre : c'est une bande de surface sous une feuille posée en bas d'un téléphone, pour que l'arbre ne se voie pas quand on tire la feuille vers le haut.

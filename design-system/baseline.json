@@ -1,9 +1,9 @@
 {
   "total": {
-    "color": 398,
-    "fontSize": 292,
-    "radius": 201,
-    "shadow": 76
+    "color": 383,
+    "fontSize": 216,
+    "radius": 154,
+    "shadow": 62
   },
   "files": {
     "frontend/src/App.css": {
@@ -20,26 +20,6 @@
       },
       "radius": {
         "10px": 1
-      }
-    },
-    "frontend/src/components/AccountScreens.css": {
-      "fontSize": {
-        "13.5px": 2,
-        "13px": 1,
-        "14px": 3,
-        "16px": 1,
-        "18px": 1,
-        "19px": 1,
-        "20px": 3,
-        "22px": 1,
-        "28px": 1,
-        "30px": 1
-      },
-      "radius": {
-        "10px": 1,
-        "12px": 1,
-        "16px": 1,
-        "50%": 3
       }
     },
     "frontend/src/components/AddPersonPanel.css": {
@@ -243,28 +223,6 @@
         "0 0 0 1px rgba(42, 38, 34, .06), var(--pz-shadow)": 1
       }
     },
-    "frontend/src/components/LifeTimeline.css": {
-      "color": {
-        "#2a26220f": 1
-      },
-      "fontSize": {
-        "12.5px": 3,
-        "13.5px": 1,
-        "13px": 2,
-        "14px": 2,
-        "21px": 1
-      },
-      "radius": {
-        "4px": 3,
-        "50%": 1,
-        "999px": 1
-      },
-      "shadow": {
-        "0 0 0 1px rgba(42, 38, 34, .06)": 1,
-        "inset 0 0 0 1.5px var(--pz-a500)": 1,
-        "inset 0 0 0 1.5px var(--pz-line)": 1
-      }
-    },
     "frontend/src/components/MediaManagerPanel.css": {
       "fontSize": {
         "12.5px": 3,
@@ -396,55 +354,6 @@
         "0 0 0 1px rgba(42, 38, 34, .06)": 1,
         "0 0 0 1px var(--pz-line)": 1,
         "0 0 0 2px var(--pz-a500)": 1
-      }
-    },
-    "frontend/src/components/NoPhotoPortrait.css": {
-      "color": {
-        "#d6cec3": 1
-      }
-    },
-    "frontend/src/components/PersonCard.css": {
-      "color": {
-        "#2a262200": 1,
-        "#2a26220f": 2,
-        "#2a2622b8": 1,
-        "#ffffff": 2
-      },
-      "fontSize": {
-        "10.5px": 1,
-        "12.5px": 5,
-        "12px": 4,
-        "13.5px": 2,
-        "13px": 6,
-        "14px": 4,
-        "15.5px": 1,
-        "15px": 2,
-        "16px": 3,
-        "19px": 1,
-        "20px": 1,
-        "24px": 1,
-        "28px": 1
-      },
-      "radius": {
-        "10px": 2,
-        "18px": 1,
-        "24%": 1,
-        "26px": 2,
-        "2px": 1,
-        "34px": 1,
-        "38%": 1,
-        "40px": 2,
-        "4px": 1,
-        "50%": 4,
-        "6px": 1,
-        "999px": 8
-      },
-      "shadow": {
-        "0 0 0 1px rgba(42, 38, 34, .06), var(--pz-shadow)": 2,
-        "0 0 0 2px var(--pz-a300)": 1,
-        "0 0 0 3px var(--pz-a100)": 2,
-        "0 40px 0 var(--pz-surface), var(--pz-shadow-lg)": 1,
-        "inset 0 0 0 1px var(--pz-line)": 1
       }
     },
     "frontend/src/components/PhotoStartPanel.css": {
@@ -1000,38 +909,6 @@
         "#9ca3af": 1,
         "#e5e7eb": 1,
         "#fbfaf7": 1
-      }
-    },
-    "frontend/src/styles/pz.css": {
-      "color": {
-        "#2a262214": 1,
-        "#2a262252": 1,
-        "#3d3731": 1,
-        "#93201a": 1,
-        "#ffffff": 3
-      },
-      "fontSize": {
-        "11px": 1,
-        "12.5px": 3,
-        "12px": 4,
-        "13.5px": 4,
-        "13px": 2,
-        "14px": 2,
-        "15px": 3,
-        "30px": 1
-      },
-      "radius": {
-        "10px": 1,
-        "26px": 2,
-        "50%": 2,
-        "5px": 1,
-        "999px": 5
-      },
-      "shadow": {
-        "0 0 0 3px var(--pz-a100)": 1,
-        "0 1px 2px rgba(42, 38, 34, .08)": 1,
-        "inset 0 0 0 1px var(--pz-a300)": 1,
-        "inset 0 0 0 1px var(--pz-line)": 1
       }
     },
     "frontend/src/utils/favicon.js": {

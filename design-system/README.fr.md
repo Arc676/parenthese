@@ -13,6 +13,7 @@ design-system/
 ├── build.mjs                    tokens → frontend/src/styles/tokens.css (Style Dictionary)
 ├── audit.mjs                    compte les valeurs encore écrites à la main dans frontend/src
 ├── inventaire/                  la planche d'inventaire (index.html) et ses données (audit.json)
+├── fondations/                  les planches sur lesquelles les échelles ont été choisies (build.mjs les écrit)
 └── decisions/                   une page par décision, pour ne pas la rediscuter
 ```
 
@@ -26,9 +27,27 @@ Les fichiers suivent le [format W3C Design Tokens 2025.10](https://www.w3.org/co
 
 ## Utiliser les tokens
 
-En CSS, par les variables : `color: var(--pz-ink); border-radius: var(--pz-r-l);`. La liste complète, avec le rôle de chacun, est dans `tokens/semantic.tokens.json` ; les valeurs générées dans `frontend/src/styles/tokens.css`.
+En CSS, par les variables : `color: var(--pz-ink); font-size: var(--pz-text-meta); padding: var(--pz-space-16); border-radius: var(--pz-radius-card);`. La liste complète, avec le rôle de chacun, est dans `tokens/semantic.tokens.json` ; les valeurs générées dans `frontend/src/styles/tokens.css`.
 
-Les mêmes tokens sont des valeurs du thème Tailwind : la classe est l'espace de noms Tailwind suivi du nom de la variable, `--pz-a700` donne `bg-pz-a700`, `text-pz-a700`, `border-pz-a700`. Rayons, ombres et courbes perdent leur préfixe répété : `rounded-pz-s`, `shadow-pz-lg`, `ease-pz-drawer`. Polices : `font-pz-serif`, `font-pz-sans`.
+Les mêmes tokens sont des valeurs du thème Tailwind : la classe est l'espace de noms Tailwind suivi du nom de la variable, `--pz-a700` donne `bg-pz-a700`, `text-pz-a700`, `border-pz-a700`. Tailles de texte, espacements, rayons et courbes perdent leur préfixe répété : `text-pz-meta`, `p-pz-16`, `rounded-pz-card`, `shadow-pz-ring-focus`, `ease-pz-drawer`. Polices : `font-pz-serif`, `font-pz-sans`.
+
+## Les échelles
+
+- **Texte** : l'échelle de Tailwind, de 12 à 36 px, utilisée par rôles : `--pz-text-meta`, `--pz-text-body`, `--pz-text-title`… Tout ce qui se lit fait 14 px ou plus ; 12 px (`--pz-text-badge`) seulement pour un petit badge que personne n'a besoin de lire. Voir [decisions/0006](decisions/0006-type-and-spacing-scales.fr.md).
+- **Espacement** : base 4, `--pz-space-2` à `--pz-space-64`, le nombre étant la taille en pixels.
+- **Rayons** : nommés par niveau d'emboîtement, `--pz-radius-sheet` (22), `--pz-radius-card` (14), `--pz-radius-control` (10), `--pz-radius-inner` (4), plus `pill`, `round` et `portrait`. Voir [decisions/0005](decisions/0005-concentric-radii.fr.md).
+- **Ombres** : aucune. Un filet détache une surface, `--pz-scrim` une fenêtre ; `--pz-ring-focus` et `--pz-ring-selected` sont des contours. Voir [decisions/0004](decisions/0004-shadows.fr.md).
+
+### Coins concentriques
+
+Quand un élément est posé dans le coin d'un autre, son rayon vaut le rayon extérieur moins la marge qui les sépare, pour que les deux courbes aient le même centre :
+
+```css
+.menu      { border-radius: var(--pz-radius-card); padding: var(--pz-space-4); }
+.menu-item { border-radius: calc(var(--pz-radius-card) - var(--pz-space-4)); }
+```
+
+Quand la marge dépasse le rayon extérieur, l'élément intérieur prend son propre niveau. Les avatars ronds et les portraits ne sont pas tenus par la règle.
 
 ## Ajouter ou changer un token
 
@@ -53,13 +72,19 @@ Le front garde des valeurs écrites à la main d'avant les tokens. Elles ne sont
 <!-- counter:start -->
 | Catégorie | Valeurs en dur restantes |
 |---|---|
-| Couleurs | 398 |
-| Tailles de texte | 292 |
-| Rayons | 201 |
-| Ombres | 76 |
+| Couleurs | 383 |
+| Tailles de texte | 216 |
+| Rayons | 154 |
+| Ombres | 62 |
 <!-- counter:end -->
 
-`design-system/baseline.json` garde le compte par fichier et par catégorie (couleurs, tailles de texte, rayons, ombres). `npm --prefix frontend run lint` lance ESLint puis `node design-system/audit.mjs --check`, qui échoue dès qu'un fichier a plus de valeurs en dur que dans la référence, et donne le token le plus proche de chaque nouvelle valeur. Un fichier neuf part de zéro. Rien n'échoue à cause des valeurs déjà là.
+`design-system/baseline.json` garde le compte par fichier et par catégorie (couleurs, tailles de texte, rayons, ombres). `npm --prefix frontend run lint` lance ESLint puis `node design-system/audit.mjs --check`, qui échoue dès qu'un fichier a plus de valeurs en dur que dans la référence, et donne à chaque nouvelle valeur son remplaçant sur les échelles. Un fichier neuf part de zéro. Rien n'échoue à cause des valeurs déjà là.
+
+Pour migrer un fichier, la liste de chaque valeur encore écrite à la main, avec son remplaçant :
+
+```bash
+node design-system/audit.mjs --replacements src/components/PersonCard.css
+```
 
 Quand vous retirez des valeurs en dur, enregistrez le progrès dans la même pull request :
 
@@ -86,4 +111,6 @@ Les couleurs sont comparées en OKLab : deux couleurs à moins de 0,03 l'une de 
 - [0001, format DTCG et Style Dictionary](decisions/0001-dtcg-format.fr.md)
 - [0002, les noms `--pz-*` restent](decisions/0002-keep-pz-names.fr.md)
 - [0003, le code est la source de vérité](decisions/0003-code-is-source-of-truth.fr.md)
-- [0004, les ombres : une question ouverte](decisions/0004-shadows.fr.md)
+- [0004, pas d'ombres portées](decisions/0004-shadows.fr.md)
+- [0005, rayons par niveau d'emboîtement, et coins concentriques](decisions/0005-concentric-radii.fr.md)
+- [0006, échelles de texte et d'espacement](decisions/0006-type-and-spacing-scales.fr.md)
