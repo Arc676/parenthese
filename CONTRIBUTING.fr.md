@@ -22,6 +22,7 @@ Avant d'ouvrir une pull request, faites passer ce que vérifie la CI :
 ```bash
 npm --prefix frontend ci && npm --prefix frontend run lint && npm --prefix frontend test && npm --prefix frontend run build
 npm --prefix backend ci && npm --prefix backend run prisma:generate && npm --prefix backend run build && npm --prefix backend test
+npm --prefix design-system ci && npm --prefix design-system run check
 ```
 
 La CI vérifie aussi que les migrations Prisma s'appliquent sur une base vide et reproduisent exactement `backend/prisma/schema.prisma`. Toute modification du schéma s'accompagne donc d'une migration (`npm --prefix backend run prisma:migrate`).
@@ -32,6 +33,7 @@ Si vous touchez à Docker ou à nginx, lancez `docker compose up -d --build` pui
 
 - L'interface est en français, en anglais, en allemand et en chinois (simplifié). Tout texte visible passe par `t()` de `frontend/src/i18n/index.js` : le texte français sert de clé, sa traduction anglaise va dans `frontend/src/i18n/en/`. Un test échoue si une traduction anglaise manque. Les autres langues retombent sur l'anglais : un nouveau texte n'a besoin que du français et de l'anglais.
 - Chaque langue s'adresse à l'utilisateur comme le font d'habitude les applis dans cette langue : « vous » en français, « du » en allemand, « 你 » en chinois. Une nouvelle traduction suit l'usage de sa langue, pas celui du français.
+- Un nouveau style prend ses couleurs, rayons, polices, ombres et courbes dans les tokens du design system (`var(--pz-*)`) plutôt que dans des valeurs écrites en dur. Pour en ajouter ou en changer un, modifiez `design-system/tokens/` puis reconstruisez : voir [design-system/README.fr.md](design-system/README.fr.md).
 - Pas de nouvelle dépendance lourde (framework, bibliothèque d'interface, service externe) sans en avoir discuté dans une issue.
 - La promesse du README tient : pas de publicité, et aucune mesure d'audience activée par défaut sur une instance auto-hébergée.
 

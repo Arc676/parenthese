@@ -51,6 +51,34 @@ jobs:
       - name: Build
         run: npm run build
 
+  design-system:
+    name: Design system
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: design-system
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: design-system/package-lock.json
+
+      - name: Dépendances
+        run: npm ci --no-audit --no-fund
+
+      # frontend/src/styles/tokens.css est généré depuis design-system/tokens : il doit en être le reflet exact
+      - name: tokens.css à jour avec les tokens
+        run: npm run check
+
+      - name: Inventaire des valeurs en dur
+        run: npm run audit
+
   backend:
     name: Backend
     runs-on: ubuntu-latest

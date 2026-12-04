@@ -1,0 +1,14 @@
+{
+  "button": {
+    "height": { "$type": "dimension", "$value": "{size.46}", "$description": "Height of a button, the same as a field so they line up." },
+    "height-small": { "$type": "dimension", "$value": "{size.36}", "$description": "Height of a small button (.pz-btn--sm)." },
+    "radius": { "$type": "dimension", "$value": "{size.pill}", "$description": "Buttons, tags and tabs are pills." }
+  },
+  "field": {
+    "height": { "$type": "dimension", "$value": "{size.46}", "$description": "Minimum height of a text field." },
+    "radius": { "$type": "dimension", "$value": "{radius.small}", "$description": "Text fields." }
+  },
+  "sheet": {
+    "radius": { "$type": "dimension", "$value": "{size.26}", "$description": "Top corners of a window docked at the bottom of a phone screen." }
+  }
+}

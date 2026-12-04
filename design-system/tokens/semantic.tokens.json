@@ -1,0 +1,78 @@
+{
+  "color": {
+    "$type": "color",
+    "background": {
+      "page": { "$value": "{color.neutral.25}", "$description": "Page background, the paper.", "$extensions": { "io.parenthese": { "var": "--pz-bg" } } },
+      "surface": { "$value": "{color.neutral.0}", "$description": "Cards, windows, fields.", "$extensions": { "io.parenthese": { "var": "--pz-surface" } } }
+    },
+    "text": {
+      "default": { "$value": "{color.neutral.900}", "$description": "Body text and titles; also the fill of the primary button.", "$extensions": { "io.parenthese": { "var": "--pz-ink" } } },
+      "secondary": { "$value": "{color.neutral.700}", "$description": "Subtitles, labels.", "$extensions": { "io.parenthese": { "var": "--pz-ink-2" } } },
+      "muted": { "$value": "{color.neutral.500}", "$description": "Hints, eyebrows, secondary details.", "$extensions": { "io.parenthese": { "var": "--pz-muted" } } },
+      "faint": { "$value": "{color.neutral.400}", "$description": "Dividers' text, disabled details. Not for text that must be read.", "$extensions": { "io.parenthese": { "var": "--pz-faint" } } }
+    },
+    "border": {
+      "default": { "$value": "{color.neutral.100}", "$description": "Borders of cards, fields, menus.", "$extensions": { "io.parenthese": { "var": "--pz-line" } } },
+      "soft": { "$value": "{color.neutral.50}", "$description": "Separators inside a surface, ghost hover.", "$extensions": { "io.parenthese": { "var": "--pz-line-soft" } } }
+    },
+    "accent": {
+      "50": { "$value": "{color.terracotta.50}", "$description": "Accent wash: hover of secondary buttons, selected rows.", "$extensions": { "io.parenthese": { "var": "--pz-a50" } } },
+      "100": { "$value": "{color.terracotta.100}", "$description": "Soft accent fill.", "$extensions": { "io.parenthese": { "var": "--pz-a100" } } },
+      "200": { "$value": "{color.terracotta.200}", "$description": "Soft accent fill, hovered.", "$extensions": { "io.parenthese": { "var": "--pz-a200" } } },
+      "300": { "$value": "{color.terracotta.300}", "$description": "Accent borders.", "$extensions": { "io.parenthese": { "var": "--pz-a300" } } },
+      "500": { "$value": "{color.terracotta.500}", "$description": "Focus rings, dots. Too light for text.", "$extensions": { "io.parenthese": { "var": "--pz-a500" } } },
+      "700": { "$value": "{color.terracotta.700}", "$description": "Links, accent buttons, accent text.", "$extensions": { "io.parenthese": { "var": "--pz-a700" } } },
+      "800": { "$value": "{color.terracotta.800}", "$description": "Accent pressed or hovered, text on soft accent.", "$extensions": { "io.parenthese": { "var": "--pz-a800" } } }
+    },
+    "danger": {
+      "default": { "$value": "{color.red.700}", "$description": "Errors and destructive actions.", "$extensions": { "io.parenthese": { "var": "--pz-danger" } } },
+      "background": { "$value": "{color.red.50}", "$description": "Behind an error message.", "$extensions": { "io.parenthese": { "var": "--pz-danger-bg" } } }
+    },
+    "success": {
+      "default": { "$value": "{color.green.700}", "$description": "Confirmations.", "$extensions": { "io.parenthese": { "var": "--pz-success" } } },
+      "background": { "$value": "{color.green.50}", "$description": "Behind a confirmation message.", "$extensions": { "io.parenthese": { "var": "--pz-success-bg" } } }
+    },
+    "overlay": {
+      "media-badge": { "$value": { "colorSpace": "srgb", "components": [0.1647, 0.149, 0.1333], "alpha": 0.75, "hex": "#2a2622" }, "$description": "Ink at 75 %, behind the badges laid on a photo or a video.", "$extensions": { "io.parenthese": { "var": "--pz-media-badge-bg" } } }
+    }
+  },
+  "font": {
+    "$type": "fontFamily",
+    "serif": { "$value": "{font.newsreader}", "$description": "Titles, names, the tree.", "$extensions": { "io.parenthese": { "var": "--pz-serif" } } },
+    "sans": { "$value": "{font.dm-sans}", "$description": "Interface text: buttons, fields, menus.", "$extensions": { "io.parenthese": { "var": "--pz-sans" } } }
+  },
+  "radius": {
+    "$type": "dimension",
+    "small": { "$value": "{size.10}", "$description": "Fields, messages, menu items.", "$extensions": { "io.parenthese": { "var": "--pz-r-s" } } },
+    "medium": { "$value": "{size.14}", "$description": "Menus and popovers.", "$extensions": { "io.parenthese": { "var": "--pz-r-m" } } },
+    "large": { "$value": "{size.22}", "$description": "Cards and windows.", "$extensions": { "io.parenthese": { "var": "--pz-r-l" } } }
+  },
+  "shadow": {
+    "$type": "shadow",
+    "raised": {
+      "$value": [
+        { "color": { "colorSpace": "srgb", "components": [0.1647, 0.149, 0.1333], "alpha": 0.05, "hex": "#2a2622" }, "offsetX": { "value": 0, "unit": "px" }, "offsetY": { "value": 1, "unit": "px" }, "blur": { "value": 2, "unit": "px" }, "spread": { "value": 0, "unit": "px" } },
+        { "color": { "colorSpace": "srgb", "components": [0.1647, 0.149, 0.1333], "alpha": 0.07, "hex": "#2a2622" }, "offsetX": { "value": 0, "unit": "px" }, "offsetY": { "value": 8, "unit": "px" }, "blur": { "value": 24, "unit": "px" }, "spread": { "value": 0, "unit": "px" } }
+      ],
+      "$description": "Cards. Kept as is for now, see decisions/0004-shadows.md.",
+      "$extensions": { "io.parenthese": { "var": "--pz-shadow" } }
+    },
+    "overlay": {
+      "$value": [
+        { "color": { "colorSpace": "srgb", "components": [0.1647, 0.149, 0.1333], "alpha": 0.22, "hex": "#2a2622" }, "offsetX": { "value": 0, "unit": "px" }, "offsetY": { "value": 30, "unit": "px" }, "blur": { "value": 80, "unit": "px" }, "spread": { "value": 0, "unit": "px" } },
+        { "color": { "colorSpace": "srgb", "components": [0.1647, 0.149, 0.1333], "alpha": 0.06, "hex": "#2a2622" }, "offsetX": { "value": 0, "unit": "px" }, "offsetY": { "value": 2, "unit": "px" }, "blur": { "value": 6, "unit": "px" }, "spread": { "value": 0, "unit": "px" } }
+      ],
+      "$description": "Windows and menus above the page. Kept as is for now, see decisions/0004-shadows.md.",
+      "$extensions": { "io.parenthese": { "var": "--pz-shadow-lg" } }
+    }
+  },
+  "easing": {
+    "$type": "cubicBezier",
+    "default": { "$value": "{easing.out-quint}", "$description": "Small state changes: a press, a hover.", "$extensions": { "io.parenthese": { "var": "--pz-ease" } } },
+    "drawer": { "$value": "{easing.ios-drawer}", "$description": "A sheet sliding up from the bottom on a phone.", "$extensions": { "io.parenthese": { "var": "--pz-ease-drawer" } } }
+  },
+  "z-index": {
+    "$type": "number",
+    "modal-nested": { "$value": 2400, "$description": "A window opened from another window.", "$extensions": { "io.parenthese": { "var": "--pz-z-modal-nested" } } }
+  }
+}

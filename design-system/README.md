@@ -1,0 +1,64 @@
+# Parenthèse design system
+
+[Version française](README.fr.md)
+
+The art direction of Parenthèse (terracotta on warm paper, Newsreader and DM Sans) written down once, as design tokens, and generated into the CSS the app reads. People and coding agents read the same source.
+
+```
+design-system/
+├── tokens/
+│   ├── primitives.tokens.json   raw values: colour scales, sizes, font stacks, curves
+│   ├── semantic.tokens.json     roles: page background, text, border, accent, danger…
+│   └── components.tokens.json   a few component values: button, field, sheet
+├── build.mjs                    tokens → frontend/src/styles/tokens.css (Style Dictionary)
+├── audit.mjs                    counts the values still written by hand in frontend/src
+├── inventaire/                  the inventory board (index.html) and its data (audit.json)
+└── decisions/                   one page per decision, so it isn't argued twice
+```
+
+## Three tiers
+
+- **Primitives** say what a value is (`color.terracotta.700`). They are never output as CSS: the app doesn't use them directly.
+- **Semantic tokens** say what a value is for (`color.text.default`, `color.border.default`, `radius.large`). This is what styles use.
+- **Component tokens** belong to one component (`button.height`). Few of them, only when a value is shared by every variant of a component.
+
+The files follow the [W3C Design Tokens format 2025.10](https://www.w3.org/community/reports/design-tokens/CG-FINAL-format-20251028/) (`$value`, `$type`, `$description`).
+
+## Using tokens
+
+In CSS, through the variables: `color: var(--pz-ink); border-radius: var(--pz-r-l);`. The full list, with each role, is in `tokens/semantic.tokens.json`; the generated values are in `frontend/src/styles/tokens.css`.
+
+The same tokens are Tailwind theme values: the class is the Tailwind namespace followed by the variable name, `--pz-a700` gives `bg-pz-a700`, `text-pz-a700`, `border-pz-a700`. Radii, shadows and easings drop their repeated prefix: `rounded-pz-s`, `shadow-pz-lg`, `ease-pz-drawer`. Fonts: `font-pz-serif`, `font-pz-sans`.
+
+## Adding or changing a token
+
+1. Check that an existing token doesn't already do the job. The [inventory](inventaire/index.html) shows the values in use and the closest token for each.
+2. Add the raw value to `primitives.tokens.json` if it's new, then the role in `semantic.tokens.json` pointing to it (`"$value": "{color.terracotta.700}"`), with a `$description` that says when to use it.
+3. A new semantic token is named after its path: `color.border.strong` becomes `--pz-color-border-strong`. The tokens that existed before this system keep their historic names through `$extensions["io.parenthese"].var` (see [decisions/0002](decisions/0002-keep-pz-names.md)).
+4. Build, and commit the JSON together with the generated `tokens.css`:
+
+```bash
+npm --prefix design-system ci
+npm --prefix design-system run build
+```
+
+The CI runs `npm --prefix design-system run check` and fails if `tokens.css` doesn't match the JSON. Never edit `tokens.css` by hand.
+
+If the change touches what users see, explain why in the pull request, and record a lasting choice in `decisions/`.
+
+## Measuring
+
+```bash
+node design-system/audit.mjs            # summary of hard-coded values
+node design-system/audit.mjs --json     # every occurrence, with file and line
+node design-system/audit.mjs --write    # refreshes inventaire/index.html and audit.json
+```
+
+Colours are compared in OKLab: two colours less than 0.03 apart are grouped, and each group gets the closest `--pz-*` token. Translucent colours are compared as they look over the page background.
+
+## Decisions
+
+- [0001, DTCG format and Style Dictionary](decisions/0001-dtcg-format.md)
+- [0002, the `--pz-*` names stay](decisions/0002-keep-pz-names.md)
+- [0003, the code is the source of truth](decisions/0003-code-is-source-of-truth.md)
+- [0004, shadows: an open question](decisions/0004-shadows.md)

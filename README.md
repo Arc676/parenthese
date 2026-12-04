@@ -206,6 +206,10 @@ npm --prefix frontend run dev
 
 The Vite server proxies `/api`, `/trees`, `/auth` and `/health` to the local API and strips the `/api` prefix, as nginx does in production. Without this file, the front end calls `http://localhost:4000` directly and shared links under `/api/arbre/...` return 404.
 
+### Design system
+
+Colours, fonts, radii, shadows and easings are design tokens in `design-system/tokens/` (W3C DTCG format). `npm --prefix design-system run build` generates `frontend/src/styles/tokens.css`, which the app and Tailwind read. See [design-system/README.md](design-system/README.md).
+
 ### Translations
 
 Interface text goes through `t()` from `frontend/src/i18n/index.js`. The French text is the key, and each other language has its own folder built like `frontend/src/i18n/en/*.js`. The languages are listed in `LANGUAGES` in the same file. A missing entry falls back to English, then to French. A test fails if any text passed to `t()` has no English entry. For the other languages, it only lists the texts that are not translated yet.

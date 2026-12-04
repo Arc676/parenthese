@@ -1,0 +1,54 @@
+{
+  "color": {
+    "$type": "color",
+    "neutral": {
+      "$description": "Warm greys, from paper white to ink.",
+      "0": { "$value": {"colorSpace":"srgb","components":[1,1,1],"hex":"#ffffff"} },
+      "25": { "$value": {"colorSpace":"srgb","components":[0.9843,0.9804,0.9686],"hex":"#fbfaf7"} },
+      "50": { "$value": {"colorSpace":"srgb","components":[0.949,0.9333,0.9098],"hex":"#f2eee8"} },
+      "100": { "$value": {"colorSpace":"srgb","components":[0.9216,0.902,0.8745],"hex":"#ebe6df"} },
+      "400": { "$value": {"colorSpace":"srgb","components":[0.6039,0.5804,0.5529],"hex":"#9a948d"} },
+      "500": { "$value": {"colorSpace":"srgb","components":[0.4196,0.3922,0.3647],"hex":"#6b645d"} },
+      "700": { "$value": {"colorSpace":"srgb","components":[0.3098,0.2824,0.2549],"hex":"#4f4841"} },
+      "900": { "$value": {"colorSpace":"srgb","components":[0.1647,0.149,0.1333],"hex":"#2a2622"} }
+    },
+    "terracotta": {
+      "$description": "The accent of the art direction.",
+      "50": { "$value": {"colorSpace":"srgb","components":[0.9882,0.9529,0.9373],"hex":"#fcf3ef"} },
+      "100": { "$value": {"colorSpace":"srgb","components":[0.9725,0.8941,0.8588],"hex":"#f8e4db"} },
+      "200": { "$value": {"colorSpace":"srgb","components":[0.9569,0.8392,0.7882],"hex":"#f4d6c9"} },
+      "300": { "$value": {"colorSpace":"srgb","components":[0.9294,0.7137,0.6431],"hex":"#edb6a4"} },
+      "500": { "$value": {"colorSpace":"srgb","components":[0.8235,0.4118,0.2902],"hex":"#d2694a"} },
+      "700": { "$value": {"colorSpace":"srgb","components":[0.5765,0.251,0.1647],"hex":"#93402a"} },
+      "800": { "$value": {"colorSpace":"srgb","components":[0.4784,0.2039,0.1294],"hex":"#7a3421"} }
+    },
+    "red": {
+      "50": { "$value": {"colorSpace":"srgb","components":[0.9843,0.9176,0.9098],"hex":"#fbeae8"} },
+      "700": { "$value": {"colorSpace":"srgb","components":[0.702,0.149,0.1176],"hex":"#b3261e"} }
+    },
+    "green": {
+      "50": { "$value": {"colorSpace":"srgb","components":[0.902,0.949,0.8941],"hex":"#e6f2e4"} },
+      "700": { "$value": {"colorSpace":"srgb","components":[0.1843,0.4314,0.2275],"hex":"#2f6e3a"} }
+    }
+  },
+  "font": {
+    "$type": "fontFamily",
+    "newsreader": { "$value": ["Newsreader", "Georgia", "Times New Roman", "serif"] },
+    "dm-sans": { "$value": ["DM Sans", "system-ui", "-apple-system", "sans-serif"] }
+  },
+  "size": {
+    "$type": "dimension",
+    "10": { "$value": { "value": 10, "unit": "px" } },
+    "14": { "$value": { "value": 14, "unit": "px" } },
+    "22": { "$value": { "value": 22, "unit": "px" } },
+    "26": { "$value": { "value": 26, "unit": "px" } },
+    "36": { "$value": { "value": 36, "unit": "px" } },
+    "46": { "$value": { "value": 46, "unit": "px" } },
+    "pill": { "$value": { "value": 999, "unit": "px" } }
+  },
+  "easing": {
+    "$type": "cubicBezier",
+    "out-quint": { "$value": [0.23, 1, 0.32, 1] },
+    "ios-drawer": { "$value": [0.32, 0.72, 0, 1] }
+  }
+}
