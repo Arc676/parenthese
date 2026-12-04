@@ -46,6 +46,31 @@ The CI runs `npm --prefix design-system run check` and fails if `tokens.css` doe
 
 If the change touches what users see, explain why in the pull request, and record a lasting choice in `decisions/`.
 
+## Hard-coded values: the ratchet
+
+The front end still has values written by hand from before the tokens. They are not migrated all at once: the count may only go down.
+
+<!-- counter:start -->
+| Category | Hard-coded values left |
+|---|---|
+| Colours | 398 |
+| Font sizes | 292 |
+| Radii | 201 |
+| Shadows | 76 |
+<!-- counter:end -->
+
+`design-system/baseline.json` holds the count per file and per category (colours, font sizes, radii, shadows). `npm --prefix frontend run lint` runs ESLint and then `node design-system/audit.mjs --check`, which fails as soon as a file has more hard-coded values than its baseline, and names the closest token for each new value. A new file starts at zero. Nothing fails because of the values already there.
+
+When you remove hard-coded values, lock the progress in, in the same pull request:
+
+```bash
+npm --prefix design-system run baseline
+```
+
+This rewrites `baseline.json` and the counter above. Raising a count needs a reason in the pull request.
+
+In the editor, [Stylelint](https://stylelint.io/) (`frontend/stylelint.config.mjs`) underlines hard-coded colours, font sizes, radii and shadows in CSS files as warnings; `npm --prefix frontend run lint:styles -- src/path/to/file.css` checks one file. `currentColor`, `transparent`, `inherit` and `0` are allowed. Colours and sizes in JavaScript (inline styles, canvas drawing) are counted by the ratchet only.
+
 ## Measuring
 
 ```bash
