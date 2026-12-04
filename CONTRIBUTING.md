@@ -31,8 +31,8 @@ If you touch Docker or nginx, run `docker compose up -d --build` then `bash tool
 
 ## Conventions
 
-- The interface is in French, English, German and Chinese (Simplified). Every visible text goes through `t()` from `frontend/src/i18n/index.js`, with the French text as the key and its English entry in `frontend/src/i18n/en/`. A test fails if an English entry is missing. Other languages fall back to English, so a new text only needs French and English.
-- Each language addresses the user the way apps usually do in that language: "vous" in French, "du" in German, "你" in Chinese. A new translation follows the habit of its language, not the French one.
+- The interface is in French, English, German, Chinese (Simplified) and Italian. Every visible text goes through `t()` from `frontend/src/i18n/index.js`, with the French text as the key and its English entry in `frontend/src/i18n/en/`. A test fails if an English entry is missing. Other languages fall back to English, so a new text only needs French and English.
+- Each language addresses the user the way apps usually do in that language: "vous" in French, "du" in German, "你" in Chinese, "tu" in Italian. A new translation follows the habit of its language, not the French one.
 - New styles take their colours, radii, fonts, shadows and easings from the design tokens (`var(--pz-*)`) rather than hard-coded values. To add or change one, edit `design-system/tokens/` and rebuild: see [design-system/README.md](design-system/README.md).
 - The number of hard-coded values may only go down: `npm --prefix frontend run lint` fails if a file gains one, and names the token to use. If your change removes some, run `npm --prefix design-system run baseline` and commit `design-system/baseline.json`.
 - No new heavy dependency (framework, UI library, external service) without discussing it in an issue.
