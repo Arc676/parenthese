@@ -1,4 +1,4 @@
-/* Onglet Vie de la fiche (direction A2 retenue le 16/10). Variables --pz-* : src/styles/pz.css */
+/* Onglet Vie de la fiche (direction A2 retenue le 16/10). Variables --pz-* : src/styles/tokens.css */
 
 .lt { padding: 2px 0 4px; }
 .lt-rail { position: relative; list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }

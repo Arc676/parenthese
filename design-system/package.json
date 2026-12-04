@@ -1,0 +1,14 @@
+{
+  "name": "parenthese-design-system",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs",
+    "check": "node build.mjs --check",
+    "audit": "node audit.mjs",
+    "inventory": "node audit.mjs --write"
+  },
+  "devDependencies": {
+    "style-dictionary": "^5.8.0"
+  }
+}

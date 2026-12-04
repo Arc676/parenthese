@@ -22,6 +22,7 @@ Before opening a pull request, run what the CI checks:
 ```bash
 npm --prefix frontend ci && npm --prefix frontend run lint && npm --prefix frontend test && npm --prefix frontend run build
 npm --prefix backend ci && npm --prefix backend run prisma:generate && npm --prefix backend run build && npm --prefix backend test
+npm --prefix design-system ci && npm --prefix design-system run check
 ```
 
 The CI also checks that the Prisma migrations apply to an empty database and reproduce `backend/prisma/schema.prisma` exactly. Any schema change therefore comes with a migration (`npm --prefix backend run prisma:migrate`).
@@ -32,6 +33,7 @@ If you touch Docker or nginx, run `docker compose up -d --build` then `bash tool
 
 - The interface is in French, English, German and Chinese (Simplified). Every visible text goes through `t()` from `frontend/src/i18n/index.js`, with the French text as the key and its English entry in `frontend/src/i18n/en/`. A test fails if an English entry is missing. Other languages fall back to English, so a new text only needs French and English.
 - Each language addresses the user the way apps usually do in that language: "vous" in French, "du" in German, "你" in Chinese. A new translation follows the habit of its language, not the French one.
+- New styles take their colours, radii, fonts, shadows and easings from the design tokens (`var(--pz-*)`) rather than hard-coded values. To add or change one, edit `design-system/tokens/` and rebuild: see [design-system/README.md](design-system/README.md).
 - No new heavy dependency (framework, UI library, external service) without discussing it in an issue.
 - The README promise holds: no ads, and no analytics turned on by default on a self-hosted instance.
 

@@ -198,6 +198,10 @@ npm --prefix frontend run dev
 
 Le serveur Vite relaie `/api`, `/trees`, `/auth` et `/health` vers l'API locale en retirant le préfixe `/api`, comme le fait nginx en production. Sans ce fichier, le front appelle `http://localhost:4000` en direct et les liens partagés `/api/arbre/...` répondent 404.
 
+### Design system
+
+Couleurs, polices, rayons, ombres et courbes sont des tokens dans `design-system/tokens/` (format W3C DTCG). `npm --prefix design-system run build` génère `frontend/src/styles/tokens.css`, que lisent l'app et Tailwind. Voir [design-system/README.fr.md](design-system/README.fr.md).
+
 ### Tests
 
 ```bash

@@ -1,40 +1,8 @@
 /* ============================================================
    Parenthèse · composants de la DA (accent terracotta, validé le 24/09/2026)
    Base commune des écrans refaits : accueil, compte, fenêtres, menus, fiche.
+   Variables --pz-* : styles/tokens.css, généré depuis design-system/tokens (importé par index.css).
    ============================================================ */
-
-:root {
-  --pz-bg: #fbfaf7;
-  --pz-surface: #ffffff;
-  --pz-ink: #2a2622;
-  --pz-ink-2: #4f4841;
-  --pz-muted: #6b645d;
-  --pz-faint: #9a948d;
-  --pz-line: #ebe6df;
-  --pz-line-soft: #f2eee8;
-  --pz-a50: #fcf3ef;
-  --pz-a100: #f8e4db;
-  --pz-a200: #f4d6c9;
-  --pz-a300: #edb6a4;
-  --pz-a500: #d2694a;
-  --pz-a700: #93402a;
-  --pz-a800: #7a3421;
-  --pz-danger: #b3261e;
-  --pz-danger-bg: #fbeae8;
-  --pz-success: #2f6e3a;
-  --pz-success-bg: #e6f2e4;
-  --pz-shadow: 0 1px 2px rgba(42, 38, 34, .05), 0 8px 24px rgba(42, 38, 34, .07);
-  --pz-shadow-lg: 0 30px 80px rgba(42, 38, 34, .22), 0 2px 6px rgba(42, 38, 34, .06);
-  --pz-media-badge-bg: rgba(42, 38, 34, .75);
-  --pz-z-modal-nested: 2400;
-  --pz-serif: 'Newsreader', Georgia, 'Times New Roman', serif;
-  --pz-sans: 'DM Sans', system-ui, -apple-system, sans-serif;
-  --pz-ease: cubic-bezier(.23, 1, .32, 1);
-  --pz-ease-drawer: cubic-bezier(.32, .72, 0, 1);
-  --pz-r-s: 10px;
-  --pz-r-m: 14px;
-  --pz-r-l: 22px;
-}
 
 /* ── Typo ─────────────────────────────────────────────────────── */
 /* Pas de mot ni de signe seul en fin de paragraphe (fenêtres, fiche, accueil, écrans d'accès).
