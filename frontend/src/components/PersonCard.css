@@ -141,7 +141,7 @@
 .pc-tile:active { transform: scale(.97); }
 @media (hover: hover) and (pointer: fine) { .pc-tile:hover { box-shadow: var(--pz-ring-selected); } }
 .pc-tile-label {
-  position: absolute; left: 0; right: 0; bottom: 0; padding: var(--pz-space-16) var(--pz-space-8) var(--pz-space-4);
+  position: absolute; left: 0; right: 0; bottom: 0; padding: var(--pz-space-16) var(--pz-space-8) 0; border-bottom: var(--pz-space-4) solid transparent;
   font: 500 var(--pz-text-meta)/1.25 var(--pz-sans); color: var(--pz-surface); text-align: left;
   background: linear-gradient(to top, var(--pz-media-badge-bg), transparent);
   overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow-wrap: anywhere;
