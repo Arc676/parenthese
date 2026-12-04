@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-import { readFileSync, readdirSync, writeFileSync, mkdirSync } from 'node:fs'
+import { readFileSync, readdirSync, writeFileSync, mkdirSync, existsSync } from 'node:fs'
 import { join, relative, extname, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { execSync } from 'node:child_process'
@@ -291,9 +291,110 @@ function summaryText(r) {
   return lines.join('\n')
 }
 
+const RATCHET = ['color', 'fontSize', 'radius', 'shadow']
+const LABEL = { color: 'colours', fontSize: 'font sizes', radius: 'radii', shadow: 'shadows' }
+const LABEL_FR = { color: 'couleurs', fontSize: 'tailles de texte', radius: 'rayons', shadow: 'ombres' }
+const BASELINE = join(here, 'baseline.json')
+const BASELINE_CMD = 'npm --prefix design-system run baseline'
+
+function counts(report) {
+  const files = {}
+  for (const o of report.occurrences) {
+    if (!RATCHET.includes(o.kind)) continue
+    const f = (files[o.file] ??= {})
+    const k = (f[o.kind] ??= {})
+    k[o.value] = (k[o.value] || 0) + 1
+  }
+  const sorted = Object.fromEntries(Object.keys(files).sort().map((file) => [file,
+    Object.fromEntries(RATCHET.filter((k) => files[file][k]).map((k) => [k,
+      Object.fromEntries(Object.entries(files[file][k]).sort(([a], [b]) => a.localeCompare(b)))]))]))
+  const total = Object.fromEntries(RATCHET.map((k) => [k, report.summary.total[k]]))
+  return { total, files: sorted }
+}
+
+const sum = (values) => Object.values(values || {}).reduce((n, v) => n + v, 0)
+
+function hint(report, kind, value) {
+  if (kind === 'color') {
+    const lab = seen(parseColor(value))
+    const near = report.tokens.filter((t) => t.color).map((t) => ({ name: t.name, d: deltaE(seen(parseColor(t.color)), lab) })).sort((a, b) => a.d - b.d)[0]
+    if (!near) return ''
+    return near.d < NEAR ? `use var(${near.name}), the same colour` : `closest token: var(${near.name}) (ΔE ${near.d.toFixed(3)})`
+  }
+  if (kind === 'radius') {
+    if (!/px$|rem$|em$/.test(value)) return 'no radius token for this value'
+    const near = report.tokens.filter((t) => /^--pz-(r-|.*radius)/.test(t.name) && /px$/.test(t.value)).map((t) => ({ name: t.name, d: Math.abs(parseFloat(t.value) - toPx(value)) })).sort((a, b) => a.d - b.d)[0]
+    return near ? `${near.d === 0 ? 'use' : 'closest token:'} var(${near.name})` : ''
+  }
+  if (kind === 'shadow') return 'use var(--pz-shadow) or var(--pz-shadow-lg), or a border with var(--pz-line)'
+  return 'no font-size token yet: keep to a size already in the scale, or propose a token'
+}
+
+function check(report) {
+  if (!existsSync(BASELINE)) {
+    console.error(`design-system/baseline.json is missing. Create it with: ${BASELINE_CMD}`)
+    return 1
+  }
+  const base = JSON.parse(readFileSync(BASELINE, 'utf8'))
+  const now = counts(report)
+  const rises = []
+  let lower = 0
+  for (const file of new Set([...Object.keys(now.files), ...Object.keys(base.files)])) {
+    for (const kind of RATCHET) {
+      const was = sum(base.files[file]?.[kind])
+      const is = sum(now.files[file]?.[kind])
+      if (is > was) rises.push({ file, kind, was, is })
+      if (is < was) lower += was - is
+    }
+  }
+  const line = RATCHET.map((k) => `${LABEL[k]} ${now.total[k]}`).join(', ')
+  if (!rises.length) {
+    console.log(`Hard-coded values: ${line}. None went up.`)
+    if (lower) console.log(`${lower} fewer than design-system/baseline.json: lock the progress in with ${BASELINE_CMD}`)
+    return 0
+  }
+  const out = ['Hard-coded values went up. Use a design token, var(--pz-*), instead (design-system/README.md).', '']
+  for (const r of rises) {
+    out.push(`${r.file}: ${LABEL[r.kind]} ${r.was} → ${r.is}`)
+    const was = base.files[r.file]?.[r.kind] || {}
+    const is = now.files[r.file]?.[r.kind] || {}
+    const added = new Set(Object.keys(is).filter((v) => is[v] > (was[v] || 0)))
+    const lines = report.occurrences.filter((o) => o.file === r.file && o.kind === r.kind && (!added.size || added.has(o.value)))
+    for (const o of lines) out.push(`  line ${o.line}: ${o.raw}  ${hint(report, o.kind, o.value)}`)
+  }
+  out.push('', `A file may not gain hard-coded values; it never fails for the ones already there.`)
+  out.push(`If a hard-coded value is truly needed, say why in the pull request and run: ${BASELINE_CMD}`)
+  console.error(out.join('\n'))
+  return 1
+}
+
+function counterTable(total, fr) {
+  const labels = fr ? LABEL_FR : LABEL
+  const head = fr ? '| Catégorie | Valeurs en dur restantes |\n|---|---|' : '| Category | Hard-coded values left |\n|---|---|'
+  return `${head}\n${RATCHET.map((k) => `| ${labels[k][0].toUpperCase()}${labels[k].slice(1)} | ${total[k]} |`).join('\n')}`
+}
+
+function writeBaseline(report) {
+  const c = counts(report)
+  writeFileSync(BASELINE, JSON.stringify(c, null, 2) + '\n')
+  for (const [file, fr] of [['README.md', false], ['README.fr.md', true]]) {
+    const path = join(here, file)
+    const text = readFileSync(path, 'utf8')
+    const next = text.replace(/(<!-- counter:start -->)[\s\S]*?(<!-- counter:end -->)/, `$1\n${counterTable(c.total, fr)}\n$2`)
+    if (next !== text) writeFileSync(path, next)
+  }
+  console.log(`design-system/baseline.json written: ${RATCHET.map((k) => `${LABEL[k]} ${c.total[k]}`).join(', ')}`)
+}
+
 const report = audit()
 report.summary.colorGroups = report.colorGroups.length
 report.summary.colorsMatchingToken = report.colorGroups.filter((g) => g.token?.match).length
+
+if (args.has('--check')) process.exit(check(report))
+if (args.has('--baseline')) {
+  writeBaseline(report)
+  process.exit(0)
+}
 
 if (args.has('--json')) {
   process.stdout.write(JSON.stringify(report, null, 2) + '\n')

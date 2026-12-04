@@ -46,6 +46,31 @@ La CI lance `npm --prefix design-system run check` et échoue si `tokens.css` ne
 
 Si le changement touche ce que voient les utilisateurs, dites pourquoi dans la pull request, et notez un choix durable dans `decisions/`.
 
+## Valeurs en dur : le cliquet
+
+Le front garde des valeurs écrites à la main d'avant les tokens. Elles ne sont pas migrées d'un coup : leur nombre ne peut que baisser.
+
+<!-- counter:start -->
+| Catégorie | Valeurs en dur restantes |
+|---|---|
+| Couleurs | 398 |
+| Tailles de texte | 292 |
+| Rayons | 201 |
+| Ombres | 76 |
+<!-- counter:end -->
+
+`design-system/baseline.json` garde le compte par fichier et par catégorie (couleurs, tailles de texte, rayons, ombres). `npm --prefix frontend run lint` lance ESLint puis `node design-system/audit.mjs --check`, qui échoue dès qu'un fichier a plus de valeurs en dur que dans la référence, et donne le token le plus proche de chaque nouvelle valeur. Un fichier neuf part de zéro. Rien n'échoue à cause des valeurs déjà là.
+
+Quand vous retirez des valeurs en dur, enregistrez le progrès dans la même pull request :
+
+```bash
+npm --prefix design-system run baseline
+```
+
+La commande réécrit `baseline.json` et le compteur ci-dessus. Monter un compte demande une raison dans la pull request.
+
+Dans l'éditeur, [Stylelint](https://stylelint.io/) (`frontend/stylelint.config.mjs`) souligne en avertissement les couleurs, tailles de texte, rayons et ombres écrits en dur dans les fichiers CSS ; `npm --prefix frontend run lint:styles -- src/chemin/du/fichier.css` vérifie un fichier. `currentColor`, `transparent`, `inherit` et `0` sont permis. Les couleurs et tailles en JavaScript (styles en ligne, dessin du canvas) ne sont comptées que par le cliquet.
+
 ## Mesurer
 
 ```bash

@@ -1,0 +1,1045 @@
+{
+  "total": {
+    "color": 398,
+    "fontSize": 292,
+    "radius": 201,
+    "shadow": 76
+  },
+  "files": {
+    "frontend/src/App.css": {
+      "color": {
+        "#2a2622": 1,
+        "#6b645d": 1,
+        "#862f2f": 1,
+        "#9a6a5f": 1,
+        "#efc7b8": 1,
+        "#fbfaf7": 1
+      },
+      "fontSize": {
+        "13px": 2
+      },
+      "radius": {
+        "10px": 1
+      }
+    },
+    "frontend/src/components/AccountScreens.css": {
+      "fontSize": {
+        "13.5px": 2,
+        "13px": 1,
+        "14px": 3,
+        "16px": 1,
+        "18px": 1,
+        "19px": 1,
+        "20px": 3,
+        "22px": 1,
+        "28px": 1,
+        "30px": 1
+      },
+      "radius": {
+        "10px": 1,
+        "12px": 1,
+        "16px": 1,
+        "50%": 3
+      }
+    },
+    "frontend/src/components/AddPersonPanel.css": {
+      "fontSize": {
+        "12.5px": 2,
+        "12px": 2,
+        "13.5px": 1,
+        "13px": 2,
+        "14px": 2,
+        "15px": 1,
+        "16px": 1
+      },
+      "radius": {
+        "10px": 2,
+        "26px": 2,
+        "50%": 1,
+        "999px": 1
+      },
+      "shadow": {
+        "0 0 0 3px var(--pz-danger-bg) !important": 1
+      }
+    },
+    "frontend/src/components/ContributionPanel.jsx": {
+      "color": {
+        "#2a2622": 1
+      }
+    },
+    "frontend/src/components/ContributionSessionModal.css": {
+      "fontSize": {
+        "12.5px": 1,
+        "14px": 1
+      },
+      "radius": {
+        "50%": 1
+      }
+    },
+    "frontend/src/components/DraftRestoreBanner.css": {
+      "color": {
+        "#fbfaf71a": 1,
+        "#fbfaf7a6": 1,
+        "#fbfaf7cc": 1
+      },
+      "fontSize": {
+        "12px": 1,
+        "13.5px": 1,
+        "14px": 1
+      },
+      "radius": {
+        "20px": 1,
+        "999px": 2
+      }
+    },
+    "frontend/src/components/EditModeOverlay.css": {
+      "fontSize": {
+        "13px": 1,
+        "14px": 1
+      },
+      "radius": {
+        "50%": 1,
+        "999px": 1
+      },
+      "shadow": {
+        "0 0 0 4px var(--pz-a100)": 1,
+        "inset 0 0 0 2px var(--pz-a500)": 1
+      }
+    },
+    "frontend/src/components/ErrorBoundary.jsx": {
+      "color": {
+        "#2a2622": 3,
+        "#6b645d": 2,
+        "#bab6b2": 1,
+        "#f7f5f4": 1,
+        "#f8e4db": 1
+      },
+      "fontSize": {
+        "0.75rem": 1,
+        "0.9rem": 2,
+        "1.5rem": 1
+      },
+      "radius": {
+        "6px": 3
+      }
+    },
+    "frontend/src/components/FamilyOnboarding.css": {
+      "fontSize": {
+        "14px": 2,
+        "15.5px": 1,
+        "16px": 1,
+        "17px": 2,
+        "18px": 1,
+        "20px": 1,
+        "22px": 1
+      },
+      "radius": {
+        "12px": 1,
+        "999px": 1
+      },
+      "shadow": {
+        "0 0 0 3px var(--pz-a100)": 1
+      }
+    },
+    "frontend/src/components/FirstPortraitButton.css": {
+      "fontSize": {
+        "11px": 1,
+        "13px": 1
+      },
+      "radius": {
+        "6px": 1
+      }
+    },
+    "frontend/src/components/Galaxy.css": {
+      "color": {
+        "#000000": 8,
+        "#2a2622": 3,
+        "#2a2622e0": 1,
+        "#93402a": 1,
+        "#c9553d": 1,
+        "#d2694a": 1,
+        "#d9cfc6": 1,
+        "#e3a590": 1,
+        "#ebe6df": 1,
+        "#edb6a4": 1,
+        "#ffffff": 3
+      },
+      "fontSize": {
+        "11px": 1,
+        "13px": 1,
+        "14px": 2,
+        "15px": 1
+      },
+      "radius": {
+        "20px": 1,
+        "999px": 1
+      }
+    },
+    "frontend/src/components/Galaxy.jsx": {
+      "fontSize": {
+        "40px": 1
+      }
+    },
+    "frontend/src/components/GeoMediaThumbnail.css": {
+      "color": {
+        "#2a26228c": 1,
+        "#2a2622bf": 1,
+        "#2f5a46": 1,
+        "#2f5a7e": 1,
+        "#37668f": 1,
+        "#37668f29": 1,
+        "#37668f3d": 1,
+        "#3f6d55": 1,
+        "#3f6d5538": 1,
+        "#50765f29": 1,
+        "#dbe9dc": 1,
+        "#dbe9f8": 1,
+        "#edf5fc": 1,
+        "#edf8ee": 1,
+        "#f8e4db": 1,
+        "#ffffffeb": 2
+      },
+      "fontSize": {
+        "12px": 1,
+        "14px": 1
+      }
+    },
+    "frontend/src/components/ImmichAssetPicker.css": {
+      "fontSize": {
+        "12.5px": 2,
+        "12px": 2,
+        "13px": 1,
+        "14px": 1,
+        "16px": 1,
+        "20px": 2,
+        "26px": 1
+      },
+      "radius": {
+        "50%": 4,
+        "999px": 3
+      },
+      "shadow": {
+        "0 0 0 1px var(--pz-a300), var(--pz-shadow)": 1,
+        "0 0 0 1px var(--pz-line)": 1,
+        "0 0 0 2px var(--pz-a500)": 1,
+        "0 0 0 3px var(--pz-a100)": 1
+      }
+    },
+    "frontend/src/components/ImmichFacePanel.css": {
+      "color": {
+        "#2a26220f": 1
+      },
+      "fontSize": {
+        "13.5px": 1,
+        "13px": 4,
+        "14px": 1
+      },
+      "radius": {
+        "24%": 1,
+        "3px": 1,
+        "50%": 1
+      },
+      "shadow": {
+        "0 0 0 1px rgba(42, 38, 34, .06), var(--pz-shadow)": 1
+      }
+    },
+    "frontend/src/components/LifeTimeline.css": {
+      "color": {
+        "#2a26220f": 1
+      },
+      "fontSize": {
+        "12.5px": 3,
+        "13.5px": 1,
+        "13px": 2,
+        "14px": 2,
+        "21px": 1
+      },
+      "radius": {
+        "4px": 3,
+        "50%": 1,
+        "999px": 1
+      },
+      "shadow": {
+        "0 0 0 1px rgba(42, 38, 34, .06)": 1,
+        "inset 0 0 0 1.5px var(--pz-a500)": 1,
+        "inset 0 0 0 1.5px var(--pz-line)": 1
+      }
+    },
+    "frontend/src/components/MediaManagerPanel.css": {
+      "fontSize": {
+        "12.5px": 3,
+        "12px": 1,
+        "13px": 1,
+        "14px": 2
+      },
+      "radius": {
+        "10px": 1,
+        "12px": 1
+      },
+      "shadow": {
+        "0 0 0 3px var(--pz-a100)": 1
+      }
+    },
+    "frontend/src/components/MediaPeople.css": {
+      "color": {
+        "#2a26222e": 1,
+        "#2a262240": 2,
+        "#d2694a59": 1,
+        "#ffffff": 2,
+        "#ffffff40": 1,
+        "#ffffffe6": 1
+      },
+      "fontSize": {
+        "12.5px": 3,
+        "12px": 1,
+        "13.5px": 1,
+        "13px": 1,
+        "14.5px": 2,
+        "15px": 1
+      },
+      "radius": {
+        "50%": 2,
+        "999px": 3
+      },
+      "shadow": {
+        "0 0 0 1px rgba(42, 38, 34, .18)": 1,
+        "0 0 0 1px rgba(42, 38, 34, .25), 0 0 0 4px rgba(255, 255, 255, .25)": 1,
+        "0 0 0 3px rgba(210, 105, 74, .35), 0 2px 8px rgba(42, 38, 34, .25)": 1,
+        "0 0 0 3px var(--pz-a100)": 1
+      }
+    },
+    "frontend/src/components/MediaViewer.css": {
+      "color": {
+        "#191817": 1,
+        "#2a2622": 7,
+        "#2a26220f": 1,
+        "#2a262214": 2,
+        "#2a26221f": 1,
+        "#2a262224": 2,
+        "#2a26222e": 1,
+        "#2a262233": 1,
+        "#2a262238": 1,
+        "#2a26223d": 2,
+        "#2a26224d": 1,
+        "#2a262273": 1,
+        "#2a262299": 1,
+        "#2a26229e": 1,
+        "#2f5a7e": 1,
+        "#2f5a7ea6": 1,
+        "#37668f": 1,
+        "#37668f73": 1,
+        "#4076aa": 1,
+        "#4f7660": 1,
+        "#4f766033": 1,
+        "#6b645d": 3,
+        "#e6e1da": 1,
+        "#edf5fc": 1,
+        "#eef7ef": 1,
+        "#f2efea": 1,
+        "#f8e4db": 1,
+        "#f8e4dbd6": 1,
+        "#fcf3ef": 1,
+        "#ffffff": 2,
+        "#ffffff0a": 2,
+        "#ffffff59": 1,
+        "#ffffffad": 1,
+        "#ffffffb8": 1,
+        "#ffffffbd": 1,
+        "#ffffffd9": 1,
+        "#ffffffeb": 1
+      },
+      "fontSize": {
+        "12.5px": 2,
+        "13.5px": 1,
+        "13px": 3,
+        "14px": 8,
+        "16px": 2,
+        "18px": 1,
+        "22px": 3,
+        "26px": 2
+      },
+      "radius": {
+        "10px": 5,
+        "14px": 1,
+        "1px": 1,
+        "2px": 1,
+        "50%": 5,
+        "8px": 2,
+        "999px": 3
+      },
+      "shadow": {
+        "0 2px 12px rgba(42, 38, 34, 0.08), 0 0 0 1px rgba(42, 38, 34, 0.06)": 1,
+        "0 3px 18px rgba(42, 38, 34, 0.24)": 2,
+        "0 40px 0 var(--pz-surface), var(--pz-shadow-lg)": 1,
+        "0 4px 30px rgba(42, 38, 34, 0.3), inset 0 0 40px rgba(42, 38, 34, 0.2)": 1
+      }
+    },
+    "frontend/src/components/MomentSheet.css": {
+      "color": {
+        "#2a26220f": 1,
+        "#ffffff": 1
+      },
+      "fontSize": {
+        "12.5px": 1,
+        "13.5px": 2,
+        "13px": 1,
+        "14px": 1,
+        "26px": 1
+      },
+      "radius": {
+        "4px": 1,
+        "50%": 1,
+        "8px": 2,
+        "999px": 2
+      },
+      "shadow": {
+        "0 0 0 1px rgba(42, 38, 34, .06)": 1,
+        "0 0 0 1px var(--pz-line)": 1,
+        "0 0 0 2px var(--pz-a500)": 1
+      }
+    },
+    "frontend/src/components/NoPhotoPortrait.css": {
+      "color": {
+        "#d6cec3": 1
+      }
+    },
+    "frontend/src/components/PersonCard.css": {
+      "color": {
+        "#2a262200": 1,
+        "#2a26220f": 2,
+        "#2a2622b8": 1,
+        "#ffffff": 2
+      },
+      "fontSize": {
+        "10.5px": 1,
+        "12.5px": 5,
+        "12px": 4,
+        "13.5px": 2,
+        "13px": 6,
+        "14px": 4,
+        "15.5px": 1,
+        "15px": 2,
+        "16px": 3,
+        "19px": 1,
+        "20px": 1,
+        "24px": 1,
+        "28px": 1
+      },
+      "radius": {
+        "10px": 2,
+        "18px": 1,
+        "24%": 1,
+        "26px": 2,
+        "2px": 1,
+        "34px": 1,
+        "38%": 1,
+        "40px": 2,
+        "4px": 1,
+        "50%": 4,
+        "6px": 1,
+        "999px": 8
+      },
+      "shadow": {
+        "0 0 0 1px rgba(42, 38, 34, .06), var(--pz-shadow)": 2,
+        "0 0 0 2px var(--pz-a300)": 1,
+        "0 0 0 3px var(--pz-a100)": 2,
+        "0 40px 0 var(--pz-surface), var(--pz-shadow-lg)": 1,
+        "inset 0 0 0 1px var(--pz-line)": 1
+      }
+    },
+    "frontend/src/components/PhotoStartPanel.css": {
+      "color": {
+        "#ffffff": 1
+      },
+      "fontSize": {
+        "12.5px": 2,
+        "15px": 1,
+        "16px": 2,
+        "17px": 1
+      },
+      "radius": {
+        "50%": 1,
+        "999px": 1
+      },
+      "shadow": {
+        "0 0 0 1px var(--pz-line), var(--pz-shadow)": 1,
+        "inset 0 0 0 1px var(--pz-a100)": 1
+      }
+    },
+    "frontend/src/components/PortraitCropModal.css": {
+      "color": {
+        "#2a26228c": 2,
+        "#93402a": 1,
+        "#efe9e1": 1,
+        "#ffffff": 1,
+        "#ffffffbf": 1
+      },
+      "radius": {
+        "18px": 1,
+        "22%": 1,
+        "2px": 2,
+        "3px": 3,
+        "4px": 1,
+        "50%": 2,
+        "6px": 1
+      },
+      "shadow": {
+        "0 0 0 2px var(--pz-a500)": 1,
+        "0 0 0 7px #fff, 0 0 0 999px rgba(42, 38, 34, .55)": 1,
+        "0 0 0 999px rgba(42, 38, 34, .55), inset 0 0 0 1px rgba(255, 255, 255, .75)": 1
+      }
+    },
+    "frontend/src/components/ProposalCard.css": {
+      "fontSize": {
+        "14px": 2
+      },
+      "radius": {
+        "12px": 1
+      }
+    },
+    "frontend/src/components/ProviderButton.jsx": {
+      "color": {
+        "#34a853": 1,
+        "#4285f4": 1,
+        "#ea4335": 1,
+        "#fbbc05": 1
+      }
+    },
+    "frontend/src/components/ProvisionalNotice.css": {
+      "fontSize": {
+        "13.5px": 1,
+        "14px": 1
+      },
+      "radius": {
+        "20px": 1,
+        "50%": 1,
+        "999px": 2
+      }
+    },
+    "frontend/src/components/SearchSourcesPanel.css": {
+      "color": {
+        "#7fae74": 1,
+        "#e0b25a": 1
+      },
+      "fontSize": {
+        "12.5px": 6,
+        "12px": 4,
+        "13px": 2,
+        "14px": 2,
+        "16px": 2,
+        "17px": 1
+      },
+      "radius": {
+        "26px": 2,
+        "50%": 1
+      },
+      "shadow": {
+        "inset 0 0 0 1px var(--pz-a300)": 1
+      }
+    },
+    "frontend/src/components/SettingsPanels.css": {
+      "color": {
+        "#3d3731": 2,
+        "#7a5600": 1,
+        "#b9d8b2": 1,
+        "#cfe3cb": 1,
+        "#ecd29a": 1,
+        "#efcdbf": 1,
+        "#f1c9c4": 3,
+        "#fff1d6": 1,
+        "#ffffff": 4
+      },
+      "fontSize": {
+        "11.5px": 1,
+        "11px": 1,
+        "12.5px": 6,
+        "12px": 2,
+        "13.5px": 4,
+        "13px": 12,
+        "14.5px": 3,
+        "14px": 4,
+        "15px": 3,
+        "16px": 2,
+        "18px": 1,
+        "19px": 3,
+        "22px": 3,
+        "24px": 1,
+        "28px": 1,
+        "30px": 1
+      },
+      "radius": {
+        "10px": 1,
+        "12px": 3,
+        "16px": 2,
+        "50%": 2,
+        "6px": 1,
+        "8px": 1,
+        "999px": 7,
+        "9px": 1
+      },
+      "shadow": {
+        "0 0 0 1px #cfe3cb": 1,
+        "0 0 0 1px #ecd29a": 1,
+        "0 0 0 1px #efcdbf": 1,
+        "0 0 0 1px #f1c9c4": 1,
+        "0 0 0 1px var(--pz-line)": 1,
+        "0 0 0 3px var(--pz-a100)": 2,
+        "inset 0 0 0 1px var(--pz-line)": 1
+      }
+    },
+    "frontend/src/components/Skeleton.css": {
+      "radius": {
+        "50%": 1,
+        "6px": 1
+      }
+    },
+    "frontend/src/components/TreeCreationWizard.css": {
+      "fontSize": {
+        "12.5px": 1,
+        "13px": 2,
+        "14px": 1
+      },
+      "radius": {
+        "12px": 1,
+        "999px": 1
+      }
+    },
+    "frontend/src/components/VideoThumb.css": {
+      "color": {
+        "#2a26229e": 1,
+        "#ffffff": 1
+      },
+      "radius": {
+        "50%": 1
+      }
+    },
+    "frontend/src/components/ZoomControl.css": {
+      "color": {
+        "#2a2622": 3,
+        "#2a26220d": 1,
+        "#2a26224d": 1,
+        "#93402a": 1
+      },
+      "radius": {
+        "3px": 2,
+        "50%": 2,
+        "999px": 1
+      },
+      "shadow": {
+        "0 1px 4px rgba(42, 38, 34, 0.3)": 1
+      }
+    },
+    "frontend/src/components/annotations/AnnotationToolbar.css": {
+      "color": {
+        "#2a2622": 2,
+        "#2a262226": 2,
+        "#3d3731": 1,
+        "#93402a": 1,
+        "#93402a1a": 1,
+        "#93402a2e": 2,
+        "#93402a33": 1,
+        "#93402a4d": 1,
+        "#c0392b": 3,
+        "#c0392b0d": 1,
+        "#c0392b1a": 1,
+        "#c0392b1f": 1,
+        "#c0392b24": 1,
+        "#ffffff": 1,
+        "#fffffff2": 1,
+        "#fffffff5": 1
+      },
+      "radius": {
+        "10px": 1,
+        "14px": 1,
+        "16px": 1
+      },
+      "shadow": {
+        "0 0 0 3px rgba(192, 57, 43, 0.12)": 1,
+        "0 2px 8px rgba(147, 64, 42, 0.3)": 1,
+        "0 8px 32px rgba(42, 38, 34, 0.15)": 2
+      }
+    },
+    "frontend/src/components/annotations/DrawingOptions.css": {
+      "color": {
+        "#2a2622": 1,
+        "#2a262233": 1,
+        "#6b645d": 1,
+        "#93402a": 1,
+        "#93402a14": 1,
+        "#93402a1a": 1,
+        "#93402a33": 1
+      },
+      "fontSize": {
+        "14px": 1
+      },
+      "radius": {
+        "8px": 2,
+        "999px": 1
+      },
+      "shadow": {
+        "0 0 0 2px rgba(42, 38, 34, 0.2)": 1
+      }
+    },
+    "frontend/src/components/annotations/DrawingOptions.jsx": {
+      "color": {
+        "#27ae60": 1,
+        "#2980b9": 1,
+        "#2a2622": 1,
+        "#2c3e50": 1,
+        "#8e44ad": 1,
+        "#93402a": 1,
+        "#c0392b": 1,
+        "#f39c12": 1
+      }
+    },
+    "frontend/src/components/annotations/SizeOptions.css": {
+      "color": {
+        "#6b645d": 1,
+        "#93402a": 5,
+        "#93402a33": 2,
+        "#93402a66": 2
+      },
+      "fontSize": {
+        "13px": 1,
+        "14px": 1
+      },
+      "radius": {
+        "2px": 1,
+        "50%": 2
+      },
+      "shadow": {
+        "0 1px 4px rgba(147, 64, 42, 0.4)": 2
+      }
+    },
+    "frontend/src/components/annotations/StickerPicker.css": {
+      "color": {
+        "#2a262214": 1,
+        "#2a26221a": 3,
+        "#2a26221f": 1,
+        "#2a262233": 2,
+        "#2a262238": 1,
+        "#6b645d": 2,
+        "#93402a0f": 1,
+        "#93402a14": 1,
+        "#93402a26": 1,
+        "#93402a4d": 1,
+        "#fffffff2": 1
+      },
+      "fontSize": {
+        "14px": 2,
+        "20px": 1,
+        "28px": 1
+      },
+      "radius": {
+        "10px": 1,
+        "8px": 1
+      },
+      "shadow": {
+        "0 14px 28px rgba(42, 38, 34, 0.22), 0 4px 8px rgba(42, 38, 34, 0.1)": 1,
+        "0 1px 2px rgba(42, 38, 34, 0.08)": 1,
+        "0 3px 8px rgba(42, 38, 34, 0.12)": 1,
+        "0 8px 20px rgba(42, 38, 34, 0.2), 0 2px 6px rgba(42, 38, 34, 0.1)": 2
+      }
+    },
+    "frontend/src/components/annotations/TextInputOverlay.css": {
+      "color": {
+        "#2a262233": 2,
+        "#2a262266": 1,
+        "#93402a": 1,
+        "#93402a1f": 1,
+        "#93402a4d": 1
+      },
+      "fontSize": {
+        "16px": 1
+      },
+      "radius": {
+        "8px": 1
+      },
+      "shadow": {
+        "0 4px 16px rgba(42, 38, 34, 0.2)": 1,
+        "0 4px 16px rgba(42, 38, 34, 0.2), 0 0 0 3px rgba(147, 64, 42, 0.12)": 1
+      }
+    },
+    "frontend/src/components/annotations/TextInputOverlay.jsx": {
+      "color": {
+        "#edb6a480": 1,
+        "#ffffffd9": 1
+      }
+    },
+    "frontend/src/components/annotations/TextOptions.css": {
+      "color": {
+        "#2a2622": 3,
+        "#2a262226": 1,
+        "#2a262233": 1,
+        "#6b645d": 1,
+        "#93402a": 3,
+        "#93402a14": 1,
+        "#93402a1a": 1,
+        "#93402a33": 2
+      },
+      "fontSize": {
+        "14px": 3
+      },
+      "radius": {
+        "50%": 1,
+        "8px": 2,
+        "999px": 1
+      },
+      "shadow": {
+        "0 0 0 2px rgba(42, 38, 34, 0.2)": 1,
+        "0 1px 3px rgba(42, 38, 34, 0.15)": 1
+      }
+    },
+    "frontend/src/components/annotations/TextOptions.jsx": {
+      "color": {
+        "#27ae60": 1,
+        "#2980b9": 1,
+        "#2a2622": 1,
+        "#2c3e50": 1,
+        "#8e44ad": 1,
+        "#93402a": 1,
+        "#c0392b": 1,
+        "#f39c12": 1
+      }
+    },
+    "frontend/src/components/galaxy/constants.js": {
+      "color": {
+        "#2a2622": 2,
+        "#6b645d": 3,
+        "#93402a": 1,
+        "#a2a09d": 1,
+        "#c0bebb": 1,
+        "#d6cec3": 1,
+        "#ebe6df": 2,
+        "#f2efea": 1
+      }
+    },
+    "frontend/src/components/galaxy/renderers.js": {
+      "color": {
+        "#20466814": 1,
+        "#2a2622": 4,
+        "#2a26220f": 1,
+        "#2a262214": 3,
+        "#2a262226": 1,
+        "#2a26222e": 1,
+        "#2a26229e": 1,
+        "#2e503c14": 1,
+        "#2f6b4e": 1,
+        "#38679121": 2,
+        "#38679185": 1,
+        "#3a678f": 1,
+        "#3a678f73": 1,
+        "#3d3731": 1,
+        "#3d6e54": 1,
+        "#3d6e5485": 1,
+        "#48735a21": 2,
+        "#48735a85": 1,
+        "#93402a": 7,
+        "#93402a00": 2,
+        "#93402a1f": 1,
+        "#93402a66": 1,
+        "#b4532f": 1,
+        "#d2694a": 4,
+        "#d2694a00": 2,
+        "#d2694a40": 1,
+        "#deeaf8": 1,
+        "#dfeddf": 1,
+        "#e0a84f": 1,
+        "#e3a590": 1,
+        "#e6e1da": 1,
+        "#ebe6df": 1,
+        "#ebe6df40": 1,
+        "#edb6a4": 1,
+        "#eef5fc": 1,
+        "#eef7ee": 1,
+        "#f8e4db": 1,
+        "#f8e4dbb3": 1,
+        "#fbfaf7": 7,
+        "#fbfaf700": 2,
+        "#fbfaf733": 1,
+        "#fbfaf757": 1,
+        "#fbfaf78c": 1,
+        "#fbfaf7d1": 1,
+        "#fbfaf7fa": 1,
+        "#fcf3ef": 2,
+        "#ffffff": 10,
+        "#ffffff00": 1,
+        "#ffffff14": 1,
+        "#ffffffb3": 1,
+        "#ffffffeb": 1,
+        "#fffffff5": 1
+      }
+    },
+    "frontend/src/components/navbar/AvatarMenu.css": {
+      "fontSize": {
+        "12.5px": 1,
+        "14px": 1,
+        "17px": 1,
+        "18px": 1,
+        "19px": 1
+      },
+      "radius": {
+        "12px": 1,
+        "50%": 1,
+        "8px": 1
+      }
+    },
+    "frontend/src/components/navbar/ContextualNavbar.css": {
+      "color": {
+        "#2a2622": 2,
+        "#2a26220d": 1,
+        "#2a26220f": 1,
+        "#2a262214": 1,
+        "#2a26221f": 1,
+        "#2a262224": 1,
+        "#2a26222e": 1,
+        "#3a3530": 2,
+        "#93402a1a": 1,
+        "#93402a26": 2,
+        "#93402a2e": 1,
+        "#c0392b": 3,
+        "#c0392b0f": 1,
+        "#c0392b1a": 1,
+        "#c0392b1f": 1,
+        "#c0392b29": 1,
+        "#e9e3da": 1,
+        "#ffffff": 5,
+        "#fffffff5": 1
+      },
+      "fontSize": {
+        "10.5px": 1,
+        "14px": 2,
+        "15px": 1,
+        "19px": 1
+      },
+      "radius": {
+        "10px": 1,
+        "16px": 1,
+        "1px": 1,
+        "2px": 1,
+        "50%": 3,
+        "999px": 4
+      },
+      "shadow": {
+        "0 0 0 3px rgba(192, 57, 43, 0.12)": 1,
+        "0 0 0 3px var(--pz-a300)": 1,
+        "0 0 0 4px var(--pz-a100)": 1,
+        "0 0 0 4px var(--pz-a500)": 1,
+        "0 1px 2px rgba(42, 38, 34, 0.05), 0 10px 30px rgba(42, 38, 34, 0.12)": 1,
+        "0 8px 40px rgba(42, 38, 34, 0.18), 0 2px 8px rgba(42, 38, 34, 0.06)": 1
+      }
+    },
+    "frontend/src/components/navbar/NavMenu.css": {
+      "color": {
+        "#2a262229": 1,
+        "#2a262233": 1,
+        "#ffffff": 1
+      },
+      "fontSize": {
+        "12.5px": 1,
+        "12px": 1,
+        "14px": 1,
+        "15px": 1
+      },
+      "radius": {
+        "11px": 1,
+        "12px": 1,
+        "18px": 1,
+        "24px": 2,
+        "4px": 1,
+        "999px": 1
+      },
+      "shadow": {
+        "0 40px 0 var(--pz-surface), 0 -12px 40px rgba(42, 38, 34, 0.16)": 1
+      }
+    },
+    "frontend/src/components/search/ExpandableSearch.css": {
+      "fontSize": {
+        "15px": 1
+      },
+      "radius": {
+        "50%": 2,
+        "999px": 1
+      },
+      "shadow": {
+        "0 0 0 4px var(--pz-a100), var(--pz-shadow)": 1
+      }
+    },
+    "frontend/src/components/search/SearchResultsDropdown.css": {
+      "color": {
+        "#2a26220f": 1
+      },
+      "fontSize": {
+        "11.5px": 1,
+        "12.5px": 2,
+        "14px": 1,
+        "17px": 1,
+        "18px": 1
+      },
+      "radius": {
+        "10px": 1,
+        "24%": 1,
+        "999px": 1
+      },
+      "shadow": {
+        "0 0 0 1px rgba(42, 38, 34, .06)": 1
+      }
+    },
+    "frontend/src/hooks/useAnnotations.js": {
+      "color": {
+        "#93402a": 1
+      },
+      "fontSize": {
+        "18px": 1,
+        "40px": 1
+      }
+    },
+    "frontend/src/index.css": {
+      "color": {
+        "#2a2622": 1,
+        "#9ca3af": 1,
+        "#e5e7eb": 1,
+        "#fbfaf7": 1
+      }
+    },
+    "frontend/src/styles/pz.css": {
+      "color": {
+        "#2a262214": 1,
+        "#2a262252": 1,
+        "#3d3731": 1,
+        "#93201a": 1,
+        "#ffffff": 3
+      },
+      "fontSize": {
+        "11px": 1,
+        "12.5px": 3,
+        "12px": 4,
+        "13.5px": 4,
+        "13px": 2,
+        "14px": 2,
+        "15px": 3,
+        "30px": 1
+      },
+      "radius": {
+        "10px": 1,
+        "26px": 2,
+        "50%": 2,
+        "5px": 1,
+        "999px": 5
+      },
+      "shadow": {
+        "0 0 0 3px var(--pz-a100)": 1,
+        "0 1px 2px rgba(42, 38, 34, .08)": 1,
+        "inset 0 0 0 1px var(--pz-a300)": 1,
+        "inset 0 0 0 1px var(--pz-line)": 1
+      }
+    },
+    "frontend/src/utils/favicon.js": {
+      "color": {
+        "#93402a": 1,
+        "#f8e4db": 1,
+        "#fcf3ef": 1
+      }
+    }
+  }
+}

@@ -6,7 +6,9 @@
     "build": "node build.mjs",
     "check": "node build.mjs --check",
     "audit": "node audit.mjs",
-    "inventory": "node audit.mjs --write"
+    "inventory": "node audit.mjs --write",
+    "baseline": "node audit.mjs --baseline",
+    "ratchet": "node audit.mjs --check"
   },
   "devDependencies": {
     "style-dictionary": "^5.8.0"
