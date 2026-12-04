@@ -2,77 +2,120 @@
   "color": {
     "$type": "color",
     "background": {
-      "page": { "$value": "{color.neutral.25}", "$description": "Page background, the paper.", "$extensions": { "io.parenthese": { "var": "--pz-bg" } } },
-      "surface": { "$value": "{color.neutral.0}", "$description": "Cards, windows, fields.", "$extensions": { "io.parenthese": { "var": "--pz-surface" } } }
+      "page": { "$value": "{color.neutral.25}", "$description": "Page background, the paper.", "$extensions": {"io.parenthese": {"var": "--pz-bg"} } },
+      "surface": { "$value": "{color.neutral.0}", "$description": "Cards, windows, fields.", "$extensions": {"io.parenthese": {"var": "--pz-surface"} } },
+      "sunken": { "$value": "{color.neutral.50}", "$description": "Hover, the track of the tabs, recessed areas. Same value as border.soft.", "$extensions": {"io.parenthese": {"var": "--pz-sunken"} } },
+      "glass": { "$value": {"colorSpace": "srgb", "components": [1,1,1], "alpha": 0.92, "hex": "#ffffff"}, "$description": "Bars and buttons laid over the tree.", "$extensions": {"io.parenthese": {"var": "--pz-glass"} } },
+      "scrim": { "$value": {"colorSpace": "srgb", "components": [0.1647,0.149,0.1333], "alpha": 0.4, "hex": "#2a2622"}, "$description": "Behind a window. It sets the window apart, in place of a shadow.", "$extensions": {"io.parenthese": {"var": "--pz-scrim"} } }
     },
     "text": {
-      "default": { "$value": "{color.neutral.900}", "$description": "Body text and titles; also the fill of the primary button.", "$extensions": { "io.parenthese": { "var": "--pz-ink" } } },
-      "secondary": { "$value": "{color.neutral.700}", "$description": "Subtitles, labels.", "$extensions": { "io.parenthese": { "var": "--pz-ink-2" } } },
-      "muted": { "$value": "{color.neutral.500}", "$description": "Hints, eyebrows, secondary details.", "$extensions": { "io.parenthese": { "var": "--pz-muted" } } },
-      "faint": { "$value": "{color.neutral.400}", "$description": "Dividers' text, disabled details. Not for text that must be read.", "$extensions": { "io.parenthese": { "var": "--pz-faint" } } }
+      "default": { "$value": "{color.neutral.900}", "$description": "Body text and titles; also the fill of the primary button.", "$extensions": {"io.parenthese": {"var": "--pz-ink"} } },
+      "secondary": { "$value": "{color.neutral.700}", "$description": "Subtitles, labels.", "$extensions": {"io.parenthese": {"var": "--pz-ink-2"} } },
+      "muted": { "$value": "{color.neutral.500}", "$description": "Hints, eyebrows, secondary details.", "$extensions": {"io.parenthese": {"var": "--pz-muted"} } },
+      "faint": { "$value": "{color.neutral.400}", "$description": "Decoration only: dividers, separators, placeholder text. Fails contrast for text that must be read.", "$extensions": {"io.parenthese": {"var": "--pz-faint"} } },
+      "hover": { "$value": "{color.neutral.850}", "$description": "The primary button, hovered.", "$extensions": {"io.parenthese": {"var": "--pz-ink-hover"} } }
     },
     "border": {
-      "default": { "$value": "{color.neutral.100}", "$description": "Borders of cards, fields, menus.", "$extensions": { "io.parenthese": { "var": "--pz-line" } } },
-      "soft": { "$value": "{color.neutral.50}", "$description": "Separators inside a surface, ghost hover.", "$extensions": { "io.parenthese": { "var": "--pz-line-soft" } } }
+      "default": { "$value": "{color.neutral.100}", "$description": "Borders of cards, fields, menus.", "$extensions": {"io.parenthese": {"var": "--pz-line"} } },
+      "soft": { "$value": "{color.neutral.50}", "$description": "Separators inside a surface, ghost hover.", "$extensions": {"io.parenthese": {"var": "--pz-line-soft"} } },
+      "strong": { "$value": "{color.neutral.200}", "$description": "Field hover, empty portraits, a border that must carry meaning on its own.", "$extensions": {"io.parenthese": {"var": "--pz-line-strong"} } }
     },
     "accent": {
-      "50": { "$value": "{color.terracotta.50}", "$description": "Accent wash: hover of secondary buttons, selected rows.", "$extensions": { "io.parenthese": { "var": "--pz-a50" } } },
-      "100": { "$value": "{color.terracotta.100}", "$description": "Soft accent fill.", "$extensions": { "io.parenthese": { "var": "--pz-a100" } } },
-      "200": { "$value": "{color.terracotta.200}", "$description": "Soft accent fill, hovered.", "$extensions": { "io.parenthese": { "var": "--pz-a200" } } },
-      "300": { "$value": "{color.terracotta.300}", "$description": "Accent borders.", "$extensions": { "io.parenthese": { "var": "--pz-a300" } } },
-      "500": { "$value": "{color.terracotta.500}", "$description": "Focus rings, dots. Too light for text.", "$extensions": { "io.parenthese": { "var": "--pz-a500" } } },
-      "700": { "$value": "{color.terracotta.700}", "$description": "Links, accent buttons, accent text.", "$extensions": { "io.parenthese": { "var": "--pz-a700" } } },
-      "800": { "$value": "{color.terracotta.800}", "$description": "Accent pressed or hovered, text on soft accent.", "$extensions": { "io.parenthese": { "var": "--pz-a800" } } }
+      "50": { "$value": "{color.terracotta.50}", "$description": "Accent wash: hover of secondary buttons, selected rows.", "$extensions": {"io.parenthese": {"var": "--pz-a50"} } },
+      "100": { "$value": "{color.terracotta.100}", "$description": "Soft accent fill.", "$extensions": {"io.parenthese": {"var": "--pz-a100"} } },
+      "200": { "$value": "{color.terracotta.200}", "$description": "Soft accent fill, hovered.", "$extensions": {"io.parenthese": {"var": "--pz-a200"} } },
+      "300": { "$value": "{color.terracotta.300}", "$description": "Accent borders.", "$extensions": {"io.parenthese": {"var": "--pz-a300"} } },
+      "500": { "$value": "{color.terracotta.500}", "$description": "Focus rings, dots. Too light for text.", "$extensions": {"io.parenthese": {"var": "--pz-a500"} } },
+      "700": { "$value": "{color.terracotta.700}", "$description": "Links, accent buttons, accent text.", "$extensions": {"io.parenthese": {"var": "--pz-a700"} } },
+      "800": { "$value": "{color.terracotta.800}", "$description": "Accent pressed or hovered, text on soft accent.", "$extensions": {"io.parenthese": {"var": "--pz-a800"} } }
     },
     "danger": {
-      "default": { "$value": "{color.red.700}", "$description": "Errors and destructive actions.", "$extensions": { "io.parenthese": { "var": "--pz-danger" } } },
-      "background": { "$value": "{color.red.50}", "$description": "Behind an error message.", "$extensions": { "io.parenthese": { "var": "--pz-danger-bg" } } }
+      "default": { "$value": "{color.red.700}", "$description": "Errors and destructive actions.", "$extensions": {"io.parenthese": {"var": "--pz-danger"} } },
+      "background": { "$value": "{color.red.50}", "$description": "Behind an error message.", "$extensions": {"io.parenthese": {"var": "--pz-danger-bg"} } },
+      "strong": { "$value": "{color.red.800}", "$description": "A destructive button, hovered.", "$extensions": {"io.parenthese": {"var": "--pz-danger-strong"} } }
     },
     "success": {
-      "default": { "$value": "{color.green.700}", "$description": "Confirmations.", "$extensions": { "io.parenthese": { "var": "--pz-success" } } },
-      "background": { "$value": "{color.green.50}", "$description": "Behind a confirmation message.", "$extensions": { "io.parenthese": { "var": "--pz-success-bg" } } }
+      "default": { "$value": "{color.green.700}", "$description": "Confirmations.", "$extensions": {"io.parenthese": {"var": "--pz-success"} } },
+      "background": { "$value": "{color.green.50}", "$description": "Behind a confirmation message.", "$extensions": {"io.parenthese": {"var": "--pz-success-bg"} } }
     },
     "overlay": {
-      "media-badge": { "$value": { "colorSpace": "srgb", "components": [0.1647, 0.149, 0.1333], "alpha": 0.75, "hex": "#2a2622" }, "$description": "Ink at 75 %, behind the badges laid on a photo or a video.", "$extensions": { "io.parenthese": { "var": "--pz-media-badge-bg" } } }
+      "media-badge": { "$value": {"colorSpace": "srgb", "components": [0.1647,0.149,0.1333], "alpha": 0.75, "hex": "#2a2622"}, "$description": "Ink at 75 %, behind the badges laid on a photo or a video.", "$extensions": {"io.parenthese": {"var": "--pz-media-badge-bg"} } }
+    },
+    "link": { "$value": "{color.terracotta.700}", "$description": "Links. Same colour as accent.700.", "$extensions": {"io.parenthese": {"var": "--pz-link"} } },
+    "focus": { "$value": "{color.terracotta.500}", "$description": "Focus outline, 2 px. Never text.", "$extensions": {"io.parenthese": {"var": "--pz-focus"} } },
+    "tree": {
+      "thread": { "$value": "{color.terracotta.400}", "$description": "Lines between people.", "$extensions": {"io.parenthese": {"var": "--pz-tree-thread"} } },
+      "knot": { "$value": "{color.terracotta.500}", "$description": "The dot where a couple meets.", "$extensions": {"io.parenthese": {"var": "--pz-tree-knot"} } },
+      "portrait-empty": { "$value": "{color.neutral.200}", "$description": "A portrait without a photo.", "$extensions": {"io.parenthese": {"var": "--pz-tree-empty"} } },
+      "birthday": { "$value": "{color.terracotta.600}", "$description": "Birthday text.", "$extensions": {"io.parenthese": {"var": "--pz-birthday"} } }
+    },
+    "memory": {
+      "place": { "$value": "{color.pine.700}", "$description": "Places on memories and on the map.", "$extensions": {"io.parenthese": {"var": "--pz-place"} } },
+      "route": { "$value": "{color.blue.700}", "$description": "Routes and lines on the map.", "$extensions": {"io.parenthese": {"var": "--pz-route"} } }
     }
   },
   "font": {
     "$type": "fontFamily",
-    "serif": { "$value": "{font.newsreader}", "$description": "Titles, names, the tree.", "$extensions": { "io.parenthese": { "var": "--pz-serif" } } },
-    "sans": { "$value": "{font.dm-sans}", "$description": "Interface text: buttons, fields, menus.", "$extensions": { "io.parenthese": { "var": "--pz-sans" } } }
+    "serif": { "$value": "{font.newsreader}", "$description": "Titles, names, the tree.", "$extensions": {"io.parenthese": {"var": "--pz-serif"} } },
+    "sans": { "$value": "{font.dm-sans}", "$description": "Interface text: buttons, fields, menus.", "$extensions": {"io.parenthese": {"var": "--pz-sans"} } }
+  },
+  "font-size": {
+    "$type": "dimension",
+    "badge": { "$value": "{font-size.xs}", "$description": "Small badges that are not essential: a count on a photo, a keyboard key. Nothing people need to read.", "$extensions": {"io.parenthese": {"var": "--pz-text-badge"} } },
+    "meta": { "$value": "{font-size.sm}", "$description": "Dates, places, hints, captions, secondary details. The smallest size for text people read.", "$extensions": {"io.parenthese": {"var": "--pz-text-meta"} } },
+    "label": { "$value": "{font-size.sm}", "$description": "Field labels, tabs, tags, eyebrows, small buttons.", "$extensions": {"io.parenthese": {"var": "--pz-text-label"} } },
+    "body": { "$value": "{font-size.base}", "$description": "Running text, fields, menu items.", "$extensions": {"io.parenthese": {"var": "--pz-text-body"} } },
+    "button": { "$value": "{font-size.base}", "$description": "Buttons.", "$extensions": {"io.parenthese": {"var": "--pz-text-button"} } },
+    "name": { "$value": "{font-size.lg}", "$description": "Names of people and trees in a list (serif).", "$extensions": {"io.parenthese": {"var": "--pz-text-name"} } },
+    "heading": { "$value": "{font-size.xl}", "$description": "Section headings, quotes, milestones, the name fields (serif).", "$extensions": {"io.parenthese": {"var": "--pz-text-heading"} } },
+    "title-compact": { "$value": "{font-size.2xl}", "$description": "A title on a phone, where 30 px would wrap.", "$extensions": {"io.parenthese": {"var": "--pz-text-title-compact"} } },
+    "title": { "$value": "{font-size.3xl}", "$description": "Titles of windows and screens, the name on a person card (serif).", "$extensions": {"io.parenthese": {"var": "--pz-text-title"} } }
+  },
+  "space": {
+    "2": { "$value": "{size.2}" },
+    "4": { "$value": "{size.4}" },
+    "8": { "$value": "{size.8}" },
+    "12": { "$value": "{size.12}" },
+    "16": { "$value": "{size.16}" },
+    "20": { "$value": "{size.20}" },
+    "24": { "$value": "{size.24}" },
+    "32": { "$value": "{size.32}" },
+    "40": { "$value": "{size.40}" },
+    "48": { "$value": "{size.48}" },
+    "64": { "$value": "{size.64}" },
+    "$type": "dimension",
+    "$description": "Base 4. Padding, margins, gaps."
   },
   "radius": {
     "$type": "dimension",
-    "small": { "$value": "{size.10}", "$description": "Fields, messages, menu items.", "$extensions": { "io.parenthese": { "var": "--pz-r-s" } } },
-    "medium": { "$value": "{size.14}", "$description": "Menus and popovers.", "$extensions": { "io.parenthese": { "var": "--pz-r-m" } } },
-    "large": { "$value": "{size.22}", "$description": "Cards and windows.", "$extensions": { "io.parenthese": { "var": "--pz-r-l" } } }
+    "sheet": { "$value": "{size.22}", "$description": "The outermost surface: windows, panels, the person card, screen cards." },
+    "card": { "$value": "{size.14}", "$description": "A block inside a sheet: list rows, menus, notes, messages, empty states." },
+    "control": { "$value": "{size.10}", "$description": "A control or a thumbnail: fields, tiles, menu items, photos in a row." },
+    "inner": { "$value": "{size.4}", "$description": "A mark inside a control: keyboard keys, the outline of an inline link." },
+    "pill": { "$value": "{size.pill}", "$description": "Buttons, tags, tabs, chips." },
+    "round": { "$value": "{size.half}", "$description": "Avatars and dots." },
+    "portrait": { "$value": "{size.portrait}", "$description": "The square portrait of a person." },
+    "small": { "$value": "{radius.control}", "$description": "Former name of radius.control.", "$extensions": {"io.parenthese": {"var": "--pz-r-s"} } },
+    "medium": { "$value": "{radius.card}", "$description": "Former name of radius.card.", "$extensions": {"io.parenthese": {"var": "--pz-r-m"} } },
+    "large": { "$value": "{radius.sheet}", "$description": "Former name of radius.sheet.", "$extensions": {"io.parenthese": {"var": "--pz-r-l"} } }
+  },
+  "ring": {
+    "$type": "shadow",
+    "focus": { "$value": {"color": "{color.accent.100}", "offsetX": {"value": 0, "unit": "px"}, "offsetY": {"value": 0, "unit": "px"}, "blur": {"value": 0, "unit": "px"}, "spread": {"value": 3, "unit": "px"} }, "$description": "Around a focused field, with a border in accent.500." },
+    "selected": { "$value": {"color": "{color.accent.300}", "offsetX": {"value": 0, "unit": "px"}, "offsetY": {"value": 0, "unit": "px"}, "blur": {"value": 0, "unit": "px"}, "spread": {"value": 2, "unit": "px"} }, "$description": "Around a hovered or selected tile." }
   },
   "shadow": {
     "$type": "shadow",
-    "raised": {
-      "$value": [
-        { "color": { "colorSpace": "srgb", "components": [0.1647, 0.149, 0.1333], "alpha": 0.05, "hex": "#2a2622" }, "offsetX": { "value": 0, "unit": "px" }, "offsetY": { "value": 1, "unit": "px" }, "blur": { "value": 2, "unit": "px" }, "spread": { "value": 0, "unit": "px" } },
-        { "color": { "colorSpace": "srgb", "components": [0.1647, 0.149, 0.1333], "alpha": 0.07, "hex": "#2a2622" }, "offsetX": { "value": 0, "unit": "px" }, "offsetY": { "value": 8, "unit": "px" }, "blur": { "value": 24, "unit": "px" }, "spread": { "value": 0, "unit": "px" } }
-      ],
-      "$description": "Cards. Kept as is for now, see decisions/0004-shadows.md.",
-      "$extensions": { "io.parenthese": { "var": "--pz-shadow" } }
-    },
-    "overlay": {
-      "$value": [
-        { "color": { "colorSpace": "srgb", "components": [0.1647, 0.149, 0.1333], "alpha": 0.22, "hex": "#2a2622" }, "offsetX": { "value": 0, "unit": "px" }, "offsetY": { "value": 30, "unit": "px" }, "blur": { "value": 80, "unit": "px" }, "spread": { "value": 0, "unit": "px" } },
-        { "color": { "colorSpace": "srgb", "components": [0.1647, 0.149, 0.1333], "alpha": 0.06, "hex": "#2a2622" }, "offsetX": { "value": 0, "unit": "px" }, "offsetY": { "value": 2, "unit": "px" }, "blur": { "value": 6, "unit": "px" }, "spread": { "value": 0, "unit": "px" } }
-      ],
-      "$description": "Windows and menus above the page. Kept as is for now, see decisions/0004-shadows.md.",
-      "$extensions": { "io.parenthese": { "var": "--pz-shadow-lg" } }
-    }
+    "raised": { "$value": [{"color": {"colorSpace": "srgb", "components": [0.1647,0.149,0.1333], "alpha": 0.05, "hex": "#2a2622"}, "offsetX": {"value": 0, "unit": "px"}, "offsetY": {"value": 1, "unit": "px"}, "blur": {"value": 2, "unit": "px"}, "spread": {"value": 0, "unit": "px"} },{"color": {"colorSpace": "srgb", "components": [0.1647,0.149,0.1333], "alpha": 0.07, "hex": "#2a2622"}, "offsetX": {"value": 0, "unit": "px"}, "offsetY": {"value": 8, "unit": "px"}, "blur": {"value": 24, "unit": "px"}, "spread": {"value": 0, "unit": "px"} }], "$description": "Retired (decisions/0004): left for the screens not migrated yet. Do not use in new code.", "$extensions": {"io.parenthese": {"var": "--pz-shadow"} } },
+    "overlay": { "$value": [{"color": {"colorSpace": "srgb", "components": [0.1647,0.149,0.1333], "alpha": 0.22, "hex": "#2a2622"}, "offsetX": {"value": 0, "unit": "px"}, "offsetY": {"value": 30, "unit": "px"}, "blur": {"value": 80, "unit": "px"}, "spread": {"value": 0, "unit": "px"} },{"color": {"colorSpace": "srgb", "components": [0.1647,0.149,0.1333], "alpha": 0.06, "hex": "#2a2622"}, "offsetX": {"value": 0, "unit": "px"}, "offsetY": {"value": 2, "unit": "px"}, "blur": {"value": 6, "unit": "px"}, "spread": {"value": 0, "unit": "px"} }], "$description": "Retired (decisions/0004): left for the screens not migrated yet. Do not use in new code.", "$extensions": {"io.parenthese": {"var": "--pz-shadow-lg"} } }
   },
   "easing": {
     "$type": "cubicBezier",
-    "default": { "$value": "{easing.out-quint}", "$description": "Small state changes: a press, a hover.", "$extensions": { "io.parenthese": { "var": "--pz-ease" } } },
-    "drawer": { "$value": "{easing.ios-drawer}", "$description": "A sheet sliding up from the bottom on a phone.", "$extensions": { "io.parenthese": { "var": "--pz-ease-drawer" } } }
+    "default": { "$value": "{easing.out-quint}", "$description": "Small state changes: a press, a hover.", "$extensions": {"io.parenthese": {"var": "--pz-ease"} } },
+    "drawer": { "$value": "{easing.ios-drawer}", "$description": "A sheet sliding up from the bottom on a phone.", "$extensions": {"io.parenthese": {"var": "--pz-ease-drawer"} } }
   },
   "z-index": {
     "$type": "number",
-    "modal-nested": { "$value": 2400, "$description": "A window opened from another window.", "$extensions": { "io.parenthese": { "var": "--pz-z-modal-nested" } } }
+    "modal-nested": { "$value": 2400, "$description": "A window opened from another window.", "$extensions": {"io.parenthese": {"var": "--pz-z-modal-nested"} } }
   }
 }

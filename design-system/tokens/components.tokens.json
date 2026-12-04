@@ -2,13 +2,14 @@
   "button": {
     "height": { "$type": "dimension", "$value": "{size.46}", "$description": "Height of a button, the same as a field so they line up." },
     "height-small": { "$type": "dimension", "$value": "{size.36}", "$description": "Height of a small button (.pz-btn--sm)." },
-    "radius": { "$type": "dimension", "$value": "{size.pill}", "$description": "Buttons, tags and tabs are pills." }
+    "radius": { "$type": "dimension", "$value": "{radius.pill}", "$description": "Buttons, tags and tabs are pills." }
   },
   "field": {
     "height": { "$type": "dimension", "$value": "{size.46}", "$description": "Minimum height of a text field." },
-    "radius": { "$type": "dimension", "$value": "{radius.small}", "$description": "Text fields." }
+    "radius": { "$type": "dimension", "$value": "{radius.control}", "$description": "Text fields." }
   },
   "sheet": {
-    "radius": { "$type": "dimension", "$value": "{size.26}", "$description": "Top corners of a window docked at the bottom of a phone screen." }
+    "radius-docked": { "$type": "dimension", "$value": "{size.26}", "$description": "Top corners of a sheet docked at the bottom of a phone screen." },
+    "underlay": { "$type": "shadow", "$value": {"color": "{color.neutral.0}", "offsetX": {"value": 0, "unit": "px"}, "offsetY": {"value": 40, "unit": "px"}, "blur": {"value": 0, "unit": "px"}, "spread": {"value": 0, "unit": "px"} }, "$description": "Not a shadow: a band of surface under a docked sheet, so the tree does not show when the sheet is pulled up." }
   }
 }

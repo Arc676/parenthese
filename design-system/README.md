@@ -13,6 +13,7 @@ design-system/
 ├── build.mjs                    tokens → frontend/src/styles/tokens.css (Style Dictionary)
 ├── audit.mjs                    counts the values still written by hand in frontend/src
 ├── inventaire/                  the inventory board (index.html) and its data (audit.json)
+├── fondations/                  the boards the scales were chosen on (build.mjs writes them)
 └── decisions/                   one page per decision, so it isn't argued twice
 ```
 
@@ -26,9 +27,27 @@ The files follow the [W3C Design Tokens format 2025.10](https://www.w3.org/commu
 
 ## Using tokens
 
-In CSS, through the variables: `color: var(--pz-ink); border-radius: var(--pz-r-l);`. The full list, with each role, is in `tokens/semantic.tokens.json`; the generated values are in `frontend/src/styles/tokens.css`.
+In CSS, through the variables: `color: var(--pz-ink); font-size: var(--pz-text-meta); padding: var(--pz-space-16); border-radius: var(--pz-radius-card);`. The full list, with each role, is in `tokens/semantic.tokens.json`; the generated values are in `frontend/src/styles/tokens.css`.
 
-The same tokens are Tailwind theme values: the class is the Tailwind namespace followed by the variable name, `--pz-a700` gives `bg-pz-a700`, `text-pz-a700`, `border-pz-a700`. Radii, shadows and easings drop their repeated prefix: `rounded-pz-s`, `shadow-pz-lg`, `ease-pz-drawer`. Fonts: `font-pz-serif`, `font-pz-sans`.
+The same tokens are Tailwind theme values: the class is the Tailwind namespace followed by the variable name, `--pz-a700` gives `bg-pz-a700`, `text-pz-a700`, `border-pz-a700`. Text sizes, spacing, radii and easings drop their repeated prefix: `text-pz-meta`, `p-pz-16`, `rounded-pz-card`, `shadow-pz-ring-focus`, `ease-pz-drawer`. Fonts: `font-pz-serif`, `font-pz-sans`.
+
+## The scales
+
+- **Text**: Tailwind's scale, 12 to 36 px, used through roles: `--pz-text-meta`, `--pz-text-body`, `--pz-text-title`… Text people read is 14 px or more; 12 px (`--pz-text-badge`) only for a small badge nobody needs to read. See [decisions/0006](decisions/0006-type-and-spacing-scales.md).
+- **Spacing**: base 4, `--pz-space-2` to `--pz-space-64`, the number being the size in pixels.
+- **Radii**: named by nesting level, `--pz-radius-sheet` (22), `--pz-radius-card` (14), `--pz-radius-control` (10), `--pz-radius-inner` (4), plus `pill`, `round` and `portrait`. See [decisions/0005](decisions/0005-concentric-radii.md).
+- **Shadows**: none. A hairline border sets a surface apart, `--pz-scrim` a window; `--pz-ring-focus` and `--pz-ring-selected` are outlines. See [decisions/0004](decisions/0004-shadows.md).
+
+### Concentric corners
+
+When an element sits in the corner of another, its radius is the outer radius minus the padding between them, so the two curves share a centre:
+
+```css
+.menu      { border-radius: var(--pz-radius-card); padding: var(--pz-space-4); }
+.menu-item { border-radius: calc(var(--pz-radius-card) - var(--pz-space-4)); }
+```
+
+When the padding is larger than the outer radius, the inner element takes its own level. Round avatars and portraits aren't bound by the rule.
 
 ## Adding or changing a token
 
@@ -53,13 +72,19 @@ The front end still has values written by hand from before the tokens. They are 
 <!-- counter:start -->
 | Category | Hard-coded values left |
 |---|---|
-| Colours | 398 |
-| Font sizes | 292 |
-| Radii | 201 |
-| Shadows | 76 |
+| Colours | 383 |
+| Font sizes | 216 |
+| Radii | 154 |
+| Shadows | 62 |
 <!-- counter:end -->
 
-`design-system/baseline.json` holds the count per file and per category (colours, font sizes, radii, shadows). `npm --prefix frontend run lint` runs ESLint and then `node design-system/audit.mjs --check`, which fails as soon as a file has more hard-coded values than its baseline, and names the closest token for each new value. A new file starts at zero. Nothing fails because of the values already there.
+`design-system/baseline.json` holds the count per file and per category (colours, font sizes, radii, shadows). `npm --prefix frontend run lint` runs ESLint and then `node design-system/audit.mjs --check`, which fails as soon as a file has more hard-coded values than its baseline, and gives each new value its replacement on the scales. A new file starts at zero. Nothing fails because of the values already there.
+
+To migrate a file, list every value still written by hand with its replacement:
+
+```bash
+node design-system/audit.mjs --replacements src/components/PersonCard.css
+```
 
 When you remove hard-coded values, lock the progress in, in the same pull request:
 
@@ -86,4 +111,6 @@ Colours are compared in OKLab: two colours less than 0.03 apart are grouped, and
 - [0001, DTCG format and Style Dictionary](decisions/0001-dtcg-format.md)
 - [0002, the `--pz-*` names stay](decisions/0002-keep-pz-names.md)
 - [0003, the code is the source of truth](decisions/0003-code-is-source-of-truth.md)
-- [0004, shadows: an open question](decisions/0004-shadows.md)
+- [0004, no drop shadows](decisions/0004-shadows.md)
+- [0005, radii by nesting level, and concentric corners](decisions/0005-concentric-radii.md)
+- [0006, type and spacing scales](decisions/0006-type-and-spacing-scales.md)
