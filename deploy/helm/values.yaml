@@ -52,7 +52,9 @@ web:
     parentRefs: []
   ingress:
     enabled: false
-    ingressClass: nginx
+    ingressClass: traefik
+    annotations:
+    enableTLS: true
   image:
     name: ghcr.io/iliesallali/parenthese-web
     tag: null

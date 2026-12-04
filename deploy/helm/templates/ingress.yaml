@@ -1,0 +1,29 @@
+{{- if .Values.web.ingress.enabled }}
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: parenthese
+  {{- with .Values.web.ingress.annotations }}
+  annotations:
+  {{ . | toYaml | nindent 4 }}
+  {{- end }}
+spec:
+  ingressClassName: "{{ .Values.web.ingress.ingressClass }}"
+  rules:
+    - host: "{{ .Values.web.hostname }}"
+      http:
+        paths:
+          - pathType: Prefix
+            backend:
+              service:
+                name: web
+                port:
+                  number: 80
+            path: /
+  {{- if .Values.web.ingress.enableTLS }}
+  tls:
+    - hosts:
+      - "{{ .Values.web.hostname }}"
+      secretName: parenthese-tls
+  {{- end }}
+{{- end }}
