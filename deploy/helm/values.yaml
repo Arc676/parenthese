@@ -31,7 +31,7 @@ api:
   hostnames: []
   image:
     name: ghcr.io/iliesallali/parenthese-api
-    tag: latest
+    tag: null
   jwt:
     expiry: 7d
     treeExpiry: 24h
@@ -55,5 +55,5 @@ web:
     ingressClass: nginx
   image:
     name: ghcr.io/iliesallali/parenthese-web
-    tag: latest
+    tag: null
   replicas: 1

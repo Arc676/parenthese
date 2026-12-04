@@ -1,5 +1,8 @@
 apiVersion: v2
 name: parenthese
-version: 1.0.0
-description: Deploys the components required to serve Parenthèse
-appVersion: 1.4.0
+version: APP_VERSION
+description: >
+  Deploys the components required to serve Parenthèse,
+  a free, open-source family tree you can explore like a map
+appVersion: APP_VERSION
+icon: https://github.com/IliesAllali/parenthese/blob/main/frontend/src/assets/Parenthese%20logo.svg

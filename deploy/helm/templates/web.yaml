@@ -15,6 +15,7 @@ spec:
     spec:
       containers:
         - name: web
-          image: "{{ .Values.web.image.name }}:{{ .Values.web.image.tag }}"
+          image: >-
+            {{ .Values.web.image.name }}:{{ .Values.web.image.tag | default .Chart.AppVersion }}
           ports:
             - containerPort: 80
