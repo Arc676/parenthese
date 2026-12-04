@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="fr" data-lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Parenthèse · &lt;span lang=&quot;en&quot;&gt;Foundations: the decisions&lt;/span&gt;&lt;span lang=&quot;fr&quot;&gt;Fondations : les décisions&lt;/span&gt;</title>
+<link rel="stylesheet" href="../../frontend/src/assets/fonts/fonts.css">
+<style>
+:root { --bg:#fbfaf7; --surface:#fff; --ink:#2a2622; --ink2:#4f4841; --muted:#6b645d; --faint:#9a948d; --line:#ebe6df; --soft:#f2eee8;
+  --a50:#fcf3ef; --a100:#f8e4db; --a300:#edb6a4; --a500:#d2694a; --a700:#93402a; --ok:#2f6e3a; --okbg:#e6f2e4; --ko:#b3261e; --kobg:#fbeae8;
+  --serif:'Newsreader', Georgia, serif; --sans:'DM Sans', system-ui, sans-serif; }
+* { box-sizing:border-box; }
+html[data-lang="en"] [lang="fr"], html[data-lang="fr"] [lang="en"] { display:none; }
+body { margin:0; background:var(--bg); color:var(--ink); font:400 15px/1.5 var(--sans); }
+main { max-width:1240px; margin:0 auto; padding:40px 24px 96px; }
+header.top { display:flex; justify-content:space-between; gap:24px; align-items:flex-start; flex-wrap:wrap; }
+h1 { font:400 38px/1.1 var(--serif); margin:0 0 6px; letter-spacing:-.01em; }
+h2 { font:400 26px/1.2 var(--serif); margin:52px 0 6px; }
+h3 { font:500 13px/1.3 var(--sans); letter-spacing:.08em; text-transform:uppercase; color:var(--muted); margin:28px 0 10px; }
+p { margin:0; }
+.lede { color:var(--ink2); max-width:72ch; }
+.note { color:var(--muted); font-size:13px; margin-top:6px; max-width:80ch; }
+code { font:12px/1.3 ui-monospace, Consolas, monospace; }
+small { color:var(--muted); }
+.langs button { font:500 13px var(--sans); border:1px solid var(--line); background:var(--surface); color:var(--ink2); padding:6px 12px; border-radius:999px; cursor:pointer; }
+html[data-lang="en"] .langs [data-l="en"], html[data-lang="fr"] .langs [data-l="fr"] { background:var(--ink); color:#fff; border-color:var(--ink); }
+.reco { margin-top:24px; border:1px solid var(--a300); background:var(--a50); border-radius:14px; padding:16px 18px; display:grid; gap:6px; }
+.reco b { font-weight:500; color:var(--a700); }
+.cand { border-top:1px solid var(--line); margin-top:48px; padding-top:8px; }
+.cand h2 { display:flex; gap:12px; align-items:baseline; flex-wrap:wrap; }
+.cand h2 .id { font:500 13px var(--sans); color:#fff; background:var(--ink); border-radius:999px; padding:3px 10px; }
+.cand h2 .rec { font:500 12px var(--sans); color:var(--a700); background:var(--a100); border-radius:999px; padding:3px 10px; }
+.cols { display:grid; grid-template-columns:repeat(auto-fit, minmax(320px, 1fr)); gap:20px; align-items:start; }
+.panel { background:var(--surface); border:1px solid var(--line); border-radius:14px; padding:18px; }
+.bars { list-style:none; margin:16px 0 0; padding:0; display:grid; gap:4px; }
+.bars li { display:grid; grid-template-columns:minmax(110px, 220px) 1fr 40px; gap:12px; align-items:center; }
+.bar { height:8px; background:var(--soft); border-radius:99px; overflow:hidden; }
+.bar i { display:block; height:100%; background:var(--a700); border-radius:99px; }
+.bars b { text-align:right; font-weight:500; font-size:13px; }
+table { border-collapse:collapse; width:100%; font-size:13px; }
+th, td { text-align:left; padding:5px 8px; border-bottom:1px solid var(--soft); vertical-align:middle; }
+th { font-weight:500; color:var(--muted); }
+td.n, th.n { text-align:right; }
+.same { color:var(--ok); }
+.moved { color:var(--a700); }
+a { color:var(--a700); text-underline-offset:3px; }
+.retour { color:var(--ink2); }
+.pill { display:inline-block; font:500 11px/1 var(--sans); padding:4px 7px; border-radius:999px; }
+.pass { background:var(--okbg); color:var(--ok); }
+.fail { background:var(--kobg); color:var(--ko); }
+.sw { display:inline-block; width:18px; height:18px; border-radius:5px; vertical-align:middle; box-shadow:inset 0 0 0 1px rgba(42,38,34,.12);
+  background:repeating-conic-gradient(#e9e5df 0 25%, #fff 0 50%) 0 0/8px 8px; overflow:hidden; flex:none; }
+.sw > i { display:block; width:100%; height:100%; }
+.seul .hors-seul { display:none !important; }
+.seul main { padding-top:20px; }
+.seul .cand { border:0; margin-top:0; }
+@media (max-width:640px) { main { padding:24px 14px 64px; } h1 { font-size:30px; } .bars li { grid-template-columns:minmax(80px,1fr) 1fr 36px; } }
+
+</style>
+</head>
+<body>
+<main>
+<header class="top hors-seul">
+  <div>
+    <p class="note"><a class="retour" href="index.html"><span lang="en">Foundations</span><span lang="fr">Fondations</span></a> · index.html</p>
+    <h1><span lang="en">Foundations: the decisions</span><span lang="fr">Fondations : les décisions</span></h1>
+    <p class="lede"><span lang="en">Five boards, one decision each. Each shows today’s values, the candidates on real interface, and a recommendation.</span><span lang="fr">Cinq planches, une décision chacune. Chacune montre les valeurs d’aujourd’hui, les candidates sur de la vraie interface, et une recommandation.</span></p>
+  </div>
+  <div class="langs"><button data-l="fr">Français</button> <button data-l="en">English</button></div>
+</header>
+<ol style="display:grid;gap:10px;margin-top:24px;font-size:17px"><li><a href="texte.html"><span lang="en">Type scale</span><span lang="fr">Échelle de texte</span></a></li><li><a href="espacement.html"><span lang="en">Spacing scale</span><span lang="fr">Échelle d'espacement</span></a></li><li><a href="rayons.html"><span lang="en">Radii</span><span lang="fr">Rayons</span></a></li><li><a href="palette.html"><span lang="en">Colour palette</span><span lang="fr">Palette</span></a></li><li><a href="ombres.html"><span lang="en">Shadows</span><span lang="fr">Ombres</span></a></li></ol>
+</main>
+<script>
+const root = document.documentElement
+const q = new URLSearchParams(location.search)
+const lang = q.get('lang') || localStorage.getItem('pz-fondations-lang') || (navigator.language.startsWith('fr') ? 'fr' : 'en')
+root.dataset.lang = root.lang = lang
+document.querySelectorAll('.langs button').forEach((b) => b.addEventListener('click', () => {
+  root.dataset.lang = root.lang = b.dataset.l
+  localStorage.setItem('pz-fondations-lang', b.dataset.l)
+}))
+const seul = q.get('seul')
+if (seul) {
+  document.body.classList.add('seul')
+  document.querySelectorAll('[data-cand]').forEach((el) => { if (el.dataset.cand !== seul) el.remove() })
+}
+</script>
+</body>
+</html>

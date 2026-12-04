@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="fr" data-lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Parenthèse · &lt;span lang=&quot;en&quot;&gt;Type scale&lt;/span&gt;&lt;span lang=&quot;fr&quot;&gt;Échelle de texte&lt;/span&gt;</title>
+<link rel="stylesheet" href="../../frontend/src/assets/fonts/fonts.css">
+<style>
+:root { --bg:#fbfaf7; --surface:#fff; --ink:#2a2622; --ink2:#4f4841; --muted:#6b645d; --faint:#9a948d; --line:#ebe6df; --soft:#f2eee8;
+  --a50:#fcf3ef; --a100:#f8e4db; --a300:#edb6a4; --a500:#d2694a; --a700:#93402a; --ok:#2f6e3a; --okbg:#e6f2e4; --ko:#b3261e; --kobg:#fbeae8;
+  --serif:'Newsreader', Georgia, serif; --sans:'DM Sans', system-ui, sans-serif; }
+* { box-sizing:border-box; }
+html[data-lang="en"] [lang="fr"], html[data-lang="fr"] [lang="en"] { display:none; }
+body { margin:0; background:var(--bg); color:var(--ink); font:400 15px/1.5 var(--sans); }
+main { max-width:1240px; margin:0 auto; padding:40px 24px 96px; }
+header.top { display:flex; justify-content:space-between; gap:24px; align-items:flex-start; flex-wrap:wrap; }
+h1 { font:400 38px/1.1 var(--serif); margin:0 0 6px; letter-spacing:-.01em; }
+h2 { font:400 26px/1.2 var(--serif); margin:52px 0 6px; }
+h3 { font:500 13px/1.3 var(--sans); letter-spacing:.08em; text-transform:uppercase; color:var(--muted); margin:28px 0 10px; }
+p { margin:0; }
+.lede { color:var(--ink2); max-width:72ch; }
+.note { color:var(--muted); font-size:13px; margin-top:6px; max-width:80ch; }
+code { font:12px/1.3 ui-monospace, Consolas, monospace; }
+small { color:var(--muted); }
+.langs button { font:500 13px var(--sans); border:1px solid var(--line); background:var(--surface); color:var(--ink2); padding:6px 12px; border-radius:999px; cursor:pointer; }
+html[data-lang="en"] .langs [data-l="en"], html[data-lang="fr"] .langs [data-l="fr"] { background:var(--ink); color:#fff; border-color:var(--ink); }
+.reco { margin-top:24px; border:1px solid var(--a300); background:var(--a50); border-radius:14px; padding:16px 18px; display:grid; gap:6px; }
+.reco b { font-weight:500; color:var(--a700); }
+.cand { border-top:1px solid var(--line); margin-top:48px; padding-top:8px; }
+.cand h2 { display:flex; gap:12px; align-items:baseline; flex-wrap:wrap; }
+.cand h2 .id { font:500 13px var(--sans); color:#fff; background:var(--ink); border-radius:999px; padding:3px 10px; }
+.cand h2 .rec { font:500 12px var(--sans); color:var(--a700); background:var(--a100); border-radius:999px; padding:3px 10px; }
+.cols { display:grid; grid-template-columns:repeat(auto-fit, minmax(320px, 1fr)); gap:20px; align-items:start; }
+.panel { background:var(--surface); border:1px solid var(--line); border-radius:14px; padding:18px; }
+.bars { list-style:none; margin:16px 0 0; padding:0; display:grid; gap:4px; }
+.bars li { display:grid; grid-template-columns:minmax(110px, 220px) 1fr 40px; gap:12px; align-items:center; }
+.bar { height:8px; background:var(--soft); border-radius:99px; overflow:hidden; }
+.bar i { display:block; height:100%; background:var(--a700); border-radius:99px; }
+.bars b { text-align:right; font-weight:500; font-size:13px; }
+table { border-collapse:collapse; width:100%; font-size:13px; }
+th, td { text-align:left; padding:5px 8px; border-bottom:1px solid var(--soft); vertical-align:middle; }
+th { font-weight:500; color:var(--muted); }
+td.n, th.n { text-align:right; }
+.same { color:var(--ok); }
+.moved { color:var(--a700); }
+a { color:var(--a700); text-underline-offset:3px; }
+.retour { color:var(--ink2); }
+.pill { display:inline-block; font:500 11px/1 var(--sans); padding:4px 7px; border-radius:999px; }
+.pass { background:var(--okbg); color:var(--ok); }
+.fail { background:var(--kobg); color:var(--ko); }
+.sw { display:inline-block; width:18px; height:18px; border-radius:5px; vertical-align:middle; box-shadow:inset 0 0 0 1px rgba(42,38,34,.12);
+  background:repeating-conic-gradient(#e9e5df 0 25%, #fff 0 50%) 0 0/8px 8px; overflow:hidden; flex:none; }
+.sw > i { display:block; width:100%; height:100%; }
+.seul .hors-seul { display:none !important; }
+.seul main { padding-top:20px; }
+.seul .cand { border:0; margin-top:0; }
+@media (max-width:640px) { main { padding:24px 14px 64px; } h1 { font-size:30px; } .bars li { grid-template-columns:minmax(80px,1fr) 1fr 36px; } }
+
+  .fiche { background:var(--surface); border:1px solid var(--line); border-radius:22px; padding:22px; display:grid; gap:10px; }
+  .fiche .eyebrow { font-weight:500; letter-spacing:.1em; text-transform:uppercase; color:var(--muted); }
+  .fiche-head { display:flex; gap:14px; align-items:center; }
+  .portrait { width:64px; height:64px; border-radius:16px; background:linear-gradient(160deg,#a9c6de,#6f9a6b); flex:none; }
+  .fiche-title { font-family:var(--serif); line-height:1.1; letter-spacing:-.01em; }
+  .fiche-title em { font-weight:300; }
+  .meta { color:var(--ink2); }
+  .tag { display:inline-block; margin-top:6px; padding:4px 9px; border:1px solid var(--line); border-radius:999px; color:var(--ink2); background:var(--bg); font-weight:500; }
+  .tabs { display:flex; gap:4px; padding:4px; background:var(--bg); border:1px solid var(--line); border-radius:999px; }
+  .tabs span { flex:1; text-align:center; padding:7px 0; border-radius:999px; color:var(--muted); font-weight:500; }
+  .tabs .on { background:var(--surface); color:var(--ink); }
+  .section { font-family:var(--serif); }
+  .body { color:var(--ink); line-height:1.55; }
+  .hint { color:var(--muted); }
+  .actions { display:flex; gap:16px; align-items:center; flex-wrap:wrap; }
+  .btn { background:var(--ink); color:#fff; border-radius:999px; padding:12px 20px; font-weight:500; }
+  .link { color:var(--a700); text-decoration:underline; text-underline-offset:3px; font-weight:500; }
+  .steps { display:grid; gap:10px; }
+  .step { display:grid; grid-template-columns:86px 1fr; gap:14px; align-items:baseline; border-bottom:1px solid var(--soft); padding-bottom:8px; }
+  .step code { color:var(--muted); }
+  .step .serif { font-family:var(--serif); }
+  .sample-aa { font-family:var(--serif); }
+  
+</style>
+</head>
+<body>
+<main>
+<header class="top hors-seul">
+  <div>
+    <p class="note"><a class="retour" href="index.html"><span lang="en">Foundations</span><span lang="fr">Fondations</span></a> · texte.html</p>
+    <h1><span lang="en">Type scale</span><span lang="fr">Échelle de texte</span></h1>
+    <p class="lede"><span lang="en">26 font sizes are written by hand. Which scale replaces them?</span><span lang="fr">26 tailles de texte sont écrites à la main. Quelle échelle les remplace ?</span></p>
+  </div>
+  <div class="langs"><button data-l="fr">Français</button> <button data-l="en">English</button></div>
+</header>
+
+  <section class="reco hors-seul">
+    <p><b><span lang="en">Recommendation</span><span lang="fr">Recommandation</span> : A, <span lang="en">Faithful</span><span lang="fr">Fidèle</span></b> (12 · 13 · 14 · 15 · 17 · 20 · 24 · 30 px).</p>
+    <p><span lang="en">Keeps the sizes the interface is built on (12, 13, 14, 15, 30). Most values move by half a pixel; nobody will see the change, but 26 sizes become 8.</span><span lang="fr">Garde les tailles sur lesquelles l'interface est bâtie (12, 13, 14, 15, 30). La plupart des valeurs bougent d'un demi-pixel : personne ne verra le changement, mais 26 tailles deviennent 8.</span></p>
+    <p><span lang="en">It replaces <b>289</b> of the 292 hard-coded font sizes (161 without any change, at most 2 px). The 3 sizes drawn on the tree canvas stay outside the scale.</span><span lang="fr">Elle remplace <b>289</b> des 292 tailles écrites en dur (161 sans aucun changement, 2 px d'écart au plus). Les 3 tailles dessinées sur le canvas de l'arbre restent hors échelle.</span></p>
+  </section>
+  <section class="hors-seul">
+    <h2><span lang="en">Today: 26 sizes</span><span lang="fr">Aujourd'hui : 26 tailles</span></h2>
+    <p class="note"><span lang="en">Every font size written by hand, with how often it is used.</span><span lang="fr">Chaque taille de texte écrite à la main, avec son nombre d’usages.</span></p>
+    <ul class="bars"><li><span style="font-size:10.5px;white-space:nowrap" class="sample-aa">Aa <code>10.5px</code></span><span class="bar"><i style="width:3.571428571428571%"></i></span><b>2</b></li><li><span style="font-size:11px;white-space:nowrap" class="sample-aa">Aa <code>11px</code></span><span class="bar"><i style="width:7.142857142857142%"></i></span><b>4</b></li><li><span style="font-size:11.5px;white-space:nowrap" class="sample-aa">Aa <code>11.5px</code></span><span class="bar"><i style="width:3.571428571428571%"></i></span><b>2</b></li><li><span style="font-size:12px;white-space:nowrap" class="sample-aa">Aa <code>12px</code></span><span class="bar"><i style="width:41.07142857142857%"></i></span><b>23</b></li><li><span style="font-size:12px;white-space:nowrap" class="sample-aa">Aa <code>0.75rem</code></span><span class="bar"><i style="width:2%"></i></span><b>1</b></li><li><span style="font-size:12.5px;white-space:nowrap" class="sample-aa">Aa <code>12.5px</code></span><span class="bar"><i style="width:78.57142857142857%"></i></span><b>44</b></li><li><span style="font-size:13px;white-space:nowrap" class="sample-aa">Aa <code>13px</code></span><span class="bar"><i style="width:82.14285714285714%"></i></span><b>46</b></li><li><span style="font-size:13.5px;white-space:nowrap" class="sample-aa">Aa <code>13.5px</code></span><span class="bar"><i style="width:37.5%"></i></span><b>21</b></li><li><span style="font-size:14px;white-space:nowrap" class="sample-aa">Aa <code>14px</code></span><span class="bar"><i style="width:100%"></i></span><b>56</b></li><li><span style="font-size:14.4px;white-space:nowrap" class="sample-aa">Aa <code>0.9rem</code></span><span class="bar"><i style="width:3.571428571428571%"></i></span><b>2</b></li><li><span style="font-size:14.5px;white-space:nowrap" class="sample-aa">Aa <code>14.5px</code></span><span class="bar"><i style="width:8.928571428571429%"></i></span><b>5</b></li><li><span style="font-size:15px;white-space:nowrap" class="sample-aa">Aa <code>15px</code></span><span class="bar"><i style="width:26.785714285714285%"></i></span><b>15</b></li><li><span style="font-size:15.5px;white-space:nowrap" class="sample-aa">Aa <code>15.5px</code></span><span class="bar"><i style="width:3.571428571428571%"></i></span><b>2</b></li><li><span style="font-size:16px;white-space:nowrap" class="sample-aa">Aa <code>16px</code></span><span class="bar"><i style="width:28.57142857142857%"></i></span><b>16</b></li><li><span style="font-size:17px;white-space:nowrap" class="sample-aa">Aa <code>17px</code></span><span class="bar"><i style="width:10.714285714285714%"></i></span><b>6</b></li><li><span style="font-size:18px;white-space:nowrap" class="sample-aa">Aa <code>18px</code></span><span class="bar"><i style="width:12.5%"></i></span><b>7</b></li><li><span style="font-size:19px;white-space:nowrap" class="sample-aa">Aa <code>19px</code></span><span class="bar"><i style="width:12.5%"></i></span><b>7</b></li><li><span style="font-size:20px;white-space:nowrap" class="sample-aa">Aa <code>20px</code></span><span class="bar"><i style="width:14.285714285714285%"></i></span><b>8</b></li><li><span style="font-size:21px;white-space:nowrap" class="sample-aa">Aa <code>21px</code></span><span class="bar"><i style="width:2%"></i></span><b>1</b></li><li><span style="font-size:22px;white-space:nowrap" class="sample-aa">Aa <code>22px</code></span><span class="bar"><i style="width:14.285714285714285%"></i></span><b>8</b></li><li><span style="font-size:24px;white-space:nowrap" class="sample-aa">Aa <code>24px</code></span><span class="bar"><i style="width:3.571428571428571%"></i></span><b>2</b></li><li><span style="font-size:24px;white-space:nowrap" class="sample-aa">Aa <code>1.5rem</code></span><span class="bar"><i style="width:2%"></i></span><b>1</b></li><li><span style="font-size:26px;white-space:nowrap" class="sample-aa">Aa <code>26px</code></span><span class="bar"><i style="width:7.142857142857142%"></i></span><b>4</b></li><li><span style="font-size:28px;white-space:nowrap" class="sample-aa">Aa <code>28px</code></span><span class="bar"><i style="width:7.142857142857142%"></i></span><b>4</b></li><li><span style="font-size:30px;white-space:nowrap" class="sample-aa">Aa <code>30px</code></span><span class="bar"><i style="width:5.357142857142857%"></i></span><b>3</b></li><li><span style="font-size:40px;white-space:nowrap" class="sample-aa">Aa <code>40px</code></span><span class="bar"><i style="width:3.571428571428571%"></i></span><b>2</b></li></ul>
+  </section>
+  <section class="cand" data-cand="A">
+    <h2><span class="id">A</span> <span lang="en">Faithful</span><span lang="fr">Fidèle</span> <small>8 <span lang="en">steps</span><span lang="fr">pas</span> : 12 · 13 · 14 · 15 · 17 · 20 · 24 · 30</small><span class="rec"><span lang="en">recommended</span><span lang="fr">recommandée</span></span></h2>
+    <p class="lede"><span lang="en">Keeps the sizes the interface is built on (12, 13, 14, 15, 30). Most values move by half a pixel; nobody will see the change, but 26 sizes become 8.</span><span lang="fr">Garde les tailles sur lesquelles l'interface est bâtie (12, 13, 14, 15, 30). La plupart des valeurs bougent d'un demi-pixel : personne ne verra le changement, mais 26 tailles deviennent 8.</span></p>
+    <p class="note"><span lang="en">Replaces 289 of 292 values: 161 unchanged, at most 2 px of change.</span><span lang="fr">Remplace 289 valeurs sur 292 : 161 inchangées, 2 px d'écart au plus.</span></p>
+    <div class="cols" style="margin-top:18px">
+      <div><h3><span lang="en">The scale</span><span lang="fr">L'échelle</span></h3><div class="steps"><div class="step"><div><code>--pz-text-xs</code><br><small>12 px</small></div>
+    <div style="font-size:12px;line-height:1.25"><span><span lang="en">Born in Saumur, a teacher</span><span lang="fr">Née à Saumur, institutrice</span></span></div></div><div class="step"><div><code>--pz-text-sm</code><br><small>13 px</small></div>
+    <div style="font-size:13px;line-height:1.25"><span><span lang="en">Born in Saumur, a teacher</span><span lang="fr">Née à Saumur, institutrice</span></span></div></div><div class="step"><div><code>--pz-text-md</code><br><small>14 px</small></div>
+    <div style="font-size:14px;line-height:1.25"><span><span lang="en">Born in Saumur, a teacher</span><span lang="fr">Née à Saumur, institutrice</span></span></div></div><div class="step"><div><code>--pz-text-base</code><br><small>15 px</small></div>
+    <div style="font-size:15px;line-height:1.25"><span><span lang="en">Born in Saumur, a teacher</span><span lang="fr">Née à Saumur, institutrice</span></span></div></div><div class="step"><div><code>--pz-text-lg</code><br><small>17 px</small></div>
+    <div style="font-size:17px;line-height:1.25"><span class="serif"><span lang="en">Odette Moreau, a life</span><span lang="fr">Odette Moreau, une vie</span></span><br><span><span lang="en">Born in Saumur, a teacher</span><span lang="fr">Née à Saumur, institutrice</span></span></div></div><div class="step"><div><code>--pz-text-xl</code><br><small>20 px</small></div>
+    <div style="font-size:20px;line-height:1.25"><span class="serif"><span lang="en">Odette Moreau, a life</span><span lang="fr">Odette Moreau, une vie</span></span><br><span><span lang="en">Born in Saumur, a teacher</span><span lang="fr">Née à Saumur, institutrice</span></span></div></div><div class="step"><div><code>--pz-text-2xl</code><br><small>24 px</small></div>
+    <div style="font-size:24px;line-height:1.25"><span class="serif"><span lang="en">Odette Moreau, a life</span><span lang="fr">Odette Moreau, une vie</span></span><br><span><span lang="en">Born in Saumur, a teacher</span><span lang="fr">Née à Saumur, institutrice</span></span></div></div><div class="step"><div><code>--pz-text-3xl</code><br><small>30 px</small></div>
+    <div style="font-size:30px;line-height:1.25"><span class="serif"><span lang="en">Odette Moreau, a life</span><span lang="fr">Odette Moreau, une vie</span></span><br><span><span lang="en">Born in Saumur, a teacher</span><span lang="fr">Née à Saumur, institutrice</span></span></div></div></div></div>
+      <div><h3><span lang="en">A person’s card, with this scale</span><span lang="fr">Une fiche, avec cette échelle</span></h3><div class="fiche">
+    <p class="eyebrow" style="font-size:12px"><span lang="en">Family tree</span><span lang="fr">L'arbre</span> · Famille Exemple</p>
+    <div class="fiche-head"><span class="portrait"></span><div>
+      <p class="fiche-title" style="font-size:30px">Odette <em>Moreau</em></p>
+      <p class="meta" style="font-size:13px">1931, Saumur · 2018 · 86 <span lang="en">years old at death</span><span lang="fr">ans au décès</span></p>
+      <span class="tag" style="font-size:12px"><span lang="en">Teacher</span><span lang="fr">Institutrice</span></span>
+    </div></div>
+    <div class="tabs"><span class="on" style="font-size:14px"><span lang="en">Memories</span><span lang="fr">Souvenirs</span> · 3</span><span style="font-size:14px"><span lang="en">Life</span><span lang="fr">Vie</span></span><span style="font-size:14px"><span lang="en">Details</span><span lang="fr">Infos</span></span></div>
+    <p class="section" style="font-size:20px"><span lang="en">Her life</span><span lang="fr">Sa vie</span></p>
+    <p class="body" style="font-size:15px"><span lang="en">Born in Saumur in 1931, she taught in the village school for thirty years. Her pupils still remember the garden behind the classroom.</span><span lang="fr">Née à Saumur en 1931, elle a enseigné trente ans à l'école du village. Ses élèves se souviennent encore du jardin derrière la classe.</span></p>
+    <p class="hint" style="font-size:13px"><span lang="en">Added by Camille, 3 days ago</span><span lang="fr">Ajouté par Camille, il y a 3 jours</span></p>
+    <div class="actions"><span class="btn" style="font-size:15px"><span lang="en">Add a memory</span><span lang="fr">Ajouter un souvenir</span></span><span class="link" style="font-size:14px"><span lang="en">See the tree</span><span lang="fr">Voir l'arbre</span></span></div>
+  </div>
+        <h3 class="hors-seul"><span lang="en">Today, for comparison</span><span lang="fr">Aujourd'hui, pour comparer</span></h3><div class="hors-seul"><div class="fiche">
+    <p class="eyebrow" style="font-size:12px"><span lang="en">Family tree</span><span lang="fr">L'arbre</span> · Famille Exemple</p>
+    <div class="fiche-head"><span class="portrait"></span><div>
+      <p class="fiche-title" style="font-size:30px">Odette <em>Moreau</em></p>
+      <p class="meta" style="font-size:13px">1931, Saumur · 2018 · 86 <span lang="en">years old at death</span><span lang="fr">ans au décès</span></p>
+      <span class="tag" style="font-size:12px"><span lang="en">Teacher</span><span lang="fr">Institutrice</span></span>
+    </div></div>
+    <div class="tabs"><span class="on" style="font-size:13.5px"><span lang="en">Memories</span><span lang="fr">Souvenirs</span> · 3</span><span style="font-size:13.5px"><span lang="en">Life</span><span lang="fr">Vie</span></span><span style="font-size:13.5px"><span lang="en">Details</span><span lang="fr">Infos</span></span></div>
+    <p class="section" style="font-size:20px"><span lang="en">Her life</span><span lang="fr">Sa vie</span></p>
+    <p class="body" style="font-size:15px"><span lang="en">Born in Saumur in 1931, she taught in the village school for thirty years. Her pupils still remember the garden behind the classroom.</span><span lang="fr">Née à Saumur en 1931, elle a enseigné trente ans à l'école du village. Ses élèves se souviennent encore du jardin derrière la classe.</span></p>
+    <p class="hint" style="font-size:12.5px"><span lang="en">Added by Camille, 3 days ago</span><span lang="fr">Ajouté par Camille, il y a 3 jours</span></p>
+    <div class="actions"><span class="btn" style="font-size:15px"><span lang="en">Add a memory</span><span lang="fr">Ajouter un souvenir</span></span><span class="link" style="font-size:14px"><span lang="en">See the tree</span><span lang="fr">Voir l'arbre</span></span></div>
+  </div></div></div>
+      <div class="hors-seul"><h3><span lang="en">Where each size goes</span><span lang="fr">Où va chaque taille</span></h3><table><thead><tr><th><span lang="en">Today</span><span lang="fr">Aujourd'hui</span></th><th class="n"><span lang="en">uses</span><span lang="fr">usages</span></th><th><span lang="en">Becomes</span><span lang="fr">Devient</span></th><th class="n">Δ</th></tr></thead><tbody><tr><td><code>10.5px</code></td><td class="n">2</td><td>→ <code>--pz-text-xs</code> <small>12px</small></td><td class="n moved">+1,5</td></tr><tr><td><code>11px</code></td><td class="n">4</td><td>→ <code>--pz-text-xs</code> <small>12px</small></td><td class="n moved">+1</td></tr><tr><td><code>11.5px</code></td><td class="n">2</td><td>→ <code>--pz-text-xs</code> <small>12px</small></td><td class="n moved">+0,5</td></tr><tr><td><code>12px</code></td><td class="n">23</td><td>→ <code>--pz-text-xs</code> <small>12px</small></td><td class="n same">=</td></tr><tr><td><code>0.75rem</code></td><td class="n">1</td><td>→ <code>--pz-text-xs</code> <small>12px</small></td><td class="n same">=</td></tr><tr><td><code>12.5px</code></td><td class="n">44</td><td>→ <code>--pz-text-sm</code> <small>13px</small></td><td class="n moved">+0,5</td></tr><tr><td><code>13px</code></td><td class="n">46</td><td>→ <code>--pz-text-sm</code> <small>13px</small></td><td class="n same">=</td></tr><tr><td><code>13.5px</code></td><td class="n">21</td><td>→ <code>--pz-text-md</code> <small>14px</small></td><td class="n moved">+0,5</td></tr><tr><td><code>14px</code></td><td class="n">56</td><td>→ <code>--pz-text-md</code> <small>14px</small></td><td class="n same">=</td></tr><tr><td><code>0.9rem</code></td><td class="n">2</td><td>→ <code>--pz-text-md</code> <small>14px</small></td><td class="n moved">-0,4</td></tr><tr><td><code>14.5px</code></td><td class="n">5</td><td>→ <code>--pz-text-base</code> <small>15px</small></td><td class="n moved">+0,5</td></tr><tr><td><code>15px</code></td><td class="n">15</td><td>→ <code>--pz-text-base</code> <small>15px</small></td><td class="n same">=</td></tr><tr><td><code>15.5px</code></td><td class="n">2</td><td>→ <code>--pz-text-base</code> <small>15px</small></td><td class="n moved">-0,5</td></tr><tr><td><code>16px</code></td><td class="n">16</td><td>→ <code>--pz-text-lg</code> <small>17px</small></td><td class="n moved">+1</td></tr><tr><td><code>17px</code></td><td class="n">6</td><td>→ <code>--pz-text-lg</code> <small>17px</small></td><td class="n same">=</td></tr><tr><td><code>18px</code></td><td class="n">7</td><td>→ <code>--pz-text-lg</code> <small>17px</small></td><td class="n moved">-1</td></tr><tr><td><code>19px</code></td><td class="n">7</td><td>→ <code>--pz-text-xl</code> <small>20px</small></td><td class="n moved">+1</td></tr><tr><td><code>20px</code></td><td class="n">8</td><td>→ <code>--pz-text-xl</code> <small>20px</small></td><td class="n same">=</td></tr><tr><td><code>21px</code></td><td class="n">1</td><td>→ <code>--pz-text-xl</code> <small>20px</small></td><td class="n moved">-1</td></tr><tr><td><code>22px</code></td><td class="n">8</td><td>→ <code>--pz-text-2xl</code> <small>24px</small></td><td class="n moved">+2</td></tr><tr><td><code>24px</code></td><td class="n">2</td><td>→ <code>--pz-text-2xl</code> <small>24px</small></td><td class="n same">=</td></tr><tr><td><code>1.5rem</code></td><td class="n">1</td><td>→ <code>--pz-text-2xl</code> <small>24px</small></td><td class="n same">=</td></tr><tr><td><code>26px</code></td><td class="n">4</td><td>→ <code>--pz-text-2xl</code> <small>24px</small></td><td class="n moved">-2</td></tr><tr><td><code>28px</code></td><td class="n">4</td><td>→ <code>--pz-text-3xl</code> <small>30px</small></td><td class="n moved">+2</td></tr><tr><td><code>30px</code></td><td class="n">3</td><td>→ <code>--pz-text-3xl</code> <small>30px</small></td><td class="n same">=</td></tr><tr><td><code>40px</code></td><td class="n">2</td><td>→ <code>--pz-text-3xl</code> <small>30px</small></td><td class="n moved">-10</td></tr></tbody></table></div>
+    </div>
+  </section><section class="cand" data-cand="B">
+    <h2><span class="id">B</span> <span lang="en">Ratio 1.2</span><span lang="fr">Rapport 1,2</span> <small>7 <span lang="en">steps</span><span lang="fr">pas</span> : 12 · 13 · 15 · 18 · 22 · 26 · 32</small></h2>
+    <p class="lede"><span lang="en">A modular scale around the 15 px body text. 14 px disappears: menus and links move to 13 or 15. Clearer hierarchy, visible change.</span><span lang="fr">Une échelle modulaire autour du texte courant de 15 px. Le 14 disparaît : menus et liens passent à 13 ou 15. Hiérarchie plus nette, changement visible.</span></p>
+    <p class="note"><span lang="en">Replaces 289 of 292 values: 103 unchanged, at most 2 px of change.</span><span lang="fr">Remplace 289 valeurs sur 292 : 103 inchangées, 2 px d'écart au plus.</span></p>
+    <div class="cols" style="margin-top:18px">
+      <div><h3><span lang="en">The scale</span><span lang="fr">L'échelle</span></h3><div class="steps"><div class="step"><div><code>--pz-text-xs</code><br><small>12 px</small></div>
+    <div style="font-size:12px;line-height:1.25"><span><span lang="en">Born in Saumur, a teacher</span><span lang="fr">Née à Saumur, institutrice</span></span></div></div><div class="step"><div><code>--pz-text-sm</code><br><small>13 px</small></div>
+    <div style="font-size:13px;line-height:1.25"><span><span lang="en">Born in Saumur, a teacher</span><span lang="fr">Née à Saumur, institutrice</span></span></div></div><div class="step"><div><code>--pz-text-base</code><br><small>15 px</small></div>
+    <div style="font-size:15px;line-height:1.25"><span><span lang="en">Born in Saumur, a teacher</span><span lang="fr">Née à Saumur, institutrice</span></span></div></div><div class="step"><div><code>--pz-text-lg</code><br><small>18 px</small></div>
+    <div style="font-size:18px;line-height:1.25"><span class="serif"><span lang="en">Odette Moreau, a life</span><span lang="fr">Odette Moreau, une vie</span></span><br><span><span lang="en">Born in Saumur, a teacher</span><span lang="fr">Née à Saumur, institutrice</span></span></div></div><div class="step"><div><code>--pz-text-xl</code><br><small>22 px</small></div>
+    <div style="font-size:22px;line-height:1.25"><span class="serif"><span lang="en">Odette Moreau, a life</span><span lang="fr">Odette Moreau, une vie</span></span><br><span><span lang="en">Born in Saumur, a teacher</span><span lang="fr">Née à Saumur, institutrice</span></span></div></div><div class="step"><div><code>--pz-text-2xl</code><br><small>26 px</small></div>
+    <div style="font-size:26px;line-height:1.25"><span class="serif"><span lang="en">Odette Moreau, a life</span><span lang="fr">Odette Moreau, une vie</span></span><br><span><span lang="en">Born in Saumur, a teacher</span><span lang="fr">Née à Saumur, institutrice</span></span></div></div><div class="step"><div><code>--pz-text-3xl</code><br><small>32 px</small></div>
+    <div style="font-size:32px;line-height:1.25"><span class="serif"><span lang="en">Odette Moreau, a life</span><span lang="fr">Odette Moreau, une vie</span></span><br><span><span lang="en">Born in Saumur, a teacher</span><span lang="fr">Née à Saumur, institutrice</span></span></div></div></div></div>
+      <div><h3><span lang="en">A person’s card, with this scale</span><span lang="fr">Une fiche, avec cette échelle</span></h3><div class="fiche">
+    <p class="eyebrow" style="font-size:12px"><span lang="en">Family tree</span><span lang="fr">L'arbre</span> · Famille Exemple</p>
+    <div class="fiche-head"><span class="portrait"></span><div>
+      <p class="fiche-title" style="font-size:32px">Odette <em>Moreau</em></p>
+      <p class="meta" style="font-size:13px">1931, Saumur · 2018 · 86 <span lang="en">years old at death</span><span lang="fr">ans au décès</span></p>
+      <span class="tag" style="font-size:12px"><span lang="en">Teacher</span><span lang="fr">Institutrice</span></span>
+    </div></div>
+    <div class="tabs"><span class="on" style="font-size:13px"><span lang="en">Memories</span><span lang="fr">Souvenirs</span> · 3</span><span style="font-size:13px"><span lang="en">Life</span><span lang="fr">Vie</span></span><span style="font-size:13px"><span lang="en">Details</span><span lang="fr">Infos</span></span></div>
+    <p class="section" style="font-size:22px"><span lang="en">Her life</span><span lang="fr">Sa vie</span></p>
+    <p class="body" style="font-size:15px"><span lang="en">Born in Saumur in 1931, she taught in the village school for thirty years. Her pupils still remember the garden behind the classroom.</span><span lang="fr">Née à Saumur en 1931, elle a enseigné trente ans à l'école du village. Ses élèves se souviennent encore du jardin derrière la classe.</span></p>
+    <p class="hint" style="font-size:13px"><span lang="en">Added by Camille, 3 days ago</span><span lang="fr">Ajouté par Camille, il y a 3 jours</span></p>
+    <div class="actions"><span class="btn" style="font-size:15px"><span lang="en">Add a memory</span><span lang="fr">Ajouter un souvenir</span></span><span class="link" style="font-size:15px"><span lang="en">See the tree</span><span lang="fr">Voir l'arbre</span></span></div>
+  </div>
+        <h3 class="hors-seul"><span lang="en">Today, for comparison</span><span lang="fr">Aujourd'hui, pour comparer</span></h3><div class="hors-seul"><div class="fiche">
+    <p class="eyebrow" style="font-size:12px"><span lang="en">Family tree</span><span lang="fr">L'arbre</span> · Famille Exemple</p>
+    <div class="fiche-head"><span class="portrait"></span><div>
+      <p class="fiche-title" style="font-size:30px">Odette <em>Moreau</em></p>
+      <p class="meta" style="font-size:13px">1931, Saumur · 2018 · 86 <span lang="en">years old at death</span><span lang="fr">ans au décès</span></p>
+      <span class="tag" style="font-size:12px"><span lang="en">Teacher</span><span lang="fr">Institutrice</span></span>
+    </div></div>
+    <div class="tabs"><span class="on" style="font-size:13.5px"><span lang="en">Memories</span><span lang="fr">Souvenirs</span> · 3</span><span style="font-size:13.5px"><span lang="en">Life</span><span lang="fr">Vie</span></span><span style="font-size:13.5px"><span lang="en">Details</span><span lang="fr">Infos</span></span></div>
+    <p class="section" style="font-size:20px"><span lang="en">Her life</span><span lang="fr">Sa vie</span></p>
+    <p class="body" style="font-size:15px"><span lang="en">Born in Saumur in 1931, she taught in the village school for thirty years. Her pupils still remember the garden behind the classroom.</span><span lang="fr">Née à Saumur en 1931, elle a enseigné trente ans à l'école du village. Ses élèves se souviennent encore du jardin derrière la classe.</span></p>
+    <p class="hint" style="font-size:12.5px"><span lang="en">Added by Camille, 3 days ago</span><span lang="fr">Ajouté par Camille, il y a 3 jours</span></p>
+    <div class="actions"><span class="btn" style="font-size:15px"><span lang="en">Add a memory</span><span lang="fr">Ajouter un souvenir</span></span><span class="link" style="font-size:14px"><span lang="en">See the tree</span><span lang="fr">Voir l'arbre</span></span></div>
+  </div></div></div>
+      <div class="hors-seul"><h3><span lang="en">Where each size goes</span><span lang="fr">Où va chaque taille</span></h3><table><thead><tr><th><span lang="en">Today</span><span lang="fr">Aujourd'hui</span></th><th class="n"><span lang="en">uses</span><span lang="fr">usages</span></th><th><span lang="en">Becomes</span><span lang="fr">Devient</span></th><th class="n">Δ</th></tr></thead><tbody><tr><td><code>10.5px</code></td><td class="n">2</td><td>→ <code>--pz-text-xs</code> <small>12px</small></td><td class="n moved">+1,5</td></tr><tr><td><code>11px</code></td><td class="n">4</td><td>→ <code>--pz-text-xs</code> <small>12px</small></td><td class="n moved">+1</td></tr><tr><td><code>11.5px</code></td><td class="n">2</td><td>→ <code>--pz-text-xs</code> <small>12px</small></td><td class="n moved">+0,5</td></tr><tr><td><code>12px</code></td><td class="n">23</td><td>→ <code>--pz-text-xs</code> <small>12px</small></td><td class="n same">=</td></tr><tr><td><code>0.75rem</code></td><td class="n">1</td><td>→ <code>--pz-text-xs</code> <small>12px</small></td><td class="n same">=</td></tr><tr><td><code>12.5px</code></td><td class="n">44</td><td>→ <code>--pz-text-sm</code> <small>13px</small></td><td class="n moved">+0,5</td></tr><tr><td><code>13px</code></td><td class="n">46</td><td>→ <code>--pz-text-sm</code> <small>13px</small></td><td class="n same">=</td></tr><tr><td><code>13.5px</code></td><td class="n">21</td><td>→ <code>--pz-text-sm</code> <small>13px</small></td><td class="n moved">-0,5</td></tr><tr><td><code>14px</code></td><td class="n">56</td><td>→ <code>--pz-text-base</code> <small>15px</small></td><td class="n moved">+1</td></tr><tr><td><code>0.9rem</code></td><td class="n">2</td><td>→ <code>--pz-text-base</code> <small>15px</small></td><td class="n moved">+0,6</td></tr><tr><td><code>14.5px</code></td><td class="n">5</td><td>→ <code>--pz-text-base</code> <small>15px</small></td><td class="n moved">+0,5</td></tr><tr><td><code>15px</code></td><td class="n">15</td><td>→ <code>--pz-text-base</code> <small>15px</small></td><td class="n same">=</td></tr><tr><td><code>15.5px</code></td><td class="n">2</td><td>→ <code>--pz-text-base</code> <small>15px</small></td><td class="n moved">-0,5</td></tr><tr><td><code>16px</code></td><td class="n">16</td><td>→ <code>--pz-text-base</code> <small>15px</small></td><td class="n moved">-1</td></tr><tr><td><code>17px</code></td><td class="n">6</td><td>→ <code>--pz-text-lg</code> <small>18px</small></td><td class="n moved">+1</td></tr><tr><td><code>18px</code></td><td class="n">7</td><td>→ <code>--pz-text-lg</code> <small>18px</small></td><td class="n same">=</td></tr><tr><td><code>19px</code></td><td class="n">7</td><td>→ <code>--pz-text-lg</code> <small>18px</small></td><td class="n moved">-1</td></tr><tr><td><code>20px</code></td><td class="n">8</td><td>→ <code>--pz-text-xl</code> <small>22px</small></td><td class="n moved">+2</td></tr><tr><td><code>21px</code></td><td class="n">1</td><td>→ <code>--pz-text-xl</code> <small>22px</small></td><td class="n moved">+1</td></tr><tr><td><code>22px</code></td><td class="n">8</td><td>→ <code>--pz-text-xl</code> <small>22px</small></td><td class="n same">=</td></tr><tr><td><code>24px</code></td><td class="n">2</td><td>→ <code>--pz-text-2xl</code> <small>26px</small></td><td class="n moved">+2</td></tr><tr><td><code>1.5rem</code></td><td class="n">1</td><td>→ <code>--pz-text-2xl</code> <small>26px</small></td><td class="n moved">+2</td></tr><tr><td><code>26px</code></td><td class="n">4</td><td>→ <code>--pz-text-2xl</code> <small>26px</small></td><td class="n same">=</td></tr><tr><td><code>28px</code></td><td class="n">4</td><td>→ <code>--pz-text-2xl</code> <small>26px</small></td><td class="n moved">-2</td></tr><tr><td><code>30px</code></td><td class="n">3</td><td>→ <code>--pz-text-3xl</code> <small>32px</small></td><td class="n moved">+2</td></tr><tr><td><code>40px</code></td><td class="n">2</td><td>→ <code>--pz-text-3xl</code> <small>32px</small></td><td class="n moved">-8</td></tr></tbody></table></div>
+    </div>
+  </section><section class="cand" data-cand="C">
+    <h2><span class="id">C</span> <span lang="en">Bold</span><span lang="fr">Franche</span> <small>6 <span lang="en">steps</span><span lang="fr">pas</span> : 12 · 14 · 16 · 20 · 26 · 34</small></h2>
+    <p class="lede"><span lang="en">Six steps, 16 px body text as on most of the web. The interface grows by a pixel almost everywhere and titles get bigger.</span><span lang="fr">Six pas, texte courant à 16 px comme sur la plupart du web. L'interface grossit d'un pixel presque partout, les titres prennent de la place.</span></p>
+    <p class="note"><span lang="en">Replaces 289 of 292 values: 108 unchanged, at most 4 px of change.</span><span lang="fr">Remplace 289 valeurs sur 292 : 108 inchangées, 4 px d'écart au plus.</span></p>
+    <div class="cols" style="margin-top:18px">
+      <div><h3><span lang="en">The scale</span><span lang="fr">L'échelle</span></h3><div class="steps"><div class="step"><div><code>--pz-text-xs</code><br><small>12 px</small></div>
+    <div style="font-size:12px;line-height:1.25"><span><span lang="en">Born in Saumur, a teacher</span><span lang="fr">Née à Saumur, institutrice</span></span></div></div><div class="step"><div><code>--pz-text-sm</code><br><small>14 px</small></div>
+    <div style="font-size:14px;line-height:1.25"><span><span lang="en">Born in Saumur, a teacher</span><span lang="fr">Née à Saumur, institutrice</span></span></div></div><div class="step"><div><code>--pz-text-base</code><br><small>16 px</small></div>
+    <div style="font-size:16px;line-height:1.25"><span><span lang="en">Born in Saumur, a teacher</span><span lang="fr">Née à Saumur, institutrice</span></span></div></div><div class="step"><div><code>--pz-text-lg</code><br><small>20 px</small></div>
+    <div style="font-size:20px;line-height:1.25"><span class="serif"><span lang="en">Odette Moreau, a life</span><span lang="fr">Odette Moreau, une vie</span></span><br><span><span lang="en">Born in Saumur, a teacher</span><span lang="fr">Née à Saumur, institutrice</span></span></div></div><div class="step"><div><code>--pz-text-xl</code><br><small>26 px</small></div>
+    <div style="font-size:26px;line-height:1.25"><span class="serif"><span lang="en">Odette Moreau, a life</span><span lang="fr">Odette Moreau, une vie</span></span><br><span><span lang="en">Born in Saumur, a teacher</span><span lang="fr">Née à Saumur, institutrice</span></span></div></div><div class="step"><div><code>--pz-text-2xl</code><br><small>34 px</small></div>
+    <div style="font-size:34px;line-height:1.25"><span class="serif"><span lang="en">Odette Moreau, a life</span><span lang="fr">Odette Moreau, une vie</span></span><br><span><span lang="en">Born in Saumur, a teacher</span><span lang="fr">Née à Saumur, institutrice</span></span></div></div></div></div>
+      <div><h3><span lang="en">A person’s card, with this scale</span><span lang="fr">Une fiche, avec cette échelle</span></h3><div class="fiche">
+    <p class="eyebrow" style="font-size:12px"><span lang="en">Family tree</span><span lang="fr">L'arbre</span> · Famille Exemple</p>
+    <div class="fiche-head"><span class="portrait"></span><div>
+      <p class="fiche-title" style="font-size:34px">Odette <em>Moreau</em></p>
+      <p class="meta" style="font-size:14px">1931, Saumur · 2018 · 86 <span lang="en">years old at death</span><span lang="fr">ans au décès</span></p>
+      <span class="tag" style="font-size:12px"><span lang="en">Teacher</span><span lang="fr">Institutrice</span></span>
+    </div></div>
+    <div class="tabs"><span class="on" style="font-size:14px"><span lang="en">Memories</span><span lang="fr">Souvenirs</span> · 3</span><span style="font-size:14px"><span lang="en">Life</span><span lang="fr">Vie</span></span><span style="font-size:14px"><span lang="en">Details</span><span lang="fr">Infos</span></span></div>
+    <p class="section" style="font-size:20px"><span lang="en">Her life</span><span lang="fr">Sa vie</span></p>
+    <p class="body" style="font-size:16px"><span lang="en">Born in Saumur in 1931, she taught in the village school for thirty years. Her pupils still remember the garden behind the classroom.</span><span lang="fr">Née à Saumur en 1931, elle a enseigné trente ans à l'école du village. Ses élèves se souviennent encore du jardin derrière la classe.</span></p>
+    <p class="hint" style="font-size:12px"><span lang="en">Added by Camille, 3 days ago</span><span lang="fr">Ajouté par Camille, il y a 3 jours</span></p>
+    <div class="actions"><span class="btn" style="font-size:16px"><span lang="en">Add a memory</span><span lang="fr">Ajouter un souvenir</span></span><span class="link" style="font-size:14px"><span lang="en">See the tree</span><span lang="fr">Voir l'arbre</span></span></div>
+  </div>
+        <h3 class="hors-seul"><span lang="en">Today, for comparison</span><span lang="fr">Aujourd'hui, pour comparer</span></h3><div class="hors-seul"><div class="fiche">
+    <p class="eyebrow" style="font-size:12px"><span lang="en">Family tree</span><span lang="fr">L'arbre</span> · Famille Exemple</p>
+    <div class="fiche-head"><span class="portrait"></span><div>
+      <p class="fiche-title" style="font-size:30px">Odette <em>Moreau</em></p>
+      <p class="meta" style="font-size:13px">1931, Saumur · 2018 · 86 <span lang="en">years old at death</span><span lang="fr">ans au décès</span></p>
+      <span class="tag" style="font-size:12px"><span lang="en">Teacher</span><span lang="fr">Institutrice</span></span>
+    </div></div>
+    <div class="tabs"><span class="on" style="font-size:13.5px"><span lang="en">Memories</span><span lang="fr">Souvenirs</span> · 3</span><span style="font-size:13.5px"><span lang="en">Life</span><span lang="fr">Vie</span></span><span style="font-size:13.5px"><span lang="en">Details</span><span lang="fr">Infos</span></span></div>
+    <p class="section" style="font-size:20px"><span lang="en">Her life</span><span lang="fr">Sa vie</span></p>
+    <p class="body" style="font-size:15px"><span lang="en">Born in Saumur in 1931, she taught in the village school for thirty years. Her pupils still remember the garden behind the classroom.</span><span lang="fr">Née à Saumur en 1931, elle a enseigné trente ans à l'école du village. Ses élèves se souviennent encore du jardin derrière la classe.</span></p>
+    <p class="hint" style="font-size:12.5px"><span lang="en">Added by Camille, 3 days ago</span><span lang="fr">Ajouté par Camille, il y a 3 jours</span></p>
+    <div class="actions"><span class="btn" style="font-size:15px"><span lang="en">Add a memory</span><span lang="fr">Ajouter un souvenir</span></span><span class="link" style="font-size:14px"><span lang="en">See the tree</span><span lang="fr">Voir l'arbre</span></span></div>
+  </div></div></div>
+      <div class="hors-seul"><h3><span lang="en">Where each size goes</span><span lang="fr">Où va chaque taille</span></h3><table><thead><tr><th><span lang="en">Today</span><span lang="fr">Aujourd'hui</span></th><th class="n"><span lang="en">uses</span><span lang="fr">usages</span></th><th><span lang="en">Becomes</span><span lang="fr">Devient</span></th><th class="n">Δ</th></tr></thead><tbody><tr><td><code>10.5px</code></td><td class="n">2</td><td>→ <code>--pz-text-xs</code> <small>12px</small></td><td class="n moved">+1,5</td></tr><tr><td><code>11px</code></td><td class="n">4</td><td>→ <code>--pz-text-xs</code> <small>12px</small></td><td class="n moved">+1</td></tr><tr><td><code>11.5px</code></td><td class="n">2</td><td>→ <code>--pz-text-xs</code> <small>12px</small></td><td class="n moved">+0,5</td></tr><tr><td><code>12px</code></td><td class="n">23</td><td>→ <code>--pz-text-xs</code> <small>12px</small></td><td class="n same">=</td></tr><tr><td><code>0.75rem</code></td><td class="n">1</td><td>→ <code>--pz-text-xs</code> <small>12px</small></td><td class="n same">=</td></tr><tr><td><code>12.5px</code></td><td class="n">44</td><td>→ <code>--pz-text-xs</code> <small>12px</small></td><td class="n moved">-0,5</td></tr><tr><td><code>13px</code></td><td class="n">46</td><td>→ <code>--pz-text-sm</code> <small>14px</small></td><td class="n moved">+1</td></tr><tr><td><code>13.5px</code></td><td class="n">21</td><td>→ <code>--pz-text-sm</code> <small>14px</small></td><td class="n moved">+0,5</td></tr><tr><td><code>14px</code></td><td class="n">56</td><td>→ <code>--pz-text-sm</code> <small>14px</small></td><td class="n same">=</td></tr><tr><td><code>0.9rem</code></td><td class="n">2</td><td>→ <code>--pz-text-sm</code> <small>14px</small></td><td class="n moved">-0,4</td></tr><tr><td><code>14.5px</code></td><td class="n">5</td><td>→ <code>--pz-text-sm</code> <small>14px</small></td><td class="n moved">-0,5</td></tr><tr><td><code>15px</code></td><td class="n">15</td><td>→ <code>--pz-text-base</code> <small>16px</small></td><td class="n moved">+1</td></tr><tr><td><code>15.5px</code></td><td class="n">2</td><td>→ <code>--pz-text-base</code> <small>16px</small></td><td class="n moved">+0,5</td></tr><tr><td><code>16px</code></td><td class="n">16</td><td>→ <code>--pz-text-base</code> <small>16px</small></td><td class="n same">=</td></tr><tr><td><code>17px</code></td><td class="n">6</td><td>→ <code>--pz-text-base</code> <small>16px</small></td><td class="n moved">-1</td></tr><tr><td><code>18px</code></td><td class="n">7</td><td>→ <code>--pz-text-lg</code> <small>20px</small></td><td class="n moved">+2</td></tr><tr><td><code>19px</code></td><td class="n">7</td><td>→ <code>--pz-text-lg</code> <small>20px</small></td><td class="n moved">+1</td></tr><tr><td><code>20px</code></td><td class="n">8</td><td>→ <code>--pz-text-lg</code> <small>20px</small></td><td class="n same">=</td></tr><tr><td><code>21px</code></td><td class="n">1</td><td>→ <code>--pz-text-lg</code> <small>20px</small></td><td class="n moved">-1</td></tr><tr><td><code>22px</code></td><td class="n">8</td><td>→ <code>--pz-text-lg</code> <small>20px</small></td><td class="n moved">-2</td></tr><tr><td><code>24px</code></td><td class="n">2</td><td>→ <code>--pz-text-xl</code> <small>26px</small></td><td class="n moved">+2</td></tr><tr><td><code>1.5rem</code></td><td class="n">1</td><td>→ <code>--pz-text-xl</code> <small>26px</small></td><td class="n moved">+2</td></tr><tr><td><code>26px</code></td><td class="n">4</td><td>→ <code>--pz-text-xl</code> <small>26px</small></td><td class="n same">=</td></tr><tr><td><code>28px</code></td><td class="n">4</td><td>→ <code>--pz-text-xl</code> <small>26px</small></td><td class="n moved">-2</td></tr><tr><td><code>30px</code></td><td class="n">3</td><td>→ <code>--pz-text-2xl</code> <small>34px</small></td><td class="n moved">+4</td></tr><tr><td><code>40px</code></td><td class="n">2</td><td>→ <code>--pz-text-2xl</code> <small>34px</small></td><td class="n moved">-6</td></tr></tbody></table></div>
+    </div>
+  </section>
+</main>
+<script>
+const root = document.documentElement
+const q = new URLSearchParams(location.search)
+const lang = q.get('lang') || localStorage.getItem('pz-fondations-lang') || (navigator.language.startsWith('fr') ? 'fr' : 'en')
+root.dataset.lang = root.lang = lang
+document.querySelectorAll('.langs button').forEach((b) => b.addEventListener('click', () => {
+  root.dataset.lang = root.lang = b.dataset.l
+  localStorage.setItem('pz-fondations-lang', b.dataset.l)
+}))
+const seul = q.get('seul')
+if (seul) {
+  document.body.classList.add('seul')
+  document.querySelectorAll('[data-cand]').forEach((el) => { if (el.dataset.cand !== seul) el.remove() })
+}
+</script>
+</body>
+</html>
