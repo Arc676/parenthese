@@ -2,33 +2,46 @@
   "color": {
     "$type": "color",
     "neutral": {
-      "$description": "Warm greys, from paper white to ink.",
-      "0": { "$value": {"colorSpace":"srgb","components":[1,1,1],"hex":"#ffffff"} },
-      "25": { "$value": {"colorSpace":"srgb","components":[0.9843,0.9804,0.9686],"hex":"#fbfaf7"} },
-      "50": { "$value": {"colorSpace":"srgb","components":[0.949,0.9333,0.9098],"hex":"#f2eee8"} },
-      "100": { "$value": {"colorSpace":"srgb","components":[0.9216,0.902,0.8745],"hex":"#ebe6df"} },
-      "400": { "$value": {"colorSpace":"srgb","components":[0.6039,0.5804,0.5529],"hex":"#9a948d"} },
-      "500": { "$value": {"colorSpace":"srgb","components":[0.4196,0.3922,0.3647],"hex":"#6b645d"} },
-      "700": { "$value": {"colorSpace":"srgb","components":[0.3098,0.2824,0.2549],"hex":"#4f4841"} },
-      "900": { "$value": {"colorSpace":"srgb","components":[0.1647,0.149,0.1333],"hex":"#2a2622"} }
+      "0": { "$value": {"colorSpace": "srgb", "components": [1,1,1], "hex": "#ffffff"} },
+      "25": { "$value": {"colorSpace": "srgb", "components": [0.9843,0.9804,0.9686], "hex": "#fbfaf7"} },
+      "50": { "$value": {"colorSpace": "srgb", "components": [0.949,0.9333,0.9098], "hex": "#f2eee8"} },
+      "100": { "$value": {"colorSpace": "srgb", "components": [0.9216,0.902,0.8745], "hex": "#ebe6df"} },
+      "200": { "$value": {"colorSpace": "srgb", "components": [0.8392,0.8078,0.7647], "hex": "#d6cec3"} },
+      "400": { "$value": {"colorSpace": "srgb", "components": [0.6039,0.5804,0.5529], "hex": "#9a948d"} },
+      "500": { "$value": {"colorSpace": "srgb", "components": [0.4196,0.3922,0.3647], "hex": "#6b645d"} },
+      "700": { "$value": {"colorSpace": "srgb", "components": [0.3098,0.2824,0.2549], "hex": "#4f4841"} },
+      "850": { "$value": {"colorSpace": "srgb", "components": [0.2392,0.2157,0.1922], "hex": "#3d3731"} },
+      "900": { "$value": {"colorSpace": "srgb", "components": [0.1647,0.149,0.1333], "hex": "#2a2622"} },
+      "$description": "Warm greys, from paper white to ink."
     },
     "terracotta": {
-      "$description": "The accent of the art direction.",
-      "50": { "$value": {"colorSpace":"srgb","components":[0.9882,0.9529,0.9373],"hex":"#fcf3ef"} },
-      "100": { "$value": {"colorSpace":"srgb","components":[0.9725,0.8941,0.8588],"hex":"#f8e4db"} },
-      "200": { "$value": {"colorSpace":"srgb","components":[0.9569,0.8392,0.7882],"hex":"#f4d6c9"} },
-      "300": { "$value": {"colorSpace":"srgb","components":[0.9294,0.7137,0.6431],"hex":"#edb6a4"} },
-      "500": { "$value": {"colorSpace":"srgb","components":[0.8235,0.4118,0.2902],"hex":"#d2694a"} },
-      "700": { "$value": {"colorSpace":"srgb","components":[0.5765,0.251,0.1647],"hex":"#93402a"} },
-      "800": { "$value": {"colorSpace":"srgb","components":[0.4784,0.2039,0.1294],"hex":"#7a3421"} }
+      "50": { "$value": {"colorSpace": "srgb", "components": [0.9882,0.9529,0.9373], "hex": "#fcf3ef"} },
+      "100": { "$value": {"colorSpace": "srgb", "components": [0.9725,0.8941,0.8588], "hex": "#f8e4db"} },
+      "200": { "$value": {"colorSpace": "srgb", "components": [0.9569,0.8392,0.7882], "hex": "#f4d6c9"} },
+      "300": { "$value": {"colorSpace": "srgb", "components": [0.9294,0.7137,0.6431], "hex": "#edb6a4"} },
+      "400": { "$value": {"colorSpace": "srgb", "components": [0.8902,0.6471,0.5647], "hex": "#e3a590"} },
+      "500": { "$value": {"colorSpace": "srgb", "components": [0.8235,0.4118,0.2902], "hex": "#d2694a"} },
+      "600": { "$value": {"colorSpace": "srgb", "components": [0.7059,0.3255,0.1843], "hex": "#b4532f"} },
+      "700": { "$value": {"colorSpace": "srgb", "components": [0.5765,0.251,0.1647], "hex": "#93402a"} },
+      "800": { "$value": {"colorSpace": "srgb", "components": [0.4784,0.2039,0.1294], "hex": "#7a3421"} },
+      "$description": "The accent of the art direction."
     },
     "red": {
-      "50": { "$value": {"colorSpace":"srgb","components":[0.9843,0.9176,0.9098],"hex":"#fbeae8"} },
-      "700": { "$value": {"colorSpace":"srgb","components":[0.702,0.149,0.1176],"hex":"#b3261e"} }
+      "50": { "$value": {"colorSpace": "srgb", "components": [0.9843,0.9176,0.9098], "hex": "#fbeae8"} },
+      "700": { "$value": {"colorSpace": "srgb", "components": [0.702,0.149,0.1176], "hex": "#b3261e"} },
+      "800": { "$value": {"colorSpace": "srgb", "components": [0.5765,0.1255,0.102], "hex": "#93201a"} }
     },
     "green": {
-      "50": { "$value": {"colorSpace":"srgb","components":[0.902,0.949,0.8941],"hex":"#e6f2e4"} },
-      "700": { "$value": {"colorSpace":"srgb","components":[0.1843,0.4314,0.2275],"hex":"#2f6e3a"} }
+      "50": { "$value": {"colorSpace": "srgb", "components": [0.902,0.949,0.8941], "hex": "#e6f2e4"} },
+      "700": { "$value": {"colorSpace": "srgb", "components": [0.1843,0.4314,0.2275], "hex": "#2f6e3a"} }
+    },
+    "pine": {
+      "700": { "$value": {"colorSpace": "srgb", "components": [0.1843,0.4196,0.3059], "hex": "#2f6b4e"} },
+      "$description": "Places on memories and maps."
+    },
+    "blue": {
+      "700": { "$value": {"colorSpace": "srgb", "components": [0.2157,0.4,0.5608], "hex": "#37668f"} },
+      "$description": "Routes on maps."
     }
   },
   "font": {
@@ -37,18 +50,43 @@
     "dm-sans": { "$value": ["DM Sans", "system-ui", "-apple-system", "sans-serif"] }
   },
   "size": {
+    "2": { "$value": {"value": 2, "unit": "px"} },
+    "4": { "$value": {"value": 4, "unit": "px"} },
+    "8": { "$value": {"value": 8, "unit": "px"} },
+    "10": { "$value": {"value": 10, "unit": "px"} },
+    "12": { "$value": {"value": 12, "unit": "px"} },
+    "14": { "$value": {"value": 14, "unit": "px"} },
+    "16": { "$value": {"value": 16, "unit": "px"} },
+    "20": { "$value": {"value": 20, "unit": "px"} },
+    "22": { "$value": {"value": 22, "unit": "px"} },
+    "24": { "$value": {"value": 24, "unit": "px"} },
+    "26": { "$value": {"value": 26, "unit": "px"} },
+    "32": { "$value": {"value": 32, "unit": "px"} },
+    "36": { "$value": {"value": 36, "unit": "px"} },
+    "40": { "$value": {"value": 40, "unit": "px"} },
+    "46": { "$value": {"value": 46, "unit": "px"} },
+    "48": { "$value": {"value": 48, "unit": "px"} },
+    "64": { "$value": {"value": 64, "unit": "px"} },
     "$type": "dimension",
-    "10": { "$value": { "value": 10, "unit": "px" } },
-    "14": { "$value": { "value": 14, "unit": "px" } },
-    "22": { "$value": { "value": 22, "unit": "px" } },
-    "26": { "$value": { "value": 26, "unit": "px" } },
-    "36": { "$value": { "value": 36, "unit": "px" } },
-    "46": { "$value": { "value": 46, "unit": "px" } },
-    "pill": { "$value": { "value": 999, "unit": "px" } }
+    "pill": { "$value": {"value": 999, "unit": "px"} },
+    "half": { "$value": {"value": 50, "unit": "%"} },
+    "portrait": { "$value": {"value": 24, "unit": "%"} }
   },
   "easing": {
     "$type": "cubicBezier",
-    "out-quint": { "$value": [0.23, 1, 0.32, 1] },
-    "ios-drawer": { "$value": [0.32, 0.72, 0, 1] }
+    "out-quint": { "$value": [0.23,1,0.32,1] },
+    "ios-drawer": { "$value": [0.32,0.72,0,1] }
+  },
+  "font-size": {
+    "$type": "dimension",
+    "$description": "Tailwind's type scale, in rem so it follows the reader's own text size.",
+    "xs": { "$value": {"value": 0.75, "unit": "rem"} },
+    "sm": { "$value": {"value": 0.875, "unit": "rem"} },
+    "base": { "$value": {"value": 1, "unit": "rem"} },
+    "lg": { "$value": {"value": 1.125, "unit": "rem"} },
+    "xl": { "$value": {"value": 1.25, "unit": "rem"} },
+    "2xl": { "$value": {"value": 1.5, "unit": "rem"} },
+    "3xl": { "$value": {"value": 1.875, "unit": "rem"} },
+    "4xl": { "$value": {"value": 2.25, "unit": "rem"} }
   }
 }

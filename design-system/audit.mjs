@@ -314,6 +314,21 @@ function counts(report) {
 
 const sum = (values) => Object.values(values || {}).reduce((n, v) => n + v, 0)
 
+function scale(report, re) {
+  const steps = new Map()
+  for (const t of report.tokens) if (re.test(t.name) && /^[\d.]+(px|rem)$/.test(t.value)) {
+    const v = toPx(t.value)
+    steps.set(v, [...(steps.get(v) || []), t.name])
+  }
+  return [...steps].sort((a, b) => a[0] - b[0])
+}
+
+function nearest(steps, px) {
+  return steps.reduce((best, s) => (Math.abs(s[0] - px) < Math.abs(best[0] - px) || (Math.abs(s[0] - px) === Math.abs(best[0] - px) && s[0] > best[0]) ? s : best))
+}
+
+const vars = (names) => names.map((n) => `var(${n})`).join(' or ')
+
 function hint(report, kind, value) {
   if (kind === 'color') {
     const lab = seen(parseColor(value))
@@ -321,13 +336,41 @@ function hint(report, kind, value) {
     if (!near) return ''
     return near.d < NEAR ? `use var(${near.name}), the same colour` : `closest token: var(${near.name}) (ΔE ${near.d.toFixed(3)})`
   }
-  if (kind === 'radius') {
-    if (!/px$|rem$|em$/.test(value)) return 'no radius token for this value'
-    const near = report.tokens.filter((t) => /^--pz-(r-|.*radius)/.test(t.name) && /px$/.test(t.value)).map((t) => ({ name: t.name, d: Math.abs(parseFloat(t.value) - toPx(value)) })).sort((a, b) => a.d - b.d)[0]
-    return near ? `${near.d === 0 ? 'use' : 'closest token:'} var(${near.name})` : ''
+  if (kind === 'fontSize') {
+    const steps = scale(report, /^--pz-text-/)
+    if (!steps.length) return ''
+    const [px, names] = nearest(steps, toPx(value))
+    const read = steps.find((s) => s[0] >= 14)
+    if (px < 14 && read) return `${read[0]}px, ${vars(read[1])}: text people read is 14px or more; ${px}px, ${vars(names)}, only for a small badge nobody needs to read`
+    return `${px === toPx(value) ? 'use' : `${px}px,`} ${vars(names)}`
   }
-  if (kind === 'shadow') return 'use var(--pz-shadow) or var(--pz-shadow-lg), or a border with var(--pz-line)'
-  return 'no font-size token yet: keep to a size already in the scale, or propose a token'
+  if (kind === 'radius') {
+    if (value === '50%') return 'use var(--pz-radius-round)'
+    if (value.endsWith('%')) return 'a portrait: use var(--pz-radius-portrait)'
+    if (toPx(value) >= 100) return 'use var(--pz-radius-pill)'
+    const steps = scale(report, /^--pz-radius-(sheet|card|control|inner)$/)
+    if (!steps.length) return ''
+    const [px, names] = nearest(steps, toPx(value))
+    return `${px === toPx(value) ? 'use' : 'closest level:'} ${vars(names)}; inside another element, its radius minus the padding (decisions/0005)`
+  }
+  if (kind === 'spacing') {
+    const steps = scale(report, /^--pz-space-\d+$/)
+    if (!steps.length) return ''
+    const [px, names] = nearest(steps, toPx(value))
+    return `${px === toPx(value) ? 'use' : `${px}px,`} ${vars(names)}`
+  }
+  return 'no drop shadows (decisions/0004): a border with var(--pz-line), var(--pz-scrim) behind a window, or var(--pz-ring-focus) / var(--pz-ring-selected)'
+}
+
+function replacements(report, filter) {
+  const rows = report.occurrences.filter((o) => !filter || o.file.includes(filter))
+  if (!rows.length) return console.log('No hard-coded values.')
+  let file = ''
+  for (const o of rows) {
+    if (o.file !== file) console.log(`
+${(file = o.file)}`)
+    console.log(`  line ${o.line}: ${o.raw}  → ${hint(report, o.kind, o.value)}`)
+  }
 }
 
 function check(report) {
@@ -391,6 +434,10 @@ report.summary.colorGroups = report.colorGroups.length
 report.summary.colorsMatchingToken = report.colorGroups.filter((g) => g.token?.match).length
 
 if (args.has('--check')) process.exit(check(report))
+if (args.has('--replacements')) {
+  replacements(report, process.argv.slice(2).find((a) => !a.startsWith('--')))
+  process.exit(0)
+}
 if (args.has('--baseline')) {
   writeBaseline(report)
   process.exit(0)

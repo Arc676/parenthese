@@ -1,89 +1,89 @@
 /* Accueil, connexion, création de compte, liste des arbres (DA terracotta) */
 
-.pz-auth-head { display: grid; gap: 8px; }
-.pz-auth-form { display: grid; gap: 16px; }
+.pz-auth-head { display: grid; gap: var(--pz-space-8); }
+.pz-auth-form { display: grid; gap: var(--pz-space-16); }
 .pz-auth-legal { text-align: center; }
 .pz-auth-switch { text-align: center; }
-.pz-auth-switch .pz-link { font-size: 13.5px; }
+.pz-auth-switch .pz-link { font-size: var(--pz-text-label); }
 
 .pz-auth-note {
-  margin: 0; padding: 12px 14px; border-radius: var(--pz-r-s);
+  margin: 0; padding: var(--pz-space-12) var(--pz-space-16); border-radius: var(--pz-radius-card);
   background: var(--pz-a50); border: 1px solid var(--pz-a100);
-  font: 400 13.5px/1.5 var(--pz-sans); color: var(--pz-ink-2);
+  font: 400 var(--pz-text-meta)/1.5 var(--pz-sans); color: var(--pz-ink-2);
 }
 
 /* Liste des arbres */
-.pz-tree-list { display: grid; gap: 8px; }
+.pz-tree-list { display: grid; gap: var(--pz-space-8); }
 .pz-tree-item {
-  display: flex; align-items: center; gap: 12px; width: 100%; padding: 10px 12px 10px 10px;
-  border: 1px solid var(--pz-line); border-radius: var(--pz-r-m); background: var(--pz-surface);
+  display: flex; align-items: center; gap: var(--pz-space-12); width: 100%; padding: var(--pz-space-4) var(--pz-space-12) var(--pz-space-4) var(--pz-space-4);
+  border: 1px solid var(--pz-line); border-radius: var(--pz-radius-card); background: var(--pz-surface);
   cursor: pointer; text-align: left; transition: border-color 160ms ease, background-color 160ms ease, transform 140ms var(--pz-ease);
 }
 .pz-tree-item:active { transform: scale(.99); }
 .pz-tree-item.active { border-color: var(--pz-a300); background: var(--pz-a50); }
 @media (hover: hover) and (pointer: fine) { .pz-tree-item:hover { border-color: var(--pz-a300); } }
 .pz-tree-mono {
-  width: 40px; height: 40px; flex: none; display: grid; place-items: center; border-radius: 12px;
-  background: var(--pz-a100); color: var(--pz-a700); font: 400 20px/1 var(--pz-serif);
+  width: 40px; height: 40px; flex: none; display: grid; place-items: center; border-radius: calc(var(--pz-radius-card) - var(--pz-space-4));
+  background: var(--pz-a100); color: var(--pz-a700); font: 400 var(--pz-text-heading)/1 var(--pz-serif);
 }
-.pz-tree-item .pz-tree-name { flex: 1; min-width: 0; font: 400 19px/1.2 var(--pz-serif); color: var(--pz-ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pz-tree-item .pz-tree-name { flex: 1; min-width: 0; font: 400 var(--pz-text-heading)/1.2 var(--pz-serif); color: var(--pz-ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pz-tree-chevron { color: var(--pz-faint); flex: none; }
-.pz-tree-empty { display: grid; gap: 4px; padding: 20px; text-align: center; border: 1px dashed var(--pz-a300); border-radius: var(--pz-r-m); background: var(--pz-a50); }
+.pz-tree-empty { display: grid; gap: var(--pz-space-4); padding: var(--pz-space-20); text-align: center; border: 1px dashed var(--pz-a300); border-radius: var(--pz-radius-card); background: var(--pz-a50); }
 
-.pz-account-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px; }
-.pz-account-foot { display: flex; justify-content: center; flex-wrap: wrap; gap: 4px; }
+.pz-account-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--pz-space-4); }
+.pz-account-foot { display: flex; justify-content: center; flex-wrap: wrap; gap: var(--pz-space-4); }
 
-.pz-delete-list { margin: 0; padding-left: 18px; display: grid; gap: 8px; font: 400 14px/1.5 var(--pz-sans); color: var(--pz-ink-2); }
+.pz-delete-list { margin: 0; padding-left: var(--pz-space-20); display: grid; gap: var(--pz-space-8); font: 400 var(--pz-text-body)/1.5 var(--pz-sans); color: var(--pz-ink-2); }
 
 /* Arbre partagé (mot de passe) */
-.pz-gate-owner { display: flex; gap: 12px; align-items: center; padding: 12px 14px; border-radius: var(--pz-r-m); background: var(--pz-a50); border: 1px solid var(--pz-a100); }
-.pz-gate-mono { width: 36px; height: 36px; flex: none; display: grid; place-items: center; border-radius: 50%; background: var(--pz-a100); color: var(--pz-a700); font: 400 18px/1 var(--pz-serif); }
-.pz-gate-owner-text { display: grid; gap: 2px; min-width: 0; }
+.pz-gate-owner { display: flex; gap: var(--pz-space-12); align-items: center; padding: var(--pz-space-12) var(--pz-space-16); border-radius: var(--pz-radius-card); background: var(--pz-a50); border: 1px solid var(--pz-a100); }
+.pz-gate-mono { width: 36px; height: 36px; flex: none; display: grid; place-items: center; border-radius: var(--pz-radius-round); background: var(--pz-a100); color: var(--pz-a700); font: 400 var(--pz-text-name)/1 var(--pz-serif); }
+.pz-gate-owner-text { display: grid; gap: var(--pz-space-2); min-width: 0; }
 .pz-gate-owner-text strong { color: var(--pz-ink); font-weight: 500; }
 
 /* Porte, personne déjà connectée : dit quel compte est ouvert et ce qu'il faut faire une fois */
-.access-gate-session { display: grid; gap: 4px; padding: 12px 14px; border-radius: var(--pz-r-m); background: var(--pz-a50); border: 1px solid var(--pz-a100); color: var(--pz-ink); font: 400 14px/1.45 var(--pz-sans); }
+.access-gate-session { display: grid; gap: var(--pz-space-4); padding: var(--pz-space-12) var(--pz-space-16); border-radius: var(--pz-radius-card); background: var(--pz-a50); border: 1px solid var(--pz-a100); color: var(--pz-ink); font: 400 var(--pz-text-body)/1.45 var(--pz-sans); }
 .access-gate-session-step { color: var(--pz-ink-2); }
 
 /* Accueil sans session (variante B) */
 .pz-btn.pz-btn--line { background: transparent; border: 1px solid var(--pz-ink); color: var(--pz-ink); }
 .entry-choice-title { text-align: center; }
-.entry-choice-card { padding: 18px; display: grid; gap: 10px; }
-.entry-choice-name { font: 400 20px/1.2 var(--pz-serif); color: var(--pz-ink); margin: 0; }
+.entry-choice-card { padding: var(--pz-space-20); display: grid; gap: var(--pz-space-12); }
+.entry-choice-name { font: 400 var(--pz-text-heading)/1.2 var(--pz-serif); color: var(--pz-ink); margin: 0; }
 
 /* Fenêtre « Mon compte » (personne liée) */
-.ap-linked { display: flex; gap: 12px; align-items: center; padding: 12px 14px; border-radius: var(--pz-r-m); background: var(--pz-a50); border: 1px solid var(--pz-a100); }
-.ap-avatar { width: 44px; height: 44px; flex: none; display: grid; place-items: center; overflow: hidden; border-radius: 50%; background: var(--pz-a100); color: var(--pz-a700); font: 400 20px/1 var(--pz-serif); }
+.ap-linked { display: flex; gap: var(--pz-space-12); align-items: center; padding: var(--pz-space-12) var(--pz-space-16); border-radius: var(--pz-radius-card); background: var(--pz-a50); border: 1px solid var(--pz-a100); }
+.ap-avatar { width: 44px; height: 44px; flex: none; display: grid; place-items: center; overflow: hidden; border-radius: var(--pz-radius-round); background: var(--pz-a100); color: var(--pz-a700); font: 400 var(--pz-text-heading)/1 var(--pz-serif); }
 .ap-avatar img { width: 100%; height: 100%; object-fit: cover; }
-.ap-pick { display: grid; gap: 10px; }
-.ap-list { display: grid; gap: 2px; max-height: 280px; overflow-y: auto; padding: 4px; border: 1px solid var(--pz-line); border-radius: var(--pz-r-m); scrollbar-width: thin; scrollbar-color: var(--pz-line) transparent; }
-.ap-empty { padding: 14px; text-align: center; }
-.ap-item { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 44px; padding: 6px 8px; border: 0; border-radius: 10px; background: none; cursor: pointer; text-align: left; }
+.ap-pick { display: grid; gap: var(--pz-space-12); }
+.ap-list { display: grid; gap: var(--pz-space-2); max-height: 280px; overflow-y: auto; padding: var(--pz-space-4); border: 1px solid var(--pz-line); border-radius: var(--pz-radius-card); scrollbar-width: thin; scrollbar-color: var(--pz-line) transparent; }
+.ap-empty { padding: var(--pz-space-16); text-align: center; }
+.ap-item { display: flex; align-items: center; gap: var(--pz-space-12); width: 100%; min-height: 44px; padding: var(--pz-space-4) var(--pz-space-8); border: 0; border-radius: calc(var(--pz-radius-card) - var(--pz-space-4)); background: none; cursor: pointer; text-align: left; }
 .ap-item.is-active { background: var(--pz-a50); }
-@media (hover: hover) and (pointer: fine) { .ap-item:hover { background: var(--pz-line-soft); } .ap-item.is-active:hover { background: var(--pz-a100); } }
-.ap-item-avatar { width: 32px; height: 32px; flex: none; display: grid; place-items: center; overflow: hidden; border-radius: 50%; background: var(--pz-a100); color: var(--pz-a700); font: 400 14px/1 var(--pz-serif); }
+@media (hover: hover) and (pointer: fine) { .ap-item:hover { background: var(--pz-sunken); } .ap-item.is-active:hover { background: var(--pz-a100); } }
+.ap-item-avatar { width: 32px; height: 32px; flex: none; display: grid; place-items: center; overflow: hidden; border-radius: var(--pz-radius-round); background: var(--pz-a100); color: var(--pz-a700); font: 400 var(--pz-text-label)/1 var(--pz-serif); }
 .ap-item-avatar img { width: 100%; height: 100%; object-fit: cover; }
-.ap-item-name { flex: 1; min-width: 0; font: 400 16px/1.2 var(--pz-serif); color: var(--pz-ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ap-item-name { flex: 1; min-width: 0; font: 400 var(--pz-text-name)/1.2 var(--pz-serif); color: var(--pz-ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ap-item-name em { font-style: italic; font-weight: 300; }
-.invite-doors { display: grid; gap: 10px; }
+.invite-doors { display: grid; gap: var(--pz-space-12); }
 
 /* Arbre avec une icône choisie : l'emoji seul, sans la pastille de couleur de la lettre */
-.pz-tree-mono--emoji { background: transparent; font-size: 22px; line-height: 1; }
+.pz-tree-mono--emoji { background: transparent; font-size: var(--pz-text-title-compact); line-height: 1; }
 /* Arbre avec une photo : la photo recadrée remplit la pastille */
 .pz-tree-mono--photo { background: transparent; overflow: hidden; }
 
 /* Visuel de l'arbre en tête de la porte (lien partagé) et de l'invitation d'un gestionnaire */
 .gate-tree-mark,
 .invite-tree-mark {
-  width: 56px; height: 56px; margin-bottom: 14px; display: grid; place-items: center; overflow: hidden;
-  border-radius: 16px; background: var(--pz-a100); color: var(--pz-a700); font: 400 28px/1 var(--pz-serif);
+  width: 56px; height: 56px; margin-bottom: var(--pz-space-16); display: grid; place-items: center; overflow: hidden;
+  border-radius: var(--pz-radius-card); background: var(--pz-a100); color: var(--pz-a700); font: 400 var(--pz-text-title)/1 var(--pz-serif);
 }
 .gate-tree-mark--emoji,
-.invite-tree-mark--emoji { background: var(--pz-a50); font-size: 30px; }
+.invite-tree-mark--emoji { background: var(--pz-a50); font-size: var(--pz-text-title); }
 .invite-tree-mark--photo { background: transparent; }
 
 /* Connexion par le fournisseur reliée au compte (OIDC) */
-.account-oidc-linked { margin: 8px 0 0; font: 400 13px var(--pz-sans); color: var(--pz-muted); }
+.account-oidc-linked { margin: var(--pz-space-8) 0 0; font: 400 var(--pz-text-meta) var(--pz-sans); color: var(--pz-muted); }
 
 /* « Continuer avec Google » (ProviderButton) et « Gardez votre arbre » (KeepTreeSheet, #251) */
 .pz-provider-mark { width: 18px; height: 18px; flex: none; }
