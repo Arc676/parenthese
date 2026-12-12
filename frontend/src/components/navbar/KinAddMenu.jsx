@@ -16,7 +16,7 @@ const normalize = (text) => String(text || '').normalize('NFD').replace(/[̀-ͯ]
 function withFamily(groups, { onAsk, onInvite }, target) {
   const family = [
     onAsk && { key: 'ask', icon: <MessageCircleQuestion {...ICON} />, label: t('Demander à la famille'), onSelect: onAsk },
-    onInvite && { key: 'invite', icon: <Users {...ICON} />, label: t('Inviter la famille'), onSelect: onInvite },
+    onInvite && { key: 'invite', icon: <Users {...ICON} />, label: t("Partager l'arbre"), onSelect: onInvite },
   ].filter(Boolean)
   if (!family.length) return groups
   if (!groups.length) return [{ label: target ? t('Autre chose') : t('Ajouter'), items: family }]

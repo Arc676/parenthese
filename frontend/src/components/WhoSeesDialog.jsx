@@ -11,7 +11,7 @@ const SECTIONS = [
     title: t('Qui voit quoi'),
     rows: [
       { icon: Users, head: t('Les gestionnaires'), text: t('Le propriétaire et les co-gestionnaires voient et modifient tout.') },
-      { icon: KeyRound, head: t('La famille qui a le lien et le mot de passe'), text: t('Elle voit tout l’arbre. Une personne en vie gardée discrète n’y a que son prénom et sa place, sans dates, lieux, photos ni souvenirs.') },
+      { icon: KeyRound, head: t('Ceux qui ont le lien'), text: t('Ils voient tout l’arbre. Une personne en vie gardée discrète n’y a que son prénom et sa place, sans dates, lieux, photos ni souvenirs.') },
       { icon: Eye, head: t('Quelqu’un qui a l’adresse, sans le mot de passe'), text: t('Il voit le nom de l’arbre, sa description et son visuel. Aucune personne de l’arbre.') },
       { icon: Search, head: t('Les moteurs de recherche'), text: t('Rien. L’app leur demande de ne pas l’indexer, et aucune personne ne se lit sans le mot de passe.') },
     ],
