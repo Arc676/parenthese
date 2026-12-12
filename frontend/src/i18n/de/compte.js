@@ -194,7 +194,6 @@ export default {
   "Ajouter ou corriger": "Ergänzen oder korrigieren",
   "Un souvenir": "Eine Erinnerung",
   "Une personne": "Eine Person",
-  "Un mot ou un dessin sur l'arbre": "Ein Wort oder eine Zeichnung auf dem Stammbaum",
   "Corriger": "Korrigieren",
   "dates, noms, liens, le propriétaire relit": "Daten, Namen, Verbindungen, der Eigentümer prüft",
   "Terminer la modification": "Bearbeitung abschließen",
