@@ -38,6 +38,7 @@ export default {
   "Seuls les fichiers cités par votre logiciel sont envoyés, vers votre arbre uniquement.": "Only the files listed by your software are sent, and only to your tree.",
   "Ou commencez par ces visages": "Or start with these faces",
   "Commencez par ces visages": "Start with these faces",
+  "Les demander à la famille": "Ask the family for them",
   "Envoi": "Sending",
   "Ajoutée": "Added",
   "1 photo ajoutée.": "1 photo added.",

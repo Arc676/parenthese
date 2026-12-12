@@ -4565,6 +4565,7 @@ function App() {
         onBulkMedia={handlePhotoStartMedia}
         onRefsChange={(refs) => savePhotoRefs(tree.treeContext.treeId, refs)}
         onMediaRefsChange={(refs) => saveMediaRefs(tree.treeContext.treeId, refs)}
+        onAskFamily={userRole.isAdmin ? () => { handlePhotoStartClose(); handleShareClick('photo_start', 'ask') } : undefined}
         onClose={handlePhotoStartClose}
       />
       {/* Annotation Toolbar (visible uniquement en mode édition) */}

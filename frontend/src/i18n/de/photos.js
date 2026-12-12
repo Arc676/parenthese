@@ -38,6 +38,7 @@ export default {
   "Seuls les fichiers cités par votre logiciel sont envoyés, vers votre arbre uniquement.": "Nur die Dateien, die dein Programm nennt, werden gesendet, und nur in deinen Stammbaum.",
   "Ou commencez par ces visages": "Oder fang mit diesen Gesichtern an",
   "Commencez par ces visages": "Fang mit diesen Gesichtern an",
+  "Les demander à la famille": "Die Familie danach fragen",
   "Envoi": "Wird gesendet",
   "Ajoutée": "Hinzugefügt",
   "1 photo ajoutée.": "1 Foto hinzugefügt.",

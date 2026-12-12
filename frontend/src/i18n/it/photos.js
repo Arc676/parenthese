@@ -39,6 +39,7 @@ export default {
   "Seuls les fichiers cités par votre logiciel sont envoyés, vers votre arbre uniquement.": 'Vengono inviati solo i documenti citati dal tuo software, esclusivamente al tuo albero.',
   "Ou commencez par ces visages": 'Oppure inizia con questi volti',
   "Commencez par ces visages": 'Inizia con questi volti',
+  "Les demander à la famille": "Chiederle alla famiglia",
   "Envoi": 'Invio',
   "Ajoutée": 'Aggiunta',
   "1 photo ajoutée.": '1 foto aggiunta.',
