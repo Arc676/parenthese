@@ -22,7 +22,13 @@ const ANNOT_MENU = [
   { id: 'photo', label: t('Poser une photo'), Icon: Image },
 ]
 
-const ADD_HINT_KEY = 'pz-astuce-ajouter'
+const HINTS = {
+  add: { key: 'pz-astuce-ajouter', text: () => t("Pour ajouter quelqu'un, c'est ici.") },
+  share: { key: 'pz-astuce-partager', text: () => t("Pour montrer l'arbre, c'est ici.") },
+}
+const hintUnseen = (kind) => {
+  try { return Boolean(HINTS[kind]) && localStorage.getItem(HINTS[kind].key) !== '1' } catch { return false }
+}
 
 const ICON = { size: 18, strokeWidth: 2, 'aria-hidden': true }
 
@@ -62,7 +68,7 @@ function ContextualNavbar({
   getKinPeople = null,
   onKinAdd = null,
   onKinTargetChange = null,
-  addHint = false,
+  addHint = null,
 }) {
   const [openMenu, setOpenMenu] = useState(null)
   const [annotPanel, setAnnotPanel] = useState(null)
@@ -71,18 +77,15 @@ function ContextualNavbar({
     typeof window !== 'undefined' && window.matchMedia(PHONE_QUERY).matches
   )
 
-  const [hintOpen, setHintOpen] = useState(() => {
-    try { return addHint && localStorage.getItem(ADD_HINT_KEY) !== '1' } catch { return false }
-  })
+  const [hint, setHint] = useState(() => (hintUnseen(addHint) ? addHint : null))
   useEffect(() => {
-    if (!addHint || hintOpen) return
-    try { if (localStorage.getItem(ADD_HINT_KEY) !== '1') setHintOpen(true) } catch { return }
+    if (hint !== addHint && hintUnseen(addHint)) setHint(addHint)
   }, [addHint]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
-    if (!hintOpen) return
-    try { localStorage.setItem(ADD_HINT_KEY, '1') } catch { return }
-  }, [hintOpen])
-  const closeHint = () => setHintOpen(false)
+    if (!hint) return
+    try { localStorage.setItem(HINTS[hint].key, '1') } catch { return }
+  }, [hint])
+  const closeHint = () => setHint(null)
 
   const navRef = useRef(null)
   const addBtnRef = useRef(null)
@@ -347,9 +350,9 @@ function ContextualNavbar({
           <>
             {hasAddMenu && (
               <span className="nav-add-wrap">
-                {addHint && hintOpen && canAdd && !openMenu && (
+                {hint && hint === addHint && canAdd && !openMenu && (
                   <button type="button" className="nav-add-hint" onClick={closeHint}>
-                    {t("Pour ajouter quelqu'un, c'est ici.")}
+                    {HINTS[hint].text()}
                   </button>
                 )}
                 <button
