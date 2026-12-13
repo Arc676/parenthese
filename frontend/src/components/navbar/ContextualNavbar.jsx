@@ -1,6 +1,6 @@
 import { useState, useRef, useEffect } from 'react'
 import {
-  Brush, Check, ImagePlus, Plus, User, Pencil, Type, Star, Trash2, Image, ArrowLeft, Search, TreeDeciduous,
+  Check, ImagePlus, Plus, User, Pencil, Type, Star, Trash2, Image, ArrowLeft, Search, TreeDeciduous,
 } from 'lucide-react'
 import AvatarMenu from './AvatarMenu'
 import KinAddMenu from './KinAddMenu'
@@ -22,7 +22,13 @@ const ANNOT_MENU = [
   { id: 'photo', label: t('Poser une photo'), Icon: Image },
 ]
 
-const ADD_HINT_KEY = 'pz-astuce-ajouter'
+const HINTS = {
+  add: { key: 'pz-astuce-ajouter', text: () => t("Pour ajouter quelqu'un, c'est ici.") },
+  share: { key: 'pz-astuce-partager', text: () => t("Pour montrer l'arbre, c'est ici.") },
+}
+const hintUnseen = (kind) => {
+  try { return Boolean(HINTS[kind]) && localStorage.getItem(HINTS[kind].key) !== '1' } catch { return false }
+}
 
 const ICON = { size: 18, strokeWidth: 2, 'aria-hidden': true }
 
@@ -62,7 +68,7 @@ function ContextualNavbar({
   getKinPeople = null,
   onKinAdd = null,
   onKinTargetChange = null,
-  addHint = false,
+  addHint = null,
 }) {
   const [openMenu, setOpenMenu] = useState(null)
   const [annotPanel, setAnnotPanel] = useState(null)
@@ -71,18 +77,15 @@ function ContextualNavbar({
     typeof window !== 'undefined' && window.matchMedia(PHONE_QUERY).matches
   )
 
-  const [hintOpen, setHintOpen] = useState(() => {
-    try { return addHint && localStorage.getItem(ADD_HINT_KEY) !== '1' } catch { return false }
-  })
+  const [hint, setHint] = useState(() => (hintUnseen(addHint) ? addHint : null))
   useEffect(() => {
-    if (!addHint || hintOpen) return
-    try { if (localStorage.getItem(ADD_HINT_KEY) !== '1') setHintOpen(true) } catch { return }
+    if (hint !== addHint && hintUnseen(addHint)) setHint(addHint)
   }, [addHint]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
-    if (!hintOpen) return
-    try { localStorage.setItem(ADD_HINT_KEY, '1') } catch { return }
-  }, [hintOpen])
-  const closeHint = () => setHintOpen(false)
+    if (!hint) return
+    try { localStorage.setItem(HINTS[hint].key, '1') } catch { return }
+  }, [hint])
+  const closeHint = () => setHint(null)
 
   const navRef = useRef(null)
   const addBtnRef = useRef(null)
@@ -193,13 +196,8 @@ function ContextualNavbar({
   }] : []
 
   const canAdd = isFamily || isOwner || isDemo
+  const souvenir = onAddSouvenirClick ? { key: 'souvenir', icon: <ImagePlus {...ICON} />, label: t('Un souvenir'), onSelect: onAddSouvenirClick } : null
   const otherItems = []
-  if (onAddSouvenirClick) {
-    otherItems.push({ key: 'souvenir', icon: <ImagePlus {...ICON} />, label: t('Un souvenir'), onSelect: onAddSouvenirClick })
-  }
-  if (canAdd) {
-    otherItems.push({ key: 'word', icon: <Brush {...ICON} />, label: t("Un mot ou un dessin sur l'arbre"), onSelect: () => { if (!editModeActive) onEditClick?.() } })
-  }
   if (onSearchClick) {
     otherItems.push({ key: 'search', icon: <Search {...ICON} />, label: t("Quelqu'un ailleurs"), sub: t('décès depuis 1970, archives, presse'), onSelect: onSearchClick })
   }
@@ -211,7 +209,7 @@ function ContextualNavbar({
     otherGroups.push({ label: t('Votre famille'), items: [{ key: 'own-tree', icon: <TreeDeciduous {...ICON} />, label: t('Faire le mien'), sub: t('un arbre pour votre famille, gratuit'), onSelect: () => handleCreateAccountClick('ajouter') }] })
   }
 
-  const hasAddMenu = canAdd || otherGroups.length > 0
+  const hasAddMenu = canAdd || otherGroups.length > 0 || Boolean(souvenir)
 
   const renderAddMenu = (groups = otherGroups) => (
     <KinAddMenu
@@ -224,6 +222,7 @@ function ContextualNavbar({
       onKin={(type) => onKinAdd?.(type, kinTarget)}
       onTarget={onKinTargetChange}
       onAddPerson={canAdd ? onAddPersonClick : null}
+      souvenir={groups === otherGroups ? souvenir : null}
       onAsk={onAskFamilyClick}
       onInvite={onInviteClick}
       otherGroups={groups}
@@ -347,9 +346,9 @@ function ContextualNavbar({
           <>
             {hasAddMenu && (
               <span className="nav-add-wrap">
-                {addHint && hintOpen && canAdd && !openMenu && (
+                {hint && hint === addHint && canAdd && !openMenu && (
                   <button type="button" className="nav-add-hint" onClick={closeHint}>
-                    {t("Pour ajouter quelqu'un, c'est ici.")}
+                    {HINTS[hint].text()}
                   </button>
                 )}
                 <button

@@ -193,7 +193,7 @@ const TreeManagersSection = ({ treeId, authToken, currentUserId = null, oidcName
       {canManage && (
         <form onSubmit={handleInvite}>
           <fieldset className="ts-policy">
-          <legend className="pz-eyebrow">{t('Inviter un co-gestionnaire')}</legend>
+          <legend className="pz-eyebrow">{t('Donner les droits complets')}</legend>
           <div className="pz-field">
             <label htmlFor="managerInviteEmail">{t('Son adresse email')}</label>
             <div className="tm-invite">
@@ -213,8 +213,8 @@ const TreeManagersSection = ({ treeId, authToken, currentUserId = null, oidcName
           </div>
           <p className="pz-hint">
             {oidcName
-              ? t('Parenthèse n’envoie pas de mail : vous recevez un lien à lui transmettre. S’il se connecte avec {name} et cette adresse, il est ajouté sans le lien.', { name: oidcName })
-              : t('Parenthèse n’envoie pas de mail : vous recevez un lien à lui transmettre.')}
+              ? t("Pour seulement montrer l'arbre, « Partager l'arbre » suffit, sans compte. Un co-gestionnaire modifie tout et a besoin d'un compte : s'il se connecte avec {name} et cette adresse, il est ajouté directement.", { name: oidcName })
+              : t("Pour seulement montrer l'arbre, « Partager l'arbre » suffit, sans compte. Un co-gestionnaire modifie tout et a besoin d'un compte.")}
           </p>
           </fieldset>
         </form>

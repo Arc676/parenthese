@@ -201,7 +201,6 @@ export default {
   "Ajouter ou corriger": 'Aggiungi o correggi',
   "Un souvenir": 'Un ricordo',
   "Une personne": 'Una persona',
-  "Un mot ou un dessin sur l'arbre": 'Una parola o un disegno sull’albero',
   "Corriger": 'Correggi',
   "dates, noms, liens, le propriétaire relit": 'date, nomi, legami: il proprietario li verifica',
   "Terminer la modification": 'Termina la modifica',

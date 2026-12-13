@@ -38,6 +38,7 @@ export default {
   "Seuls les fichiers cités par votre logiciel sont envoyés, vers votre arbre uniquement.": "只有你的软件列出的文件会发送，仅发送到你的家谱树中。",
   "Ou commencez par ces visages": "或者从这些人脸开始",
   "Commencez par ces visages": "从这些人脸开始",
+  "Les demander à la famille": "向家人要照片",
   "Envoi": "发送中",
   "Ajoutée": "已添加",
   "1 photo ajoutée.": "已添加1张照片。",

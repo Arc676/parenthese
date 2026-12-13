@@ -11,6 +11,7 @@ export default {
   'Grand-parent': 'Großelternteil',
   'Autre chose': 'Etwas anderes',
   "Pour ajouter quelqu'un, c'est ici.": 'Hier fügen Sie jemanden hinzu.',
+  "Pour montrer l'arbre, c'est ici.": "Hier teilen Sie den Stammbaum.",
   'Proposer': 'Vorschlagen',
   'Pour qui ?': 'Für wen?',
   'Pour <em>qui</em> ?': 'Für <em>wen</em>?',

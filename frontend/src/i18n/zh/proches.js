@@ -10,6 +10,7 @@ export default {
   'Grand-parent': '祖父母',
   'Autre chose': '其他',
   "Pour ajouter quelqu'un, c'est ici.": '添加人物从这里开始。',
+  "Pour montrer l'arbre, c'est ici.": "分享家谱从这里开始。",
   'Proposer': '建议',
   'Pour qui ?': '为了谁？',
   'Pour <em>qui</em> ?': '为了<em>谁</em>？',

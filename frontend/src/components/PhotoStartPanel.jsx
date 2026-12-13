@@ -1,6 +1,6 @@
 import { treeNameLabel } from '../utils/personName.js'
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Check, CircleHelp, FolderOpen, ImagePlus, X } from 'lucide-react'
+import { Check, CircleHelp, FolderOpen, ImagePlus, MessageCircleQuestion, X } from 'lucide-react'
 import './PhotoStartPanel.css'
 import PzBusy from './PzBusy.jsx'
 import { t } from '../i18n/index.js'
@@ -63,6 +63,7 @@ export default function PhotoStartPanel({
   onBulkMedia,
   onRefsChange,
   onMediaRefsChange,
+  onAskFamily = null,
   onClose,
 }) {
   const folderInputRef = useRef(null)
@@ -348,6 +349,12 @@ export default function PhotoStartPanel({
                 )
               })}
             </ul>
+            {onAskFamily && (
+              <button type="button" className="pz-btn pz-btn--secondary psp-ask-btn" onClick={onAskFamily} disabled={bulk.running}>
+                <MessageCircleQuestion size={18} strokeWidth={2} aria-hidden="true" />
+                {t('Les demander à la famille')}
+              </button>
+            )}
           </section>
         )}
 

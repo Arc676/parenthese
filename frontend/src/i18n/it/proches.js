@@ -11,6 +11,7 @@ export default {
   'Grand-parent': 'Nonno o nonna',
   'Autre chose': 'Altro',
   "Pour ajouter quelqu'un, c'est ici.": 'Per aggiungere qualcuno, comincia da qui.',
+  "Pour montrer l'arbre, c'est ici.": "Per condividere l’albero, comincia da qui.",
   'Proposer': 'Proponi',
   'Pour qui ?': 'Per chi?',
   'Pour <em>qui</em> ?': 'Per <em>chi</em>?',

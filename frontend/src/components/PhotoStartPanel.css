@@ -12,7 +12,7 @@
 .psp-p { margin: 0; font: 400 var(--pz-text-body)/1.55 var(--pz-sans); color: var(--pz-ink-2); }
 .psp-p strong { font-weight: 600; color: var(--pz-ink); }
 .psp-block .pz-hint { overflow-wrap: anywhere; }
-.psp-folder-btn, .psp-guide-btn { justify-self: start; }
+.psp-folder-btn, .psp-guide-btn, .psp-ask-btn { justify-self: start; }
 .psp-block .export-guide { background: var(--pz-surface); }
 .psp-row-actions { display: flex; flex-wrap: wrap; gap: var(--pz-space-8); }
 .psp-found { display: grid; gap: var(--pz-space-12); justify-items: start; }

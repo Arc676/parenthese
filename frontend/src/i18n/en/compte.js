@@ -195,7 +195,6 @@ export default {
   "Ajouter ou corriger": "Add or correct",
   "Un souvenir": "A memory",
   "Une personne": "A person",
-  "Un mot ou un dessin sur l'arbre": "A word or a drawing on the tree",
   "Corriger": "Correct",
   "dates, noms, liens, le propriétaire relit": "dates, names, links, the owner reviews",
   "Terminer la modification": "Finish editing",

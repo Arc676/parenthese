@@ -195,7 +195,6 @@ export default {
   "Ajouter ou corriger": "添加或修改",
   "Un souvenir": "一条回忆",
   "Une personne": "一个人物",
-  "Un mot ou un dessin sur l'arbre": "家谱树上的文字或图案",
   "Corriger": "修正",
   "dates, noms, liens, le propriétaire relit": "日期、名字、关系，所有者会再审核",
   "Terminer la modification": "完成修改",

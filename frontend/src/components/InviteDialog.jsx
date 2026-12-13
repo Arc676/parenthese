@@ -102,7 +102,7 @@ const InviteDialog = ({
         aria-labelledby="inviteTitle"
       >
         <div className="pz-modal-head">
-          <h1 id="inviteTitle" className="pz-title">{withEmphasis(t('Inviter <em>la famille</em>'))}</h1>
+          <h1 id="inviteTitle" className="pz-title">{withEmphasis(t("Partager <em>l'arbre</em>"))}</h1>
         </div>
         <Button variant="ghost" iconOnly className="pz-modal-close" onClick={onClose} aria-label={t('Fermer')}>
           <X size={18} strokeWidth={2} />

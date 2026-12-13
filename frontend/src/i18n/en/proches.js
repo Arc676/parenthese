@@ -11,6 +11,7 @@ export default {
   'Grand-parent': 'Grandparent',
   'Autre chose': 'Something else',
   "Pour ajouter quelqu'un, c'est ici.": 'To add someone, start here.',
+  "Pour montrer l'arbre, c'est ici.": "To share the tree, start here.",
   'Proposer': 'Suggest',
   'Pour qui ?': 'For whom?',
   'Pour <em>qui</em> ?': 'For <em>whom</em>?',

@@ -22,14 +22,13 @@ export default {
   'Cette personne a pu voir le mot de passe de partage : avec lui, elle peut encore ouvrir l’arbre en lecture. Pour lui couper aussi la lecture, changez-le, puis donnez le nouveau à la famille.':
     'This person may have seen the sharing password, which still lets them open the tree to read it. To cut that too, change it, then give the new one to the family.',
   'Changer le mot de passe de partage': 'Change the sharing password',
-  'Inviter un co-gestionnaire': 'Invite a co-manager',
+  "Donner les droits complets": "Give full rights",
   'Son adresse email': 'Their email address',
   'prenom@exemple.fr': 'name@example.com',
   'Invitation en cours': 'Inviting',
   'Inviter': 'Invite',
-  'Parenthèse n’envoie pas de mail : vous recevez un lien à lui transmettre. S’il se connecte avec {name} et cette adresse, il est ajouté sans le lien.':
-    'Parenthèse sends no email: you get a link to pass on. If they sign in with {name} and this address, they are added without the link.',
-  'Parenthèse n’envoie pas de mail : vous recevez un lien à lui transmettre.': 'Parenthèse sends no email: you get a link to pass on.',
+  "Pour seulement montrer l'arbre, « Partager l'arbre » suffit, sans compte. Un co-gestionnaire modifie tout et a besoin d'un compte : s'il se connecte avec {name} et cette adresse, il est ajouté directement.": "To just show the tree, “Share the tree” is enough, no account needed. A co-manager can change everything and needs an account: if they sign in with {name} and this address, they are added straight away.",
+  "Pour seulement montrer l'arbre, « Partager l'arbre » suffit, sans compte. Un co-gestionnaire modifie tout et a besoin d'un compte.": "To just show the tree, “Share the tree” is enough, no account needed. A co-manager can change everything and needs an account.",
 
   'Impossible de quitter la gestion de cet arbre.': 'Could not stop managing this tree.',
   'Quitter la gestion de cet arbre': 'Stop managing this tree',
@@ -81,7 +80,7 @@ export default {
   "Qui voit quoi": "Who sees what",
   "Les gestionnaires": "The managers",
   "Le propriétaire et les co-gestionnaires voient et modifient tout.": "The owner and co-managers see and edit everything.",
-  "La famille qui a le lien et le mot de passe": "Family with the link and the password",
+  "Ceux qui ont le lien": "Anyone with the link",
   "Quelqu’un qui a l’adresse, sans le mot de passe": "Someone with the address but not the password",
   "Il voit le nom de l’arbre, sa description et son visuel. Aucune personne de l’arbre.": "They see the tree’s name, its description and its picture. None of the people in it.",
   "Les moteurs de recherche": "Search engines",
@@ -124,7 +123,7 @@ export default {
   "toute sa fiche": "whole profile",
   "La famille ne voit que son prénom et sa place.": "The family only sees the first name and the place.",
   "Seuls le prénom de {name} et sa place dans l’arbre sont partagés avec la famille.": "Only {name}’s first name and place in the tree are shared with the family.",
-  "Elle voit tout l’arbre. Une personne en vie gardée discrète n’y a que son prénom et sa place, sans dates, lieux, photos ni souvenirs.": "They see the whole tree. A living person kept private only shows a first name and a place, without dates, places, photos or memories.",
+  "Ils voient tout l’arbre. Une personne en vie gardée discrète n’y a que son prénom et sa place, sans dates, lieux, photos ni souvenirs.": "They see the whole tree. A living person kept private only shows a first name and a place, without dates, places, photos or memories.",
   "Ils choisissent ce que la famille voit des vivants": "They choose what the family sees of living people",
   "Fiche par fiche, ou dans la liste des personnes en vie. Ce qui est masqué ne part jamais du serveur, pas même par l’adresse d’une photo.": "Profile by profile, or in the list of living people. What is hidden never leaves the server, not even through a photo’s address.",
 }

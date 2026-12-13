@@ -16,16 +16,22 @@ const normalize = (text) => String(text || '').normalize('NFD').replace(/[̀-ͯ]
 function withFamily(groups, { onAsk, onInvite }, target) {
   const family = [
     onAsk && { key: 'ask', icon: <MessageCircleQuestion {...ICON} />, label: t('Demander à la famille'), onSelect: onAsk },
-    onInvite && { key: 'invite', icon: <Users {...ICON} />, label: t('Inviter la famille'), onSelect: onInvite },
+    onInvite && { key: 'invite', icon: <Users {...ICON} />, label: t("Partager l'arbre"), onSelect: onInvite },
   ].filter(Boolean)
   if (!family.length) return groups
   if (!groups.length) return [{ label: target ? t('Autre chose') : t('Ajouter'), items: family }]
   return [{ ...groups[0], items: [...groups[0].items, ...family] }, ...groups.slice(1)]
 }
 
+function withLead(groups, item, target) {
+  if (!item) return groups
+  if (!groups.length) return [{ label: target ? t('Autre chose') : t('Ajouter'), items: [item] }]
+  return [{ ...groups[0], items: [item, ...groups[0].items] }, ...groups.slice(1)]
+}
+
 export default function KinAddMenu({
   phone = false, triggerRef, onClose, target = null, choices = null, getPeople = null,
-  onKin, onTarget, onAddPerson = null, onAsk = null, onInvite = null, otherGroups = [],
+  onKin, onTarget, onAddPerson = null, souvenir = null, onAsk = null, onInvite = null, otherGroups = [],
 }) {
   const [view, setView] = useState('menu')
   const [query, setQuery] = useState('')
@@ -41,6 +47,9 @@ export default function KinAddMenu({
 
   const targetName = target ? `${ofName(target)}${target.birthYear != null ? `, ${target.birthYear}` : ''}` : ''
   const run = (action) => () => { onClose?.(); action?.() }
+  const souvenirItem = souvenir && <NavMenuItem icon={souvenir.icon} label={souvenir.label} onSelect={run(souvenir.onSelect)} />
+  const personGroup = target || onAddPerson
+  const groups = withFamily(withLead(otherGroups, personGroup ? null : souvenir, target), { onAsk, onInvite }, target)
   const back = () => { setView('menu'); setQuery('') }
 
   if (view === 'who') {
@@ -108,14 +117,16 @@ export default function KinAddMenu({
             />
             <NavMenuItem icon={<Heart {...ICON} />} label={t('Un conjoint')} onSelect={run(() => onKin('spouse'))} />
             <NavMenuItem icon={<ArrowDown {...ICON} />} label={t('Un enfant')} onSelect={run(() => onKin('child'))} />
+            {souvenirItem}
           </div>
         </>
       ) : onAddPerson && (
         <NavMenuGroup label={t('Ajouter')}>
           <NavMenuItem icon={<UserPlus {...ICON} />} label={t('Une personne')} onSelect={run(onAddPerson)} />
+          {souvenirItem}
         </NavMenuGroup>
       )}
-      {withFamily(otherGroups, { onAsk, onInvite }, target).map((group) => (
+      {groups.map((group) => (
         <NavMenuGroup key={group.label} label={group.label}>
           {group.items.map((item) => (
             <NavMenuItem key={item.key} icon={item.icon} label={item.label} sub={item.sub} onSelect={run(item.onSelect)} />
