@@ -98,11 +98,14 @@
 .pc-empty { display: grid; gap: var(--pz-space-4); padding: var(--pz-space-24) var(--pz-space-16); text-align: center; border: 1px dashed var(--pz-a300); border-radius: var(--pz-radius-card); background: var(--pz-a50); }
 
 .pc-quote {
-  display: block; width: 100%; text-align: left; cursor: pointer;
+  position: relative; display: block; width: 100%; text-align: left; cursor: pointer;
   margin: 0; padding: var(--pz-space-4) 0 var(--pz-space-4) var(--pz-space-16); border: 0; border-left: 2px solid var(--pz-a300); background: none;
   font: 300 italic var(--pz-text-heading)/1.4 var(--pz-serif); color: var(--pz-ink);
 }
 .pc-quote small { display: block; margin-top: var(--pz-space-8); font: 400 var(--pz-text-meta) var(--pz-sans); font-style: normal; color: var(--pz-muted); }
+.pc-quote-open { position: absolute; inset: 0; padding: 0; border: 0; background: none; cursor: pointer; }
+.pc-quote-open:focus-visible { outline: none; box-shadow: var(--pz-ring-focus); }
+.pc-quote .pz-source-link { position: relative; z-index: 1; }
 
 .pc-voice {
   display: flex; align-items: center; gap: var(--pz-space-12); width: 100%; padding: var(--pz-space-8) var(--pz-space-16) var(--pz-space-8) var(--pz-space-8); cursor: pointer;

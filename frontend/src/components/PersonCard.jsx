@@ -33,6 +33,7 @@ import VideoThumb from './VideoThumb.jsx'
 import NoPhotoPortrait from './NoPhotoPortrait.jsx'
 import { veiledFor } from '../utils/familyView.js'
 import { Badge } from '../ui'
+import SourceText from './SourceText.jsx'
 
 const NO_EDITS = Object.freeze({})
 
@@ -836,10 +837,11 @@ const PersonCard = ({
             {tab === 'medias' && (
               <div className="pc-souvenirs">
                 {quoteMedia && (
-                  <button type="button" className="pc-quote" onClick={() => onMediaSelect?.(quoteMedia, person)}>
-                    « {quoteMedia.label} »
-                    {quoteMedia.source && <small>{quoteMedia.source}</small>}
-                  </button>
+                  <blockquote className="pc-quote">
+                    <button type="button" className="pc-quote-open" onClick={() => onMediaSelect?.(quoteMedia, person)} aria-label={t('Voir « {title} »', { title: quoteMedia.label })} />
+                    « <SourceText text={quoteMedia.label} /> »
+                    {quoteMedia.source && <small><SourceText text={quoteMedia.source} /></small>}
+                  </blockquote>
                 )}
 
                 {voiceMedias.map((media) => (

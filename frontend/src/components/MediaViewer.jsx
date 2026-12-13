@@ -530,7 +530,7 @@ const MediaViewer = ({
       case 'citation':
         return (
             <blockquote className="media-citation-container">
-              <p className="media-citation-text">« {media?.label || t('Citation sans texte')} »</p>
+              <p className="media-citation-text">« {media?.label ? <SourceText text={media.label} /> : t('Citation sans texte')} »</p>
             </blockquote>
         )
       default:

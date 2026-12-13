@@ -239,6 +239,7 @@ const ContributionPanel = ({
   const [collapsedSessions, setCollapsedSessions] = useState(new Set())
   const [confirmApproveAll, setConfirmApproveAll] = useState(null)
   const [portraits, setPortraits] = useState({})
+  const [quoteBefore, quoteAfter] = t('« {text} »').split('{text}')
 
   const makePortrait = async (changeId, personId, url) => {
     setPortraits((current) => ({ ...current, [changeId]: 'busy' }))
@@ -506,7 +507,7 @@ const ContributionPanel = ({
                                     <a href={mediaPreview.url} target="_blank" rel="noreferrer" className="pz-link">{t('Ouvrir le fichier')}</a>
                                   )}
                                   {mediaPreview.caption && (
-                                    <p className="contrib-media-caption">{mediaPreview.type === 'citation' ? t('« {text} »', { text: mediaPreview.caption }) : mediaPreview.caption}</p>
+                                    <p className="contrib-media-caption">{mediaPreview.type === 'citation' ? <>{quoteBefore}<SourceText text={mediaPreview.caption} />{quoteAfter}</> : mediaPreview.caption}</p>
                                   )}
                                 </div>
                               )}

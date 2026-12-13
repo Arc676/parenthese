@@ -407,7 +407,7 @@ const MediaManagerPanel = ({
                     )}
                   </span>
                   <span className="mm-meta">
-                    <strong>{media.label || t('Souvenir {n}', { n: index + 1 })}</strong>
+                    <strong>{media.type === 'citation' && media.label ? <SourceText text={media.label} /> : media.label || t('Souvenir {n}', { n: index + 1 })}</strong>
                     <span>
                       {TYPE_NAMES[media.type] || media.type}
                       {String(media.source || '').trim() && <> · <SourceText text={media.source.trim()} /></>}
