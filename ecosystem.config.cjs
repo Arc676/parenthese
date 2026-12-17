@@ -1,3 +1,5 @@
+const runAs = process.env.PARENTHESE_API_USER
+
 module.exports = {
   apps: [
     {
@@ -7,13 +9,11 @@ module.exports = {
       node_args: '--enable-source-maps',
       instances: 1,
       exec_mode: 'fork',
+      ...(runAs ? { uid: runAs, gid: runAs } : {}),
       env_production: {
         NODE_ENV: 'production',
         PORT: 4000,
-        // nginx relaie vers 127.0.0.1:4000 (deploy/nginx.conf) : l'API n'écoute pas sur les interfaces publiques
         HOST: '127.0.0.1',
-        // Instance hébergée app.parenthese.io : invite la famille et la démo à créer leur arbre (SIGNUP_PROMPTS,
-        // éteint par défaut en auto-hébergement)
         SIGNUP_PROMPTS: 'true',
       },
       max_memory_restart: '512M',

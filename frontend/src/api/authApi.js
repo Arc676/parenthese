@@ -51,6 +51,14 @@ export async function fetchAccountProfile(token) {
   return data
 }
 
+export async function updateAccountFirstName(token, firstName) {
+  return apiRequest('/auth/me', {
+    method: 'PATCH',
+    headers: bearer(token),
+    body: JSON.stringify({ firstName }),
+  })
+}
+
 export async function fetchLastOpenedTree(token) {
   const data = await apiRequest('/auth/me/last-tree', {
     method: 'GET',
@@ -80,18 +88,16 @@ export function oidcStartUrl(returnTo = '/') {
   return `${API_BASE_URL}/auth/oidc/start?returnTo=${encodeURIComponent(returnTo)}`
 }
 
-// Relier le fournisseur au compte connecté : un ticket de deux minutes, à usage unique, puis le départ OIDC qui le porte
-export async function requestOidcLinkTicket(token) {
-  const data = await apiRequest('/auth/oidc/link', {
+export async function requestOidcLink(token) {
+  await apiRequest('/auth/oidc/link', {
     method: 'POST',
     headers: bearer(token),
+    credentials: 'include',
   })
-
-  return data?.ticket
 }
 
-export function oidcLinkUrl(ticket) {
-  return `${API_BASE_URL}/auth/oidc/start?link=${encodeURIComponent(ticket)}`
+export function oidcLinkUrl() {
+  return `${API_BASE_URL}/auth/oidc/start?link=1`
 }
 
 // Jeton de passage reçu au retour du fournisseur, échangé une seule fois contre une session
@@ -130,5 +136,48 @@ export async function resumeProvisionalSession(token = '') {
     method: 'POST',
     credentials: 'include',
     headers: token ? bearer(token) : {},
+  })
+}
+
+export async function requestPasswordReset(email, locale) {
+  return apiRequest('/auth/password/forgot', {
+    method: 'POST',
+    body: JSON.stringify({ email, locale }),
+  })
+}
+
+export async function checkPasswordResetLink(token) {
+  return apiRequest('/auth/password/check', {
+    method: 'POST',
+    body: JSON.stringify({ token }),
+  })
+}
+
+export async function resetPassword(token, password) {
+  return apiRequest('/auth/password/reset', {
+    method: 'POST',
+    body: JSON.stringify({ token, password }),
+  })
+}
+
+export async function previewOidcClaim(code) {
+  return apiRequest('/auth/oidc/claim/preview', {
+    method: 'POST',
+    body: JSON.stringify({ code }),
+  })
+}
+
+export async function confirmOidcClaim(code) {
+  return apiRequest('/auth/oidc/claim', {
+    method: 'POST',
+    credentials: 'include',
+    body: JSON.stringify({ code }),
+  })
+}
+
+export async function declineOidcClaim(code) {
+  return apiRequest('/auth/oidc/claim/decline', {
+    method: 'POST',
+    body: JSON.stringify({ code }),
   })
 }

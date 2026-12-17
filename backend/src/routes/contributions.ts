@@ -5,8 +5,10 @@ import { Prisma } from '../generated/prisma/client.js'
 import { z } from 'zod'
 import { env, UPLOAD_BODY_LIMIT } from '../config/env.js'
 import { sanitizeAnnotationContentForRead } from '../lib/annotation-content.js'
-import { AnnotationChangeError, applyAnnotationChange, normalizedAnnotationAfter, releaseRejectedPhotos, validateAnnotationChange } from '../lib/annotation-changes.js'
+import { AnnotationChangeError, applyAnnotationChange, normalizedAnnotationAfter, releaseDeletedAnnotationPhotos, releaseRejectedPhotos, validateAnnotationChange } from '../lib/annotation-changes.js'
 import { softDeletePersonCascade, softDeleteUnionCascade } from '../lib/entity-deletion.js'
+import { actorAskId, discreetIds, revealedByAsk, treeLivingDiscreet, withoutRevealed } from '../lib/family-view.js'
+import { actorAsk } from '../lib/family-asks.js'
 import { removeStoredFile } from '../lib/media-files.js'
 import { canReadTree } from '../lib/tree-access.js'
 import { syncPersonMediaOrder } from '../lib/media-order.js'
@@ -15,7 +17,7 @@ import { mediaPeopleSchema, normalizeMediaPeople, replaceMediaPeople } from '../
 import type { Actor, MembershipRole } from '../types/auth.js'
 import { findParentChildValidationError, findUnionValidationError } from '../utils/relationship-guards.js'
 import { nextSiblingOrder } from '../lib/sibling-order.js'
-import { personPrecisionResets, typedDatePrecisionSchema, unionPrecisionResets } from '../lib/date-precision.js'
+import { createdPrecisions, personPrecisionResets, typedDateEndSchema, typedDatePrecisionSchema, unionPrecisionResets } from '../lib/date-precision.js'
 import { sexOrNull, sexSchema } from '../lib/person-sex.js'
 
 const isoDateRegex = /^\d{4}-\d{2}-\d{2}$/
@@ -85,6 +87,8 @@ const personCreateSchema = z.object({
   deathDate: z.string().regex(isoDateRegex).optional().nullable(),
   birthDatePrecision: typedDatePrecisionSchema,
   deathDatePrecision: typedDatePrecisionSchema,
+  birthDateEnd: typedDateEndSchema,
+  deathDateEnd: typedDateEndSchema,
   isDeceased: z.boolean().optional(),
   toVerify: z.boolean().optional(),
   birthPlace: z.string().max(200).optional().nullable(),
@@ -106,6 +110,8 @@ const personUpdateSchema = z
     deathDate: z.string().regex(isoDateRegex).optional().nullable(),
     birthDatePrecision: typedDatePrecisionSchema,
     deathDatePrecision: typedDatePrecisionSchema,
+    birthDateEnd: typedDateEndSchema,
+    deathDateEnd: typedDateEndSchema,
     isDeceased: z.boolean().optional(),
     toVerify: z.boolean().optional(),
     birthPlace: z.string().max(200).optional().nullable(),
@@ -332,14 +338,17 @@ async function applyContributionChange(
   change: ParsedChange,
   actorUserId: string | null,
   refs: RefMap = new Map(),
-  // Fichiers à effacer une fois la transaction validée (suppression d'une personne)
   filesToRemove: string[] = [],
 ): Promise<{ entityId: string | null }> {
   // Annotation (dessin, texte, sticker, photo posée sur l'arbre) : posée ici, dans la transaction qui accepte
   // la proposition. Avant la 1.5.1, le navigateur du relecteur la posait après coup, et pouvait la perdre.
   if (change.entityType === 'annotation') {
     try {
-      return await applyAnnotationChange(tx, treeId, { action: change.action, entityId: change.entityId, after: change.after }, actorUserId)
+      const applied = await applyAnnotationChange(tx, treeId, { action: change.action, entityId: change.entityId, after: change.after }, actorUserId)
+      if (change.action === 'delete' && change.entityId) {
+        filesToRemove.push(...await releaseDeletedAnnotationPhotos(tx, path.resolve(env.MEDIA_STORAGE_PATH), treeId, [change.entityId]))
+      }
+      return applied
     } catch (error) {
       if (error instanceof AnnotationChangeError) throw new ContributionRouteError(400, error.code)
       throw error
@@ -426,8 +435,7 @@ async function applyContributionChange(
           nickname: toTrimmedStringOrNull(parsed.data.nickname),
           birthDate: toDateOrNull(parsed.data.birthDate),
           deathDate: toDateOrNull(parsed.data.deathDate),
-          birthDatePrecision: parsed.data.birthDate ? parsed.data.birthDatePrecision ?? null : null,
-          deathDatePrecision: parsed.data.deathDate ? parsed.data.deathDatePrecision ?? null : null,
+          ...createdPrecisions(parsed.data),
           isDeceased: !parsed.data.deathDate && Boolean(parsed.data.isDeceased),
           toVerify: Boolean(parsed.data.toVerify),
           birthPlace: toTrimmedStringOrNull(parsed.data.birthPlace),
@@ -950,6 +958,28 @@ async function detectConflict(
   return false
 }
 
+async function hiddenOnMedia(app: FastifyInstance, treeId: string, mediaId: string, ownerPersonId: string, actor: Actor): Promise<Set<string>> {
+  const tags = await app.prisma.mediaPersonTag.findMany({ where: { treeId, mediaId }, select: { personId: true } })
+  const persons = await app.prisma.person.findMany({
+    where: { treeId, deletedAt: null, id: { in: [ownerPersonId, ...tags.map((tag) => tag.personId)] } },
+    select: { id: true, birthDate: true, deathDate: true, isDeceased: true, familyView: true },
+  })
+  return withoutRevealed(discreetIds(persons, await treeLivingDiscreet(app, treeId)), await revealedByAsk(app, treeId, actorAskId(actor)))
+}
+
+async function touchesHiddenPerson(app: FastifyInstance, treeId: string, actor: Actor, changes: Array<{ entityType: string; action: string; entityId?: string | null }>): Promise<boolean> {
+  const ids = changes
+    .filter((change) => change.entityType === 'person' && (change.action === 'update' || change.action === 'delete') && change.entityId)
+    .map((change) => change.entityId as string)
+  if (ids.length === 0) return false
+  const persons = await app.prisma.person.findMany({
+    where: { treeId, deletedAt: null, id: { in: ids } },
+    select: { id: true, birthDate: true, deathDate: true, isDeceased: true, familyView: true },
+  })
+  const hidden = withoutRevealed(discreetIds(persons, await treeLivingDiscreet(app, treeId)), await revealedByAsk(app, treeId, actorAskId(actor)))
+  return hidden.size > 0
+}
+
 async function requireAdminMembership(app: FastifyInstance, actor: Actor, treeId: string) {
   if (!actor || actor.kind !== 'user') {
     throw new ContributionRouteError(401, 'authentication_required')
@@ -978,13 +1008,16 @@ async function requireAdminMembership(app: FastifyInstance, actor: Actor, treeId
   return membership
 }
 
+export function submissionLabel(context: { submittedByLabel: string; signedBy?: string | null }, typed?: string | null): string {
+  return context.signedBy || typed?.trim() || context.submittedByLabel
+}
+
 export async function resolveSubmissionContext(app: FastifyInstance, actor: Actor, treeId: string) {
   if (!actor) {
     throw new ContributionRouteError(401, 'authentication_required')
   }
 
   if (actor.kind === 'tree_access') {
-    // Mot de passe unique : tout accès partagé peut proposer, y compris les jetons « visitor » d'avant
     if (actor.treeId !== treeId) {
       throw new ContributionRouteError(403, 'forbidden')
     }
@@ -1009,11 +1042,16 @@ export async function resolveSubmissionContext(app: FastifyInstance, actor: Acto
     }
 
     const policy = tree.settings?.contributorPolicy ?? 'pending'
+    const ask = await actorAsk(app, treeId, actor.askId)
+    const signedBy = ask?.recipientName ?? null
     return {
       autoStatus: policy === 'direct' ? ('approved' as const) : ('pending' as const),
+      manager: false,
       mode: 'tree_access' as const,
       submittedByUserId: null,
-      submittedByLabel: 'Contributeur',
+      submittedByLabel: signedBy ?? 'Contributeur',
+      signedBy,
+      askId: ask?.id ?? null,
       actorId: null,
       actorType: 'tree_access' as const,
     }
@@ -1051,9 +1089,11 @@ export async function resolveSubmissionContext(app: FastifyInstance, actor: Acto
 
     return {
       autoStatus,
+      manager: hasAdminRight(membership.role),
       mode: 'user' as const,
       submittedByUserId: actor.userId,
       submittedByLabel: actor.email ?? 'Contributeur',
+      askId: null,
       actorId: actor.userId,
       actorType: 'user' as const,
     }
@@ -1088,9 +1128,11 @@ export async function resolveSubmissionContext(app: FastifyInstance, actor: Acto
 
   return {
     autoStatus: policy === 'direct' ? ('approved' as const) : ('pending' as const),
+    manager: false,
     mode: 'tree_access' as const,
     submittedByUserId: actor.userId,
     submittedByLabel: actor.email ?? 'Contributeur',
+    askId: null,
     actorId: actor.userId,
     actorType: 'user' as const,
   }
@@ -1130,11 +1172,16 @@ export const contributionRoutes: FastifyPluginAsync = async (app) => {
         return reply.code(404).send({ error: 'media_not_found' })
       }
 
-      const people = normalizeMediaPeople(payload.data.people)
-      const known = people.length
-        ? await app.prisma.person.count({ where: { treeId, id: { in: people.map((person) => person.personId) }, deletedAt: null } })
+      const hidden = isAdmin ? new Set<string>() : await hiddenOnMedia(app, treeId, mediaId, media.personId, actor)
+      if (hidden.has(media.personId)) {
+        return reply.code(404).send({ error: 'media_not_found' })
+      }
+
+      const sent = normalizeMediaPeople(payload.data.people)
+      const known = sent.length
+        ? await app.prisma.person.count({ where: { treeId, id: { in: sent.map((person) => person.personId) }, deletedAt: null } })
         : 0
-      if (known !== people.length) {
+      if (known !== sent.length) {
         return reply.code(400).send({ error: 'invalid_person_reference' })
       }
 
@@ -1146,12 +1193,15 @@ export const contributionRoutes: FastifyPluginAsync = async (app) => {
       }
 
       const now = new Date()
+      const people: typeof sent = []
       const saved = await app.prisma.$transaction(async (tx) => {
         const before = await tx.mediaPersonTag.findMany({
           where: { treeId, mediaId },
           select: { personId: true, x: true, y: true },
           orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
         })
+        // La famille ne voit pas les personnes discrètes du souvenir : sa liste ne les retire pas
+        people.push(...sent, ...before.filter((tag) => hidden.has(tag.personId) && !sent.some((person) => person.personId === tag.personId)))
         const applied = context.autoStatus === 'approved'
           ? await replaceMediaPeople(tx, treeId, mediaId, people, context.submittedByUserId)
           : null
@@ -1162,7 +1212,8 @@ export const contributionRoutes: FastifyPluginAsync = async (app) => {
             data: {
               treeId,
               submittedByUserId: context.submittedByUserId,
-              submittedByLabel: payload.data.submittedByLabel?.trim() || context.submittedByLabel,
+              submittedByLabel: submissionLabel(context, payload.data.submittedByLabel),
+              askId: context.askId,
               mode: context.mode,
               status: context.autoStatus,
               title: 'Personnes sur un souvenir',
@@ -1197,7 +1248,7 @@ export const contributionRoutes: FastifyPluginAsync = async (app) => {
         return applied
       })
 
-      return reply.send({ status: context.autoStatus, people: saved ?? people })
+      return reply.send({ status: context.autoStatus, people: (saved ?? people).filter((person) => !hidden.has(person.personId)) })
     } catch (error) {
       if (error instanceof ContributionRouteError) {
         return reply.code(error.statusCode).send({ error: error.code })
@@ -1233,7 +1284,10 @@ export const contributionRoutes: FastifyPluginAsync = async (app) => {
     }
 
     try {
-      const context = await resolveSubmissionContext(app, request.actor, params.data.id)
+      const resolved = await resolveSubmissionContext(app, request.actor, params.data.id)
+      const context = resolved.autoStatus === 'approved' && !resolved.manager && await touchesHiddenPerson(app, params.data.id, request.actor, payload.data.changes)
+        ? { ...resolved, autoStatus: 'pending' as const }
+        : resolved
       const now = new Date()
 
       // Une famille n'a jamais des centaines de propositions en attente : au-delà, c'est un envoi en boucle
@@ -1254,7 +1308,8 @@ export const contributionRoutes: FastifyPluginAsync = async (app) => {
           data: {
             treeId: params.data.id,
             submittedByUserId: context.submittedByUserId,
-            submittedByLabel: payload.data.submittedByLabel?.trim() || context.submittedByLabel,
+            submittedByLabel: submissionLabel(context, payload.data.submittedByLabel),
+            askId: context.askId,
             comment: payload.data.comment?.trim() || null,
             mode: context.mode,
             status: context.autoStatus,

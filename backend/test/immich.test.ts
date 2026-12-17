@@ -29,6 +29,9 @@ const { prismaMock } = vi.hoisted(() => ({
     treeImmichConfig: {
       findUnique: vi.fn(),
     },
+    tree: {
+      findUnique: vi.fn().mockResolvedValue(null),
+    },
     mediaItem: {
       aggregate: vi.fn(),
     },

@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto'
-import { mkdir, readdir, readFile, stat, writeFile } from 'node:fs/promises'
+import { mkdir, readdir, readFile, stat, statfs, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 
 import { Prisma } from '../generated/prisma/client.js'
@@ -10,6 +10,7 @@ import { env, MEDIA_UPLOAD_BODY_LIMIT, UPLOAD_BODY_LIMIT } from '../config/env.j
 import {
   applyMediaResponseHeaders,
   extensionForMime,
+  IMAGE_MIME_TYPES,
   InvalidMediaError,
   isImmichAvatarPath,
   isMimeAllowedForType,
@@ -26,12 +27,14 @@ import { computeBlurhash } from '../lib/blurhash.js'
 import { syncPersonMediaOrder } from '../lib/media-order.js'
 import { mediaPeopleSchema, normalizeMediaPeople, replaceMediaPeople } from '../lib/media-people.js'
 import { resolveTreeMediaDirectory } from '../lib/tree-purge.js'
+import { hiddenFromReader, type Reader } from '../lib/family-view.js'
 import { canReadTree, canReadTreeWithMediaToken } from '../lib/tree-access.js'
 import { sendTreeImage, treeImageOf } from '../lib/tree-visual.js'
 import { ensureYoutubeThumbnail } from '../lib/youtube-thumbnail.js'
 import { decodeThumbnailBase64, isVideoFileMime, sanitizeVideoThumbnail, storeMediaThumbnail } from '../lib/media-thumbnail.js'
+import { ensureAvatarThumbnail, ensureMemoryThumbnail, removeAvatarFiles } from '../lib/photo-thumbnail.js'
 import type { MembershipRole } from '../types/auth.js'
-import { ContributionRouteError, resolveSubmissionContext } from './contributions.js'
+import { ContributionRouteError, resolveSubmissionContext, submissionLabel } from './contributions.js'
 import { forgetPendingPhoto, reservePendingPhoto, sweepStalePendingPhotos } from '../lib/annotation-changes.js'
 
 const MAX_IMAGE_BYTES = 5 * 1024 * 1024
@@ -211,15 +214,27 @@ async function treeDiskUsage(treeId: string): Promise<number> {
   return total
 }
 
-// Place disque d'un arbre : total, et part des envois en attente de relecture (limite l'envoi en boucle)
-export async function exceedsStorageQuota(app: FastifyRequest['server'], treeId: string, incomingBytes: number, isPending: boolean): Promise<boolean> {
+export type StorageRefusal = { status: 413 | 507; error: 'storage_quota_exceeded' | 'provisional_quota_exceeded' | 'storage_full' }
+
+// Place disque : celle du serveur d'abord (un disque plein arrête aussi la base), puis celle de l'arbre, plus
+// petite pour un arbre provisoire (ouvert sans compte, donc à la portée d'un script), puis la part des envois
+// en attente de relecture
+export async function storageRefusal(app: FastifyRequest['server'], treeId: string, incomingBytes: number, isPending: boolean): Promise<StorageRefusal | null> {
   const MB = 1024 * 1024
-  if ((await treeDiskUsage(treeId)) + incomingBytes > env.MEDIA_QUOTA_PER_TREE_MB * MB) {
-    return true
+  const disk = await statfs(getStorageRoot()).catch(() => null)
+  if (disk && disk.bavail * disk.bsize - incomingBytes < env.MEDIA_MIN_FREE_DISK_MB * MB) {
+    return { status: 507, error: 'storage_full' }
+  }
+
+  const tree = await app.prisma.tree.findUnique({ where: { id: treeId }, select: { owner: { select: { email: true } } } })
+  const provisional = tree?.owner?.email === null
+  const quotaMb = provisional ? Math.min(env.MEDIA_QUOTA_PROVISIONAL_MB, env.MEDIA_QUOTA_PER_TREE_MB) : env.MEDIA_QUOTA_PER_TREE_MB
+  if ((await treeDiskUsage(treeId)) + incomingBytes > quotaMb * MB) {
+    return { status: 413, error: provisional ? 'provisional_quota_exceeded' : 'storage_quota_exceeded' }
   }
 
   if (!isPending) {
-    return false
+    return null
   }
 
   const pending = await app.prisma.mediaItem.aggregate({
@@ -227,6 +242,8 @@ export async function exceedsStorageQuota(app: FastifyRequest['server'], treeId:
     _sum: { sizeBytes: true },
   })
   return (pending._sum.sizeBytes ?? 0) + incomingBytes > env.MEDIA_PENDING_QUOTA_PER_TREE_MB * MB
+    ? { status: 413, error: 'storage_quota_exceeded' }
+    : null
 }
 
 // Seules les routes d'envoi acceptent un gros corps (fichier en base64), le reste de l'API est à 1 Mo (app.ts).
@@ -271,15 +288,21 @@ async function canReadMedia(app: FastifyRequest['server'], treeId: string, reque
 }
 
 // Compte qui demande un média : celui de la session, sinon celui du jeton médias (lien de partage : aucun)
-async function mediaRequesterUserId(app: FastifyRequest['server'], request: FastifyRequest, token: string | undefined): Promise<string | null> {
-  if (request.actor?.kind === 'user') return request.actor.userId
-  if (!token) return null
+async function mediaReader(app: FastifyRequest['server'], request: FastifyRequest, token: string | undefined): Promise<Reader> {
+  if (request.actor?.kind === 'user') return { userId: request.actor.userId, askId: null }
+  if (request.actor?.kind === 'tree_access') return { userId: null, askId: request.actor.askId ?? null }
+  if (!token) return { userId: null, askId: null }
   try {
-    const payload = await app.jwt.verify<{ kind?: string; userId?: string }>(token)
-    return payload.kind === 'media' && payload.userId ? payload.userId : null
+    const payload = await app.jwt.verify<{ kind?: string; userId?: string; askId?: string }>(token)
+    if (payload.kind !== 'media') return { userId: null, askId: null }
+    return { userId: payload.userId ?? null, askId: payload.askId ?? null }
   } catch {
-    return null
+    return { userId: null, askId: null }
   }
+}
+
+async function mediaRequesterUserId(app: FastifyRequest['server'], request: FastifyRequest, token: string | undefined): Promise<string | null> {
+  return (await mediaReader(app, request, token)).userId
 }
 
 export const mediaRoutes: FastifyPluginAsync = async (app) => {
@@ -413,8 +436,12 @@ export const mediaRoutes: FastifyPluginAsync = async (app) => {
         }
       }
 
-      if (await exceedsStorageQuota(app, params.data.id, prepared.buffer.length + (thumbnail?.length ?? 0), isPending)) {
-        return reply.code(413).send({ error: 'storage_quota_exceeded' })
+      const refused = await storageRefusal(app, params.data.id, prepared.buffer.length + (thumbnail?.length ?? 0), isPending)
+
+      if (refused) {
+
+        return reply.code(refused.status).send({ error: refused.error })
+
       }
     }
 
@@ -428,7 +455,8 @@ export const mediaRoutes: FastifyPluginAsync = async (app) => {
           data: {
             treeId: params.data.id,
             submittedByUserId: contribution.submittedByUserId,
-            submittedByLabel: payload.data.submittedByLabel?.trim() || contribution.submittedByLabel,
+            submittedByLabel: submissionLabel(contribution, payload.data.submittedByLabel),
+            askId: contribution.askId,
             mode: contribution.mode,
             status: contribution.autoStatus,
             title: `Souvenir pour ${person.firstName || person.lastName}`.slice(0, 120),
@@ -663,8 +691,12 @@ export const mediaRoutes: FastifyPluginAsync = async (app) => {
       throw error
     }
 
-    if (await exceedsStorageQuota(app, params.data.id, prepared.buffer.length, false)) {
-      return reply.code(413).send({ error: 'storage_quota_exceeded' })
+    const refused = await storageRefusal(app, params.data.id, prepared.buffer.length, false)
+
+    if (refused) {
+
+      return reply.code(refused.status).send({ error: refused.error })
+
     }
 
     const relativePath = path.posix.join(
@@ -702,8 +734,7 @@ export const mediaRoutes: FastifyPluginAsync = async (app) => {
       },
     })
 
-    // L'ancien portrait ne reste pas sur le disque
-    await removeStoredFile(storageRoot, person.avatarPath)
+    await removeAvatarFiles(storageRoot, person.avatarPath)
 
     await app.prisma.auditLog.create({
       data: {
@@ -761,7 +792,7 @@ export const mediaRoutes: FastifyPluginAsync = async (app) => {
       return reply.code(404).send({ error: 'person_not_found' })
     }
 
-    await removeStoredFile(getStorageRoot(), person?.avatarPath)
+    await removeAvatarFiles(getStorageRoot(), person?.avatarPath)
 
     await app.prisma.auditLog.create({
       data: {
@@ -1096,19 +1127,27 @@ export const mediaRoutes: FastifyPluginAsync = async (app) => {
     return reply.send({ ok: true })
   })
 
-  app.get('/trees/:id/persons/:personId/avatar', async (request, reply) => {
+  async function findReadableAvatar(request: FastifyRequest, reply: FastifyReply) {
     const params = treePersonParamsSchema.safeParse(request.params)
     if (!params.success) {
-      return reply.code(400).send({ error: 'invalid_params' })
+      reply.code(400).send({ error: 'invalid_params' })
+      return null
     }
 
     const query = downloadQuerySchema.safeParse(request.query)
     if (!query.success) {
-      return reply.code(400).send({ error: 'invalid_query' })
+      reply.code(400).send({ error: 'invalid_query' })
+      return null
     }
 
     if (!(await canReadMedia(app, params.data.id, request, query.data.token))) {
-      return reply.code(401).send({ error: 'authentication_required' })
+      reply.code(401).send({ error: 'authentication_required' })
+      return null
+    }
+
+    if (await hiddenFromReader(app, params.data.id, params.data.personId, await mediaReader(app, request, query.data.token))) {
+      reply.code(403).send({ error: 'person_discreet' })
+      return null
     }
 
     const person = await app.prisma.person.findFirst({
@@ -1124,11 +1163,16 @@ export const mediaRoutes: FastifyPluginAsync = async (app) => {
     })
 
     if (!person?.avatarPath) {
-      return reply.code(404).send({ error: 'avatar_not_found' })
+      reply.code(404).send({ error: 'avatar_not_found' })
+      return null
     }
 
+    return { avatarPath: person.avatarPath, avatarMimeType: person.avatarMimeType }
+  }
+
+  async function sendStoredImage(reply: FastifyReply, relativePath: string, mimeType: string | null, downloadName: string) {
     const storageRoot = getStorageRoot()
-    const absolutePath = path.resolve(storageRoot, person.avatarPath)
+    const absolutePath = path.resolve(storageRoot, relativePath)
     if (!absolutePath.startsWith(storageRoot + path.sep)) {
       return reply.code(400).send({ error: 'invalid_media_path' })
     }
@@ -1140,9 +1184,23 @@ export const mediaRoutes: FastifyPluginAsync = async (app) => {
       return reply.code(404).send({ error: 'media_file_missing' })
     }
 
-    applyMediaResponseHeaders(reply, person.avatarMimeType, 'portrait')
-
+    applyMediaResponseHeaders(reply, mimeType, downloadName)
     return reply.send(fileBuffer)
+  }
+
+  app.get('/trees/:id/persons/:personId/avatar', async (request, reply) => {
+    const avatar = await findReadableAvatar(request, reply)
+    if (!avatar) return reply
+    return sendStoredImage(reply, avatar.avatarPath, avatar.avatarMimeType, 'portrait')
+  })
+
+  app.get('/trees/:id/persons/:personId/avatar/thumbnail', async (request, reply) => {
+    const avatar = await findReadableAvatar(request, reply)
+    if (!avatar) return reply
+    const thumbPath = await ensureAvatarThumbnail(getStorageRoot(), avatar.avatarPath)
+    return thumbPath
+      ? sendStoredImage(reply, thumbPath, 'image/jpeg', 'portrait')
+      : sendStoredImage(reply, avatar.avatarPath, avatar.avatarMimeType, 'portrait')
   })
 
   // Photo de l'arbre, à la place de l'icône ou de la lettre. Les gestionnaires seuls, comme les portraits.
@@ -1185,8 +1243,12 @@ export const mediaRoutes: FastifyPluginAsync = async (app) => {
       throw error
     }
 
-    if (await exceedsStorageQuota(app, params.data.id, prepared.buffer.length, false)) {
-      return reply.code(413).send({ error: 'storage_quota_exceeded' })
+    const refused = await storageRefusal(app, params.data.id, prepared.buffer.length, false)
+
+    if (refused) {
+
+      return reply.code(refused.status).send({ error: refused.error })
+
     }
 
     const previous = await app.prisma.tree.findFirst({
@@ -1343,20 +1405,17 @@ export const mediaRoutes: FastifyPluginAsync = async (app) => {
       }
     }
 
+    if (await hiddenFromReader(app, params.data.id, media.personId, await mediaReader(app, request, query.data.token))) {
+      reply.code(403).send({ error: 'person_discreet' })
+      return null
+    }
+
     return media
   }
 
-  app.get('/trees/:id/media/:mediaId', async (request, reply) => {
-    const media = await findReadableMedia(request, reply)
-    if (!media) return reply
-
-    // YouTube videos: filePath is the YouTube URL, redirect the browser
-    if (media.mimeType === 'video/youtube') {
-      return reply.code(302).redirect(media.filePath)
-    }
-
+  async function sendStoredMedia(request: FastifyRequest, reply: FastifyReply, filePath: string, mimeType: string) {
     const storageRoot = getStorageRoot()
-    const absolutePath = path.resolve(storageRoot, media.filePath)
+    const absolutePath = path.resolve(storageRoot, filePath)
     if (!absolutePath.startsWith(storageRoot + path.sep)) {
       return reply.code(400).send({ error: 'invalid_media_path' })
     }
@@ -1366,26 +1425,39 @@ export const mediaRoutes: FastifyPluginAsync = async (app) => {
       return reply.code(404).send({ error: 'media_file_missing' })
     }
 
-    applyMediaResponseHeaders(reply, media.mimeType, path.basename(media.filePath))
+    applyMediaResponseHeaders(reply, mimeType, path.basename(filePath))
     return sendFileWithRanges(request, reply, absolutePath, size)
+  }
+
+  app.get('/trees/:id/media/:mediaId', async (request, reply) => {
+    const media = await findReadableMedia(request, reply)
+    if (!media) return reply
+
+    if (media.mimeType === 'video/youtube') {
+      return reply.code(302).redirect(media.filePath)
+    }
+
+    return sendStoredMedia(request, reply, media.filePath, media.mimeType)
   })
 
-  // Miniature d'une vidéo, servie par Parenthèse. YouTube : le navigateur ne contacte pas YouTube avant la lecture, et
-  // un souvenir ajouté avant la miniature la reçoit à sa première demande. Fichier vidéo : l'image prise par le
-  // navigateur à l'envoi, ou plus tard chez qui gère l'arbre (PUT ci-dessous). Pas de miniature : 404, la bande de
-  // film reste.
   app.get('/trees/:id/media/:mediaId/thumbnail', async (request, reply) => {
     const media = await findReadableMedia(request, reply)
     if (!media) return reply
     const isYoutube = media.mimeType === 'video/youtube'
-    if (!isYoutube && !isVideoFileMime(media.mimeType)) {
+    const isPhoto = (IMAGE_MIME_TYPES as readonly string[]).includes(media.mimeType)
+    if (!isYoutube && !isPhoto && !isVideoFileMime(media.mimeType)) {
       return reply.code(404).send({ error: 'thumbnail_not_found' })
     }
 
     const storageRoot = getStorageRoot()
-    const thumbPath = media.thumbPath ?? (isYoutube ? await ensureYoutubeThumbnail(app.prisma, storageRoot, media) : null)
+    const thumbPath = media.thumbPath
+      ?? (isYoutube ? await ensureYoutubeThumbnail(app.prisma, storageRoot, media) : null)
+      ?? (isPhoto ? await ensureMemoryThumbnail(app.prisma, storageRoot, media) : null)
     const absolutePath = thumbPath ? path.resolve(storageRoot, thumbPath) : null
     const size = absolutePath && absolutePath.startsWith(storageRoot + path.sep) ? await storedFileSize(absolutePath) : null
+    if (isPhoto && size === null) {
+      return sendStoredMedia(request, reply, media.filePath, media.mimeType)
+    }
     if (!absolutePath || size === null) {
       return reply.code(404).send({ error: 'thumbnail_not_found' })
     }
@@ -1428,8 +1500,9 @@ export const mediaRoutes: FastifyPluginAsync = async (app) => {
     if (!thumbnail) {
       return reply.code(400).send({ error: 'invalid_thumbnail' })
     }
-    if (await exceedsStorageQuota(app, params.data.id, thumbnail.length, false)) {
-      return reply.code(413).send({ error: 'storage_quota_exceeded' })
+    const refused = await storageRefusal(app, params.data.id, thumbnail.length, false)
+    if (refused) {
+      return reply.code(refused.status).send({ error: refused.error })
     }
     const thumbPath = await storeMediaThumbnail(app.prisma, getStorageRoot(), media, thumbnail)
     if (!thumbPath) {
@@ -1506,8 +1579,12 @@ export const mediaRoutes: FastifyPluginAsync = async (app) => {
       throw error
     }
 
-    if (await exceedsStorageQuota(app, params.data.id, prepared.buffer.length, false)) {
-      return reply.code(413).send({ error: 'storage_quota_exceeded' })
+    const refused = await storageRefusal(app, params.data.id, prepared.buffer.length, false)
+
+    if (refused) {
+
+      return reply.code(refused.status).send({ error: refused.error })
+
     }
 
     const photoId = randomUUID()

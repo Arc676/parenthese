@@ -121,10 +121,21 @@ export function translate(lang, fr) {
   return has(fallback, fr) ? fallback[fr] : fr
 }
 
+const ELIDING = /^[aeiouyhàâäéèêëîïôöûüœæ]/i
+
+export const elides = (word) => ELIDING.test(String(word ?? '').trim())
+
+export function frenchElision(text, vars) {
+  return text.replace(/(?<!\p{L})([Dd]e|[Qq]ue)(\s(?:<em>)?)\{(\w+)\}/gu, (match, word, gap, name) => (
+    name in vars && elides(vars[name]) ? `${word.slice(0, word.length === 2 ? 1 : 2)}’${gap.slice(1)}{${name}}` : match
+  ))
+}
+
 export function t(fr, vars) {
   const text = translate(locale, fr)
   if (!vars) return text
-  return text.replace(/\{(\w+)\}/g, (match, name) => (name in vars ? String(vars[name]) : match))
+  const template = locale === 'fr' ? frenchElision(text, vars) : text
+  return template.replace(/\{(\w+)\}/g, (match, name) => (name in vars ? String(vars[name]) : match))
 }
 
 export function setLocale(next) {

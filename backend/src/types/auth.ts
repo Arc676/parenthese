@@ -6,10 +6,9 @@ export type UserJwtPayload = {
   sub: string
   jti: string
   userId: string
-  // null pour un compte provisoire (lib/provisional-account.ts)
   email: string | null
-  // Posé par la signature (secondes) : sert au refus des sessions antérieures à SESSIONS_NOT_BEFORE
   iat?: number
+  sv?: number
 }
 
 export type TreeAccessJwtPayload = {
@@ -18,6 +17,7 @@ export type TreeAccessJwtPayload = {
   treeId: string
   role: TreeAccessRole
   accessVersion: number
+  askId?: string
 }
 
 // Lecture seule des médias d'un arbre, dans l'adresse des images (voir lib/tree-access.ts)
@@ -27,6 +27,7 @@ export type MediaJwtPayload = {
   treeId: string
   userId?: string
   accessVersion?: number
+  askId?: string
 }
 
 // Passage d'une connexion OIDC à l'app (60 s, à usage unique, échangé sur /auth/oidc/exchange) : jamais une session
@@ -44,7 +45,17 @@ export type OidcLinkJwtPayload = {
   jti: string
 }
 
-export type AnyJwtPayload = UserJwtPayload | TreeAccessJwtPayload | MediaJwtPayload | OidcHandoffJwtPayload | OidcLinkJwtPayload
+export type OidcClaimJwtPayload = {
+  kind: 'oidc_claim'
+  sub: string
+  jti: string
+  issuer: string
+  subject: string
+  email: string
+  adopt?: string
+}
+
+export type AnyJwtPayload = UserJwtPayload | TreeAccessJwtPayload | MediaJwtPayload | OidcHandoffJwtPayload | OidcLinkJwtPayload | OidcClaimJwtPayload
 
 export type UserActor = {
   kind: 'user'
@@ -57,6 +68,7 @@ export type TreeAccessActor = {
   treeId: string
   role: TreeAccessRole
   accessVersion: number
+  askId?: string
 }
 
 export type Actor = UserActor | TreeAccessActor | null

@@ -1,14 +1,15 @@
-import { fullNameLabel, shortNameLabel } from '../utils/personName.js'
+import { treeNameLabel } from '../utils/personName.js'
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Search, UserPlus, X } from 'lucide-react'
+import { Check, Search, UserPlus, X } from 'lucide-react'
 import './FamilyOnboarding.css'
 import { t } from '../i18n/index.js'
 import { readContributorName } from '../utils/contributorName.js'
-import { candidateLabels } from '../utils/selfMatch.js'
+import { NavMenuItem } from './navbar/NavMenu.jsx'
 import PortraitThumb from './PortraitThumb.jsx'
+import NoPhotoPortrait from './NoPhotoPortrait.jsx'
+import { candidateLine, lifeYears } from '../utils/candidateLine.js'
+import { Button } from '../ui'
 
-// Accueil de la famille arrivée par le lien qui porte la clé (flow invité, validé le 20/11) : le nom de l'arbre,
-// le prénom, facultatif, et « Voir l'arbre ». Le prénom signe les visites et les envois, et sert à « C'est vous ? ».
 export function FamilyWelcome({ visible, treeName, askName = true, onLook }) {
   const [name, setName] = useState(() => readContributorName())
 
@@ -49,40 +50,60 @@ export function FamilyWelcome({ visible, treeName, askName = true, onLook }) {
           </div>
         )}
         <div className="fo-foot">
-          <button type="submit" className="pz-btn pz-btn--primary pz-btn--block fo-big">{t("Voir l'arbre")}</button>
+          <Button type="submit" block className="fo-big">{t('Voir l’arbre')}</Button>
         </div>
       </form>
     </div>
   )
 }
 
-// « C'est vous, Claire ? » : posée sur l'arbre, la personne trouvée au centre et sélectionnée. Plusieurs personnes portent ce
-// prénom : chacune a son bouton, avec son nom et son année (candidateLabels).
-// anchor : sur ordinateur, le bas du prénom de la personne trouvée ; la question se pose juste dessous
-export function SelfAsk({ candidates = [], anchor = null, parentsOf, onConfirm, onDecline }) {
-  if (!candidates.length) return null
-  const labels = candidateLabels(candidates, parentsOf)
-  const single = candidates.length === 1 ? candidates[0] : null
-  const anchored = single && anchor
+export function SelfAsk({ open = false, candidates = [], people = [], previewId = null, parentsOf, onPreview, onConfirm, onDecline }) {
+  const [query, setQuery] = useState('')
+  const matches = useMemo(() => {
+    const words = normalize(query).split(/\s+/).filter(Boolean)
+    if (!words.length) return null
+    return people.filter((person) => {
+      const name = normalize(`${person.firstName || ''} ${person.lastName || ''} ${person.birthName || ''}`)
+      return words.every((word) => name.includes(word))
+    }).slice(0, 40)
+  }, [people, query])
+  if (!open) return null
+  const list = matches ?? candidates
+  const shown = people.find((person) => String(person.id) === String(previewId)) || null
   return (
-    <div
-      className={`fo-self${anchored ? ' fo-self--anchored' : ''}`}
-      style={anchored ? { left: `${anchor.x}px`, top: `${anchor.y}px` } : undefined}
-      role="dialog"
-      aria-labelledby="foSelfTitle"
-    >
-      <h2 id="foSelfTitle" className="fo-self-title">
-        {single ? t("C'est vous, {name} ?", { name: shortNameLabel(single) }) : t("C'est vous ?")}
-      </h2>
+    <div className="navm-pop fo-self" role="dialog" aria-labelledby="foSelfTitle">
+      <h2 id="foSelfTitle" className="fo-self-title">{t('Où êtes-vous dans l’arbre ?')}</h2>
+      <input
+        className="fo-self-search"
+        type="search"
+        value={query}
+        onChange={(event) => setQuery(event.target.value)}
+        placeholder={t('Votre prénom ou votre nom')}
+        aria-label={t('Votre prénom ou votre nom')}
+        autoComplete="off"
+      />
+      <div className="fo-self-list">
+        {list.length === 0 ? (
+          matches && <p className="pz-small fo-self-empty">{t('Personne ne correspond à cette recherche.')}</p>
+        ) : list.map((person) => {
+          const sub = candidateLine(person, parentsOf?.(person) || [])
+          const active = shown && String(person.id) === String(shown.id)
+          return (
+            <NavMenuItem
+              key={person.id}
+              className={active ? 'is-active' : ''}
+              icon={<span className="fo-self-thumb">{person.photo ? <PortraitThumb src={person.photo} crop={person.avatarCrop} /> : <NoPhotoPortrait person={person} />}</span>}
+              label={treeNameLabel(person)}
+              sub={sub || null}
+              right={active ? <Check size={16} strokeWidth={2.2} className="fo-self-check" aria-hidden="true" /> : null}
+              onSelect={() => onPreview?.(person.id)}
+            />
+          )
+        })}
+      </div>
       <div className="fo-self-actions">
-        {single ? (
-          <button type="button" className="pz-btn pz-btn--primary" onClick={() => onConfirm?.(single)}>{t("C'est moi")}</button>
-        ) : candidates.map((person, index) => (
-          <button key={person.id} type="button" className="pz-btn pz-btn--secondary" onClick={() => onConfirm?.(person)}>
-            {labels[index]}
-          </button>
-        ))}
-        <button type="button" className="pz-btn pz-btn--secondary" onClick={onDecline}>{t('Non')}</button>
+        <Button disabled={!shown} onClick={() => onConfirm?.(shown)}>{t("C'est moi")}</Button>
+        <Button variant="ghost" onClick={onDecline}>{list.length === 0 ? t('Plus tard') : t("Ce n'est pas moi")}</Button>
       </div>
     </div>
   )
@@ -92,13 +113,7 @@ function normalize(value) {
   return String(value || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim()
 }
 
-function lifeYears(person) {
-  if (!person.birthYear) return ''
-  return person.deathYear ? `${person.birthYear} – ${person.deathYear}` : String(person.birthYear)
-}
-
-// « Pour qui ? » : on choisit la personne avant d'ajouter le souvenir
-export function SouvenirPicker({ visible, persons = [], rootPersonId = null, onPick, onAddPerson, onClose }) {
+export function SouvenirPicker({ visible, persons = [], homeId = null, onPick, onAddPerson, onClose }) {
   const [query, setQuery] = useState('')
   const inputRef = useRef(null)
 
@@ -114,8 +129,7 @@ export function SouvenirPicker({ visible, persons = [], rootPersonId = null, onP
   const results = useMemo(() => {
     const q = normalize(query)
     if (!q) {
-      // Sans recherche : la personne de départ puis celles qui ont un portrait
-      const root = persons.find((p) => String(p.id) === String(rootPersonId))
+      const root = persons.find((p) => String(p.id) === String(homeId))
       const withPhoto = persons.filter((p) => p !== root && p.photo)
       return [root, ...withPhoto].filter(Boolean).slice(0, 6)
     }
@@ -126,7 +140,7 @@ export function SouvenirPicker({ visible, persons = [], rootPersonId = null, onP
         return words.every((w) => full.includes(w))
       })
       .slice(0, 20)
-  }, [persons, query, rootPersonId])
+  }, [persons, query, homeId])
 
   if (!visible) return null
 
@@ -157,8 +171,6 @@ export function SouvenirPicker({ visible, persons = [], rootPersonId = null, onP
           />
         </label>
 
-        {!query.trim() && results.length > 0 && <p className="fo-hint">{t('Ou choisissez ici')}</p>}
-
         <ul className="fo-list">
           {results.map((person) => (
             <li key={person.id}>
@@ -167,7 +179,7 @@ export function SouvenirPicker({ visible, persons = [], rootPersonId = null, onP
                   {person.photo ? <PortraitThumb src={person.photo} crop={person.avatarCrop} /> : <span>{person.firstName?.[0] || '?'}</span>}
                 </span>
                 <span className="fo-name">
-                  <strong>{fullNameLabel(person)}</strong>
+                  <strong>{treeNameLabel(person)}</strong>
                   {lifeYears(person) && <small>{lifeYears(person)}</small>}
                 </span>
               </button>

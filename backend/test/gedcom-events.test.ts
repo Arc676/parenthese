@@ -96,3 +96,18 @@ describe('événements d’un couple', () => {
     expect(extras.events[0]).toMatchObject({ sources: 'Registre des mariages de Limoges', place: null })
   })
 })
+
+describe('naissance et décès incertains lus dans un GEDCOM (choix 03)', () => {
+  const read = (birth: string, death: string) => {
+    const nodes = parseGedcom(['0 @I9@ INDI', '1 NAME Jeanne /MARTIN/', '1 BIRT', `2 DATE ${birth}`, '1 DEAT', `2 DATE ${death}`].join('\n'))
+    return personExtras(nodes.find((n) => n.tag === 'INDI')! as never, indexGedcomRecords(nodes))
+  }
+
+  it('garde avant, après et la fin de « entre »', () => {
+    expect(read('BET 1900 AND 1910', 'AFT 14 JUL 1945')).toMatchObject({
+      birthDatePrecision: 'between', birthDateEnd: new Date('1910-01-01T00:00:00.000Z'),
+      deathDatePrecision: 'after', deathDateEnd: null,
+    })
+    expect(read('BEF 1900', 'ABT 1960')).toMatchObject({ birthDatePrecision: 'before', deathDatePrecision: 'about' })
+  })
+})

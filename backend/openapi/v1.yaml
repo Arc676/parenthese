@@ -686,6 +686,38 @@ paths:
                 $ref: '#/components/schemas/ErrorResponse'
 
   /auth/me:
+    patch:
+      tags: [Auth]
+      summary: Change the first name of the current account
+      security:
+        - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [firstName]
+              properties:
+                firstName:
+                  type: string
+                  minLength: 1
+                  maxLength: 60
+      responses:
+        '200':
+          description: First name saved
+        '400':
+          description: Empty or too long first name
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Authentication required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
     delete:
       tags: [Auth]
       summary: Permanently delete the current account

@@ -42,7 +42,7 @@ describe('PersonCard, onglet Infos', () => {
   })
 
   // Le statut montre les deux choix, celui qui vaut est coché (live du 22/11 : « En vie » seul ne disait pas qu'on pouvait le changer)
-  const statusButtons = (html) => [...html.matchAll(/<button[^>]*role="radio"[^>]*aria-checked="(true|false)"[^>]*>([^<]+)<\/button>/g)]
+  const statusButtons = (html) => [...html.matchAll(/<button[^>]*role="radio"[^>]*data-value="(?:true|false)"[^>]*aria-checked="(true|false)"[^>]*>([^<]+)<\/button>/g)]
     .map(([, checked, label]) => ({ label, checked: checked === 'true' }))
 
   it('en modification, le statut offre « En vie » et « Décédé(e) », la personne vivante sur « En vie »', () => {
@@ -68,6 +68,15 @@ describe('PersonCard, onglet Infos', () => {
     expect(html).not.toContain('pc-fill-chip')
     expect(html).toContain('Lieu de décès')
     expect(html).toContain('Nantes')
+  })
+
+  it('en modification, une date incertaine est un seul champ qui la dit en mots, sans sélecteur', () => {
+    const html = render({ ...sparse, deathDate: '1945-01-01', deathDatePrecision: 'after' }, true)
+    const row = html.slice(html.indexOf('data-pc-field="deathYear"'), html.indexOf('data-pc-field="deathPlace"'))
+    expect(row.match(/<input[^>]*>/g)).toHaveLength(1)
+    expect(row).toContain('value="après 1945"')
+    expect(row).toContain('Après 1945')
+    expect(row).not.toContain('role="radio"')
   })
 
   it('en lecture, le lieu de décès absent n’a pas de ligne', () => {

@@ -4,9 +4,9 @@ import { useMemo, useState } from 'react'
 import { X } from 'lucide-react'
 import './AccountScreens.css'
 import { t } from '../i18n/index.js'
-import { initialOf } from '../utils/initial.js'
 import PortraitThumb from './PortraitThumb.jsx'
 import NoPhotoPortrait from './NoPhotoPortrait.jsx'
+import { Badge } from '../ui'
 
 const AccountPanel = ({
   visible,
@@ -53,17 +53,6 @@ const AccountPanel = ({
           <X size={18} aria-hidden="true" />
         </button>
 
-        <div className="ap-linked">
-          <span className="ap-avatar" aria-hidden="true">
-            {linkedPerson?.photo ? <PortraitThumb src={linkedPerson.photo} crop={linkedPerson.avatarCrop} /> : initialOf(linkedPerson?.firstName || userDisplayName, 'C')}
-          </span>
-          <p className="pz-small">
-            {linkedPerson
-              ? t('Vous apparaissez dans cet arbre sous ce nom et avec cette photo.')
-              : t('Dites-nous qui vous êtes dans cet arbre, votre nom et votre photo viendront de votre fiche.')}
-          </p>
-        </div>
-
         <div className="ap-pick">
           <div className="pz-field">
             <label htmlFor="accountPanelSearch">{t('Je suis cette personne')}</label>
@@ -77,28 +66,30 @@ const AccountPanel = ({
             />
           </div>
 
-          <div className="ap-list">
-            {filteredPeople.length === 0 ? (
-              <p className="pz-small ap-empty">{t('Personne ne correspond à cette recherche.')}</p>
-            ) : (
-              filteredPeople.map((person) => {
-                const isSelected = String(selectedPersonId) === String(person.id)
-                return (
-                  <button
-                    key={person.id}
-                    type="button"
-                    className={`ap-item ${isSelected ? 'is-active' : ''}`}
-                    onClick={() => onSelectPerson?.(person.id)}
-                  >
-                    <span className="ap-item-avatar" aria-hidden="true">
-                      {person.photo ? <PortraitThumb src={person.photo} crop={person.avatarCrop} /> : <NoPhotoPortrait />}
-                    </span>
-                    <span className="ap-item-name"><PersonName person={person} /></span>
-                    {isSelected && <span className="pz-tag pz-tag--accent">{t("C'est moi")}</span>}
-                  </button>
-                )
-              })
-            )}
+          <div className="ap-list-cadre">
+            <div className="ap-list">
+              {filteredPeople.length === 0 ? (
+                <p className="pz-small ap-empty">{t('Personne ne correspond à cette recherche.')}</p>
+              ) : (
+                filteredPeople.map((person) => {
+                  const isSelected = String(selectedPersonId) === String(person.id)
+                  return (
+                    <button
+                      key={person.id}
+                      type="button"
+                      className={`ap-item ${isSelected ? 'is-active' : ''}`}
+                      onClick={() => onSelectPerson?.(person.id)}
+                    >
+                      <span className="ap-item-avatar" aria-hidden="true">
+                        {person.photo ? <PortraitThumb src={person.photo} crop={person.avatarCrop} /> : <NoPhotoPortrait person={person} />}
+                      </span>
+                      <span className="ap-item-name"><PersonName person={person} /></span>
+                      {isSelected && <Badge tone="accent">{t("C'est moi")}</Badge>}
+                    </button>
+                  )
+                })
+              )}
+            </div>
           </div>
         </div>
 
@@ -109,7 +100,6 @@ const AccountPanel = ({
                 {t("Ce n'est plus moi")}
               </button>
             )}
-            {/* Vos arbres, déconnexion et suppression du compte : l'écran du compte, joignable d'ici */}
             {onManageAccount && (
               <button type="button" className="pz-btn pz-btn--ghost pz-btn--sm ap-manage" onClick={onManageAccount}>
                 {t('Gérer mon compte')}

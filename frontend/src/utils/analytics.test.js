@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { scrubAnalyticsEvent, scrubTreeSlug, toInteractionMediaType, toJourneyRole, toOpaqueTreeId } from './analytics'
+import { scrubAnalyticsEvent, scrubSecretPaths, toInteractionMediaType, toJourneyRole, toOpaqueTreeId } from './analytics'
 
 describe('analytics helpers', () => {
   it('maps journey roles for shared visitors', () => {
@@ -22,11 +22,13 @@ describe('analytics helpers', () => {
   })
 
   it('never lets a tree slug leave the browser', () => {
-    expect(scrubTreeSlug('https://app.parenthese.io/arbre/dupont-x7Kq?ref=1#p')).toBe('https://app.parenthese.io/arbre/:slug?ref=1#p')
-    expect(scrubTreeSlug('/arbre/dupont-x7Kq')).toBe('/arbre/:slug')
-    expect(scrubTreeSlug('https://x.io/?return_url=https%3A%2F%2Fapp.parenthese.io%2Farbre%2Fdupont%2Dx7Kq&a=1'))
+    expect(scrubSecretPaths('https://app.parenthese.io/arbre/dupont-x7Kq?ref=1#p')).toBe('https://app.parenthese.io/arbre/:slug?ref=1#p')
+    expect(scrubSecretPaths('/arbre/dupont-x7Kq')).toBe('/arbre/:slug')
+    expect(scrubSecretPaths('https://x.io/?return_url=https%3A%2F%2Fapp.parenthese.io%2Farbre%2Fdupont%2Dx7Kq&a=1'))
       .toBe('https://x.io/?return_url=https%3A%2F%2Fapp.parenthese.io%2Farbre%2F%3Aslug&a=1')
-    expect(scrubTreeSlug('/aide/')).toBe('/aide/')
+    expect(scrubSecretPaths('/aide/')).toBe('/aide/')
+    expect(scrubSecretPaths('https://app.parenthese.io/invitation/Ab3_xYz-0123456789abcd?x=1')).toBe('https://app.parenthese.io/invitation/:token?x=1')
+    expect(scrubSecretPaths('https://x.io/?u=https%3A%2F%2Fapp.parenthese.io%2Finvitation%2FAb3_xYz-0123456789abcd')).toBe('https://x.io/?u=https%3A%2F%2Fapp.parenthese.io%2Finvitation%2F%3Atoken')
 
     const event = scrubAnalyticsEvent({
       event: 'tree_viewed',

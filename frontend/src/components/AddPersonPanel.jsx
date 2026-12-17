@@ -4,7 +4,7 @@ import { UserPlus, X, Search, ChevronDown } from 'lucide-react'
 import './AddPersonPanel.css'
 import PzBusy from './PzBusy.jsx'
 import { t } from '../i18n/index.js'
-import { fullNameLabel, isSurnameUppercase } from '../utils/personName.js'
+import { isSurnameUppercase, treeNameLabel } from '../utils/personName.js'
 import PersonName from './PersonName.jsx'
 import { SEX_CHOICES } from '../utils/personSex.js'
 import { findLikelyDuplicates } from '../utils/duplicates.js'
@@ -16,7 +16,6 @@ import { dateWarnings, datePrecisionsOf } from '../utils/dateInput.js'
 import { presumedDeceased } from '../utils/lifeStatus.js'
 import LifeStatusChoice from './LifeStatusChoice.jsx'
 
-// « Plus de détails » reste ouvert pour qui l'a ouvert une fois (préférence de ce navigateur)
 const DETAILS_KEY = 'pz-ajout-details'
 function readDetailsOpen() {
   try { return localStorage.getItem(DETAILS_KEY) === '1' } catch { return false }
@@ -25,34 +24,8 @@ function writeDetailsOpen(open) {
   try { localStorage.setItem(DETAILS_KEY, open ? '1' : '0') } catch { /* stockage indisponible : la valeur reste en mémoire */ }
 }
 
-/**
- * Panneau slide-in gauche pour ajouter une personne
- * Visible uniquement en mode édition
- *
- * Features:
- * - Slide-in depuis la gauche (400px desktop, 90% mobile)
- * - Focus auto sur Prénom à l'ouverture
- * - Validation temps-réel (required)
- * - Section Relations avec dropdown searchable
- * - Reste ouvert après ajout réussi (reset form)
- *
- * @param {Object} props
- * @param {boolean} props.visible - Afficher le panneau
- * @param {Array} props.persons - Liste des personnes existantes pour les relations
- * @param {boolean} props.loading - Soumission en cours
- * @param {string} props.error - Message d'erreur
- * @param {Function} props.onSubmit - Handler soumission (formData)
- * @param {Function} props.onClose - Handler fermeture
- */
-/**
- * @param {Object} props.prefill - ouverture depuis une fiche (1.5.1) : { nonce, firstName, lastName, relation: { type, personId, personName } }
- *   kin (#245) : le lien est connu, le formulaire est court. { type, person, sex (imposé ou null), coParentId,
- *   siblingIds (frères et sœurs qui reçoivent le même second parent) }
- * @param {Function} props.onOpenPerson - « Ouvrir sa fiche » sous l'alerte de doublon
- */
-function AddPersonPanel({ visible, persons = [], loading = false, error = '', onSubmit, onClose, prefill = null, onOpenPerson = null }) {
+function AddPersonPanel({ visible, persons = [], loading = false, error = '', onSubmit, onClose, prefill = null, onOpenPerson = null, onWhoSees = null, discreetByDefault = false }) {
   const [firstName, setFirstName] = useState('')
-  // Prénom inconnu : enregistré vide, affiché « Prénom inconnu » dans l'arbre et la fiche
   const [unknownFirstName, setUnknownFirstName] = useState(false)
   const [lastName, setLastName] = useState('')
   const [birthName, setBirthName] = useState('')
@@ -60,37 +33,28 @@ function AddPersonPanel({ visible, persons = [], loading = false, error = '', on
   const [sex, setSex] = useState(null)
   const [birthDate, setBirthDate] = useState('')
   const [deathDate, setDeathDate] = useState('')
-  // « vers 1920 », « mars 1950 » : la précision tapée avec la date
   const [birthDatePrecision, setBirthDatePrecision] = useState(null)
   const [deathDatePrecision, setDeathDatePrecision] = useState(null)
+  const [dateEnds, setDateEnds] = useState({ birth: null, death: null })
   const warnings = dateWarnings({ birthDate, deathDate, birthDatePrecision, deathDatePrecision })
-  // En vie ou décédé(e), en vue dès le début du formulaire (live du 22/11). Décédé(e) sans date : date inconnue (#77).
-  // Née il y a plus de 110 ans : décédée d'office, tant qu'on n'a pas choisi soi-même
   const [deceased, setDeceased] = useState(false)
   const [statusTouched, setStatusTouched] = useState(false)
-  // Lien d'enfant ou de parent : la personne qui est l'enfant du lien a été adoptée
   const [adopted, setAdopted] = useState(false)
-  // Les champs de date gardent leur texte : on les recrée après chaque ajout
   const [dateFieldsKey, setDateFieldsKey] = useState(0)
   const [relations, setRelations] = useState([])
   const [relationSearch, setRelationSearch] = useState('')
   const [relationDropdownOpen, setRelationDropdownOpen] = useState(false)
   const [selectedRelationType, setSelectedRelationType] = useState('parent')
   const [touched, setTouched] = useState({})
-  // Prénom inconnu sans nom de famille : la personne n'aurait aucun nom
   const [justAdded, setJustAdded] = useState(false)
-  // Formulaire court (#245) : ouvert depuis une case « ? », le « + » ou une fiche, le lien est déjà connu
   const [kin, setKin] = useState(null)
   const [detailsOpen, setDetailsOpen] = useState(readDetailsOpen)
   const [sexMissing, setSexMissing] = useState(false)
-  // Le nom proposé d'office : remplacé quand le lien change, gardé dès qu'on l'a tapé soi-même
   const [autoLastName, setAutoLastName] = useState('')
 
   const firstNameRef = useRef(null)
   const panelRef = useRef(null)
 
-  // Ouvert depuis une fiche : le lien avec la personne est déjà là, et le nom de famille proposé pour un enfant
-  // ou un frère ou une sœur (modifiable). Avant, il fallait rechercher à nouveau la personne qu'on venait de quitter.
   useEffect(() => {
     if (!prefill) { setKin(null); return }
     if (!prefill.nonce) return
@@ -121,17 +85,14 @@ function AddPersonPanel({ visible, persons = [], loading = false, error = '', on
     }
   }, [prefill?.nonce, prefill === null]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Doublon probable : même prénom et même nom qu'une personne de l'arbre
   const duplicates = unknownFirstName ? [] : findLikelyDuplicates(persons, firstName, lastName)
 
-  // Focus sur Prénom à l'ouverture
   useEffect(() => {
     if (visible) {
       setTimeout(() => firstNameRef.current?.focus(), 300)
     }
   }, [visible])
 
-  // ESC pour fermer
   useEffect(() => {
     if (!visible) return
 
@@ -145,7 +106,6 @@ function AddPersonPanel({ visible, persons = [], loading = false, error = '', on
     return () => document.removeEventListener('keydown', handleKeyDown)
   }, [visible, onClose])
 
-  // Fermer dropdown relation au clic extérieur
   useEffect(() => {
     if (!relationDropdownOpen) return
 
@@ -159,7 +119,6 @@ function AddPersonPanel({ visible, persons = [], loading = false, error = '', on
     return () => document.removeEventListener('mousedown', handleClick)
   }, [relationDropdownOpen])
 
-  // Reset form après ajout réussi
   useEffect(() => {
     if (justAdded && !loading && !error) {
       setFirstName('')
@@ -190,12 +149,11 @@ function AddPersonPanel({ visible, persons = [], loading = false, error = '', on
   })
 
   const handleAddRelation = (person) => {
-    // Éviter les doublons
     if (relations.some((r) => r.personId === person.id)) return
 
     setRelations((prev) => [
       ...prev,
-      { personId: person.id, personName: fullNameLabel(person), type: selectedRelationType },
+      { personId: person.id, personName: treeNameLabel(person), type: selectedRelationType },
     ])
     setRelationSearch('')
     setRelationDropdownOpen(false)
@@ -205,9 +163,10 @@ function AddPersonPanel({ visible, persons = [], loading = false, error = '', on
     setRelations((prev) => prev.filter((r) => r.personId !== personId))
   }
 
-  const changeBirthDate = (date, precision) => {
+  const changeBirthDate = (date, precision, end) => {
     setBirthDate(date)
     setBirthDatePrecision(precision)
+    setDateEnds((prev) => ({ ...prev, birth: end }))
     if (!statusTouched) setDeceased(presumedDeceased(date))
   }
   const chooseStatus = (value) => {
@@ -217,11 +176,10 @@ function AddPersonPanel({ visible, persons = [], loading = false, error = '', on
 
   const handleSubmit = (e) => {
     e.preventDefault()
-    // En vie : une date de décès tapée avant de changer d'avis ne part pas
     const keptDeath = deceased ? deathDate : ''
     const lifeFields = {
       deathDate: keptDeath || null,
-      ...datePrecisionsOf({ birthDate, deathDate: keptDeath, birthDatePrecision, deathDatePrecision }),
+      ...datePrecisionsOf({ birthDate, deathDate: keptDeath, birthDatePrecision, deathDatePrecision, birthDateEnd: dateEnds.birth, deathDateEnd: dateEnds.death }),
       isDeceased: deceased && !keptDeath,
     }
 
@@ -240,7 +198,6 @@ function AddPersonPanel({ visible, persons = [], loading = false, error = '', on
     setJustAdded(true)
 
     if (kin) {
-      // La mère : le champ court porte son nom de naissance, le détail son nom d'usage
       const isMother = kin.type === 'parent' && sex === 'female'
       const shortName = lastName.trim()
       const otherName = birthName.trim()
@@ -248,9 +205,7 @@ function AddPersonPanel({ visible, persons = [], loading = false, error = '', on
         ? { lastName: otherName, birthName: shortName || null }
         : isMother ? { lastName: shortName, birthName: null } : { lastName: shortName, birthName: otherName || null }
       const kinRelations = relations.map((rel) => ({ ...rel, adopted: false }))
-      // Le second parent forme un couple avec le premier : l'arbre les dessine ensemble, sans « Inconnu »
       if (kin.type === 'parent' && kin.coParentId != null) kinRelations.push({ personId: kin.coParentId, personName: '', type: 'spouse' })
-      // Les frères et sœurs qui n'avaient que ce premier parent reçoivent aussi le second
       if (kin.type === 'parent') {
         for (const siblingId of kin.siblingIds || []) kinRelations.push({ personId: siblingId, personName: '', type: 'parent', adopted: false })
       }
@@ -275,7 +230,6 @@ function AddPersonPanel({ visible, persons = [], loading = false, error = '', on
       sex,
       birthDate: birthDate || null,
       ...lifeFields,
-      // Adopté(e) : s'applique aux liens d'enfant ou de parent de cette fiche
       relations: relations.map((rel) => ({ ...rel, adopted: adopted && (rel.type === 'child' || rel.type === 'parent') })),
     })
   }
@@ -302,7 +256,6 @@ function AddPersonPanel({ visible, persons = [], loading = false, error = '', on
     const next = sexChoices?.required ? value : (sex === value ? null : value)
     setSex(next)
     setSexMissing(false)
-    // Le nom proposé suit le lien tant qu'on ne l'a pas changé : celui de l'enfant pour un père, rien pour une mère
     if (lastName === autoLastName) {
       const autoName = kinNamePrefill(kin, next)
       setAutoLastName(autoName)
@@ -319,7 +272,7 @@ function AddPersonPanel({ visible, persons = [], loading = false, error = '', on
   const statusField = (
     <div className="pz-field">
       <span className="pz-label" id="ap-status-label">{t('Statut')}</span>
-      <LifeStatusChoice deceased={deceased} sex={sex} className="apn-types apn-sex" labelledBy="ap-status-label" onChange={chooseStatus} />
+      <LifeStatusChoice deceased={deceased} sex={sex} name={typedName} className="apn-types apn-sex" labelledBy="ap-status-label" onChange={chooseStatus} onWhoSees={onWhoSees} discreet={discreetByDefault} />
     </div>
   )
 
@@ -328,14 +281,13 @@ function AddPersonPanel({ visible, persons = [], loading = false, error = '', on
       {duplicates.map((p) => (
         <p key={p.id} className="apn-duplicate-line">
           <span>{p.birthYear
-            ? t('{name} ({year}) est déjà dans l’arbre.', { name: fullNameLabel(p), year: p.birthYear })
-            : t('{name} est déjà dans l’arbre.', { name: fullNameLabel(p) })}</span>
+            ? t('{name} ({year}) est déjà dans l’arbre.', { name: treeNameLabel(p), year: p.birthYear })
+            : t('{name} est déjà dans l’arbre.', { name: treeNameLabel(p) })}</span>
           {onOpenPerson && (
             <button type="button" className="pz-btn pz-btn--ghost pz-btn--sm" onClick={() => onOpenPerson(p)}>{t('Ouvrir sa fiche')}</button>
           )}
         </p>
       ))}
-      <p className="apn-duplicate-hint">{t('Si c’est une autre personne, ajoutez-la quand même.')}</p>
     </div>
   )
 
@@ -380,7 +332,6 @@ function AddPersonPanel({ visible, persons = [], loading = false, error = '', on
       {touched.firstName && !unknownFirstName && !firstName.trim() && (
         <p className="apn-error-text">{t('Il faut au moins un prénom.')}</p>
       )}
-      {/* Comme dans le formulaire complet : visible tant que le prénom est vide, et tant qu'elle est cochée */}
       {(!firstName.trim() || unknownFirstName) && (
         <label className="apn-deceased">
           <input
@@ -412,14 +363,14 @@ function AddPersonPanel({ visible, persons = [], loading = false, error = '', on
 
       <div className="pz-field">
         <label htmlFor="ap-birthDate">{t('Année de naissance')} <span className="apn-optional">{t('facultatif')}</span></label>
-        <DateField key={`b-${dateFieldsKey}`} id="ap-birthDate" value={birthDate} precision={birthDatePrecision} warning={warnings.birth} onChange={changeBirthDate} placeholder="1960" />
+        <DateField key={`b-${dateFieldsKey}`} id="ap-birthDate" value={birthDate} precision={birthDatePrecision} end={dateEnds.birth} warning={warnings.birth} onChange={changeBirthDate} />
       </div>
 
       {statusField}
       {deceased && (
         <div className="pz-field">
           <label htmlFor="ap-deathDate">{t('Décès')} <span className="apn-optional">{t('vide si inconnue')}</span></label>
-          <DateField key={`d-${dateFieldsKey}`} id="ap-deathDate" value={deathDate} precision={deathDatePrecision} warning={warnings.death} onChange={(date, precision) => { setDeathDate(date); setDeathDatePrecision(precision) }} placeholder=" " />
+          <DateField key={`d-${dateFieldsKey}`} id="ap-deathDate" value={deathDate} precision={deathDatePrecision} end={dateEnds.death} warning={warnings.death} onChange={(date, precision, end) => { setDeathDate(date); setDeathDatePrecision(precision); setDateEnds((prev) => ({ ...prev, death: end })) }} />
         </div>
       )}
 
@@ -488,8 +439,6 @@ function AddPersonPanel({ visible, persons = [], loading = false, error = '', on
                 aria-invalid={touched.firstName && !unknownFirstName && !firstName.trim()}
               />
             </div>
-            {/* Visible tant que le prénom est vide, et tant qu'elle est cochée (pour pouvoir la décocher).
-                Hors de la colonne Prénom pour tenir sur une ligne : sous les deux champs sur ordinateur, sous Prénom sur téléphone */}
             {(!firstName.trim() || unknownFirstName) && (
               <label className="apn-deceased apn-row-check">
                 <input
@@ -543,17 +492,16 @@ function AddPersonPanel({ visible, persons = [], loading = false, error = '', on
           <div className="pz-row2 apn-row">
             <div className="pz-field">
               <label htmlFor="ap-birthDate">{t('Naissance')}</label>
-              <DateField key={`b-${dateFieldsKey}`} id="ap-birthDate" value={birthDate} precision={birthDatePrecision} warning={warnings.birth} onChange={changeBirthDate} />
+              <DateField key={`b-${dateFieldsKey}`} id="ap-birthDate" value={birthDate} precision={birthDatePrecision} end={dateEnds.birth} warning={warnings.birth} onChange={changeBirthDate} />
             </div>
             {deceased && (
               <div className="pz-field">
                 <label htmlFor="ap-deathDate">{t('Décès')} <span className="apn-optional">{t('vide si inconnue')}</span></label>
-                <DateField key={`d-${dateFieldsKey}`} id="ap-deathDate" value={deathDate} precision={deathDatePrecision} warning={warnings.death} onChange={(date, precision) => { setDeathDate(date); setDeathDatePrecision(precision) }} />
+                <DateField key={`d-${dateFieldsKey}`} id="ap-deathDate" value={deathDate} precision={deathDatePrecision} end={dateEnds.death} warning={warnings.death} onChange={(date, precision, end) => { setDeathDate(date); setDeathDatePrecision(precision); setDateEnds((prev) => ({ ...prev, death: end })) }} />
               </div>
             )}
           </div>
 
-          {/* Comme le formulaire court : le nom de naissance et le surnom attendent « Plus de détails » */}
           {detailsOpen && (<>
           <div className="pz-field">
             <label htmlFor="ap-birthName">{t('Nom de naissance')} <span className="apn-optional">{t('si différent')}</span></label>
@@ -628,7 +576,7 @@ function AddPersonPanel({ visible, persons = [], loading = false, error = '', on
                     <li key={p.id}>
                       <button type="button" className="apn-dropdown-item" onClick={() => handleAddRelation(p)}>
                         <span className="apn-avatar" aria-hidden="true">
-                          {p.photo ? <PortraitThumb src={p.photo} crop={p.avatarCrop} /> : <NoPhotoPortrait />}
+                          {p.photo ? <PortraitThumb src={p.photo} crop={p.avatarCrop} /> : <NoPhotoPortrait person={p} />}
                         </span>
                         <span className="apn-dropdown-name"><PersonName person={p} /></span>
                         {(p.birthYear || p.birthDate) && (
@@ -676,8 +624,6 @@ function AddPersonPanel({ visible, persons = [], loading = false, error = '', on
           <button type="button" className="pz-btn pz-btn--ghost" onClick={onClose}>
             {t('Annuler')}
           </button>
-          {/* Toujours actif : sans prénom, l'appui le dit et ramène au champ (le dire dès qu'on quittait le prénom
-              affichait une erreur avant même d'avoir rempli la fiche) */}
           <button type="submit" className="pz-btn pz-btn--primary" disabled={loading}>
             <UserPlus size={16} strokeWidth={2} />
             <PzBusy busy={loading} busyLabel={t('Ajout en cours')}>{submitLabel}</PzBusy>

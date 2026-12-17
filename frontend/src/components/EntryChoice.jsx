@@ -3,7 +3,6 @@ import './AccountScreens.css'
 import LanguageSwitch from './navbar/LanguageSwitch'
 import { t } from '../i18n/index.js'
 
-// Accueil sans session (variante B validée le 18/10) : deux choix, rien d'autre au premier regard.
 const EntryChoice = ({ onFamilyLink, onLogin, onRegister }) => (
   <div className="entry-choice pz-screen">
     <div className="pz-screen-inner">
@@ -20,14 +19,12 @@ const EntryChoice = ({ onFamilyLink, onLogin, onRegister }) => (
       </div>
 
       <div className="entry-choice-card pz-card">
-        <h2 className="entry-choice-name">{t("J'ai déjà un compte")}</h2>
-        <p className="pz-sub">{t('Pour retrouver vos arbres et ajouter des souvenirs.')}</p>
+        <h2 className="entry-choice-name">{t('J’ai déjà un compte')}</h2>
         <button type="button" className="pz-btn pz-btn--line pz-btn--block" onClick={onLogin}>
           {t('Se connecter')}
         </button>
       </div>
 
-      {/* Absent quand l'instance n'accepte plus de compte (ALLOW_REGISTRATION=false) */}
       {onRegister && (
         <div className="pz-account-foot">
           <button type="button" className="pz-btn pz-btn--ghost pz-btn--sm" onClick={onRegister}>

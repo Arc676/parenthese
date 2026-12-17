@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { ageInYears } from './age.js'
+import { ageBound, ageInYears, ageText } from './age.js'
 
 describe('ageInYears', () => {
   it("ne compte l'anniversaire qu'une fois passé (#198)", () => {
@@ -21,5 +21,20 @@ describe('ageInYears', () => {
   it('rend null sans naissance', () => {
     expect(ageInYears(null)).toBe(null)
     expect(ageInYears('', '2026-10-29')).toBe(null)
+  })
+})
+
+describe('âge d’une date incertaine (choix 03)', () => {
+  it('au moins, au plus, ou rien', () => {
+    expect(ageBound(null, 'after')).toBe('atLeast')
+    expect(ageBound('before', null)).toBe('atLeast')
+    expect(ageBound('after', 'month')).toBe('atMost')
+    expect(ageBound(null, 'before')).toBe('atMost')
+    expect(ageBound('about', null)).toBe('exact')
+    expect(ageBound(null, 'between')).toBeNull()
+    expect(ageBound('before', 'before')).toBeNull()
+    expect(ageText(55, 'atLeast', { atDeath: true })).toBe('au moins 55 ans au décès')
+    expect(ageText(55, 'exact')).toBe('55 ans')
+    expect(ageText(55, null)).toBeNull()
   })
 })

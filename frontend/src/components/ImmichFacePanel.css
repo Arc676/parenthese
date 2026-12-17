@@ -1,28 +1,26 @@
-/* Association d'un visage Immich : sélecteur de personne avec aperçu du portrait. La fenêtre vient de pz.css */
-.immich-modal-overlay { z-index: 2200; }
 .immich-modal-card { max-width: 520px; }
 
-.immich-body { display: grid; gap: 16px; }
+.immich-body { display: grid; gap: var(--pz-space-16); }
 
 .immich-current {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: var(--pz-space-12);
   flex-wrap: wrap;
-  padding: 12px 14px;
+  padding: var(--pz-space-12) var(--pz-space-16);
   border: 1px solid var(--pz-a300);
   border-radius: var(--pz-r-m);
   background: var(--pz-a50);
-  font: 500 13px var(--pz-sans);
+  font: 500 var(--pz-text-meta) var(--pz-sans);
   color: var(--pz-ink-2);
 }
 
 .immich-search {
   display: flex;
   align-items: center;
-  gap: 8px;
-  padding: 10px 12px;
+  gap: var(--pz-space-8);
+  padding: var(--pz-space-12);
   border: 1px solid var(--pz-line);
   border-radius: var(--pz-r-m);
   background: var(--pz-surface);
@@ -32,30 +30,32 @@
   flex: 1;
   border: none;
   background: transparent;
-  font: 500 13.5px var(--pz-sans);
+  font: 500 var(--pz-text-meta) var(--pz-sans);
   color: var(--pz-ink);
   outline: none;
 }
 
+.immich-cadre {
+  border: 1px solid var(--pz-line);
+  border-radius: var(--pz-radius-card);
+}
 .immich-list {
   display: grid;
-  gap: 6px;
+  gap: var(--pz-space-8);
   max-height: 220px;
   overflow-y: auto;
-  border: 1px solid var(--pz-line);
-  border-radius: var(--pz-r-m);
-  padding: 6px;
+  padding: var(--pz-space-8);
 }
 .immich-person {
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 7px 10px;
+  gap: var(--pz-space-12);
+  padding: var(--pz-space-8) var(--pz-space-12);
   border: 1px solid transparent;
-  border-radius: calc(var(--pz-r-m) - 3px);
+  border-radius: calc(var(--pz-radius-card) - var(--pz-space-8));
   background: var(--pz-surface);
   color: var(--pz-ink-2);
-  font: 500 13px var(--pz-sans);
+  font: 500 var(--pz-text-meta) var(--pz-sans);
   text-align: left;
   cursor: pointer;
   transition: background-color 140ms ease, color 140ms ease;
@@ -66,37 +66,34 @@
 .immich-person-tag { margin-left: auto; flex: none; }
 @media (hover: hover) and (pointer: fine) { .immich-person:hover:not(.is-active) { background: var(--pz-a50); } }
 
-/* Miniature ronde d'un visage ; en attente ou sans vignette, un rond neutre avec l'icône. */
 .immich-face {
   width: 34px; height: 34px; flex: none; display: grid; place-items: center; overflow: hidden;
-  border-radius: 50%; border: 1px solid var(--pz-line); background: var(--pz-bg); color: var(--pz-faint);
+  border-radius: var(--pz-radius-round); border: 1px solid var(--pz-line); background: var(--pz-bg); color: var(--pz-faint);
 }
 .immich-face img { width: 100%; height: 100%; object-fit: cover; display: block; }
 
-/* Aperçu du visage choisi : même photo que les fiches (carré arrondi), n'apparaît qu'après un choix. */
 .immich-preview {
-  display: flex; align-items: center; gap: 14px; padding: 12px 14px;
+  display: flex; align-items: center; gap: var(--pz-space-16); padding: var(--pz-space-12) var(--pz-space-16);
   border-radius: var(--pz-r-m); background: var(--pz-a50);
 }
 .immich-face--preview {
-  width: 64px; height: 64px; border-radius: 24%; border: 0;
+  width: 64px; height: 64px; border-radius: var(--pz-radius-portrait); border: 0;
   background: var(--pz-a100); color: var(--pz-a700);
-  box-shadow: 0 0 0 1px rgba(42, 38, 34, .06), var(--pz-shadow);
+  box-shadow: var(--pz-ring-image);
 }
-.immich-preview-name { font: 500 14px var(--pz-sans); color: var(--pz-ink-2); }
+.immich-preview-name { font: 500 var(--pz-text-meta) var(--pz-sans); color: var(--pz-ink-2); }
 
-.immich-empty { font: 500 13px var(--pz-sans); color: var(--pz-faint); text-align: center; padding: 12px 0; }
+.immich-empty { font: 500 var(--pz-text-meta) var(--pz-sans); color: var(--pz-faint); text-align: center; padding: var(--pz-space-12) 0; }
 .immich-error { margin: 0; }
 
-/* Demande de confirmation avant de remplacer un portrait déjà en place. */
 .immich-confirm {
   margin: 0;
-  padding: 12px 14px;
+  padding: var(--pz-space-12) var(--pz-space-16);
   border: 1px solid var(--pz-danger);
   border-radius: var(--pz-r-m);
   background: var(--pz-danger-bg);
   color: var(--pz-danger);
-  font: 500 13px/1.5 var(--pz-sans);
+  font: 500 var(--pz-text-meta)/1.5 var(--pz-sans);
 }
 .immich-spin { animation: immich-rotate 900ms linear infinite; }
 @keyframes immich-rotate { to { transform: rotate(360deg); } }

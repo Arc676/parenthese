@@ -1,0 +1,79 @@
+{
+  "button": {
+    "height": { "$type": "dimension", "$value": "{size.46}", "$description": "Height of a button, the same as a field so they line up." },
+    "height-small": { "$type": "dimension", "$value": "{size.36}", "$description": "Height of a small button (.pz-btn--sm)." },
+    "radius": { "$type": "dimension", "$value": "{radius.pill}", "$description": "Buttons, tags and tabs are pills." },
+    "height-large": { "$type": "dimension", "$value": "{size.54}", "$description": "A large answer button, alone on the width of a phone flow." }
+  },
+  "field": {
+    "height": { "$type": "dimension", "$value": "{size.46}", "$description": "Minimum height of a text field." },
+    "radius": { "$type": "dimension", "$value": "{radius.control}", "$description": "Text fields." },
+    "icon-inset": { "$type": "dimension", "$value": "{size.38}", "$description": "Inline padding of a field on the side where an icon sits: the search glass, the clear button." }
+  },
+  "sheet": {
+    "radius-docked": { "$type": "dimension", "$value": "{size.26}", "$description": "Top corners of a sheet docked at the bottom of a phone screen." },
+    "underlay": { "$type": "shadow", "$value": {"color": "{color.neutral.0}", "offsetX": {"value": 0, "unit": "px"}, "offsetY": {"value": 40, "unit": "px"}, "blur": {"value": 0, "unit": "px"}, "spread": {"value": 0, "unit": "px"} }, "$description": "Not a shadow: a band of surface under a docked sheet, so the tree does not show when the sheet is pulled up." }
+  },
+  "modal": {
+    "border": { "$type": "border", "$value": {"color": "{color.border.default}", "width": "{size.1}", "style": "solid"}, "$description": "The 1 px hairline around a window. With the scrim behind it, it is what sets a window apart; never a shadow (decisions/0004)." }
+  },
+  "settings": {
+    "width": { "$type": "dimension", "$value": "{size.880}", "$description": "Width of a settings window on a computer or a tablet: the list of sections on the left, the chosen section on the right." },
+    "height": { "$type": "dimension", "$value": "{size.720}", "$description": "Height of a settings window on a computer or a tablet, the same for every section so the list of sections does not move." }
+  },
+  "control": {
+    "height-compact": { "$type": "dimension", "$value": "{size.40}", "$description": "A compact control: an icon button, a menu item, a chip, a link row, a slider. The smallest touch target of the app." },
+    "hit-target": { "$type": "dimension", "$value": "{size.44}", "$description": "Minimum size of something tapped on its own on a phone: a row of a list, a check, an icon button alone on the screen." }
+  },
+  "row": {
+    "height": { "$type": "dimension", "$value": "{size.58}", "$description": "A row with a portrait and two lines, in a list of people to choose from." }
+  },
+  "scrollbar": {
+    "gutter": { "$type": "dimension", "$value": "{size.10}", "$description": "Width of the scrollbar track, transparent." },
+    "thickness": { "$type": "dimension", "$value": "{size.2}", "$description": "Width of the thumb drawn inside the track." },
+    "inset": { "$type": "dimension", "$value": "{size.10}", "$description": "Gap between the thumb and the ends of the track." },
+    "thumb-length": { "$type": "dimension", "$value": "{size.52}", "$description": "Shortest length of the thumb." },
+    "thumb": { "$type": "color", "$value": "{color.accent.300}", "$description": "The thumb." },
+    "thumb-hover": { "$type": "color", "$value": "{color.accent.500}", "$description": "The thumb, hovered." }
+  },
+  "person-card": {
+    "width": { "$type": "dimension", "$value": "{size.400}", "$description": "Width of the person card on a computer." },
+    "clearance": { "$type": "dimension", "$value": "{size.424}", "$description": "On a computer, from the left edge of the screen to just past the open person card: what sits beside the card starts here." }
+  },
+  "navbar": {
+    "clearance": { "$type": "dimension", "$value": "{size.88}", "$description": "On a computer, what floats above the bottom bar (a toast, the kinship label) starts this high." },
+    "clearance-compact": { "$type": "dimension", "$value": "{size.78}", "$description": "The same on a phone; also where a docked sheet stops above the drawing toolbar." }
+  },
+  "topbar": {
+    "clearance-compact": { "$type": "dimension", "$value": "{size.68}", "$description": "On a phone, a banner under the top bar starts this low." }
+  },
+  "annot": {
+    "terracotta": { "$type": "color", "$value": "{color.terracotta.700}", "$description": "Drawing and text palette: the default colour of a drawing." },
+    "ink": { "$type": "color", "$value": "{color.neutral.900}", "$description": "Drawing and text palette: the default colour of a text." },
+    "red": { "$type": "color", "$value": "{color.annotation.red}", "$description": "Drawing and text palette." },
+    "blue": { "$type": "color", "$value": "{color.annotation.blue}", "$description": "Drawing and text palette." },
+    "green": { "$type": "color", "$value": "{color.annotation.green}", "$description": "Drawing and text palette." },
+    "amber": { "$type": "color", "$value": "{color.annotation.amber}", "$description": "Drawing and text palette." },
+    "violet": { "$type": "color", "$value": "{color.annotation.violet}", "$description": "Drawing and text palette." },
+    "navy": { "$type": "color", "$value": "{color.annotation.navy}", "$description": "Drawing and text palette." },
+    "text-size": { "$type": "number", "$value": 18, "$description": "Size of a new text on the tree, in canvas units." },
+    "sticker-size": { "$type": "number", "$value": 40, "$description": "Size of a new sticker on the tree, in canvas units." }
+  },
+  "tree-canvas": {
+    "unknown-border": { "$type": "color", "$value": "{color.stone.400}", "$description": "The dashed circle of an empty slot (an unknown parent) on the tree canvas." },
+    "unknown-mark": { "$type": "color", "$value": "{color.stone.300}", "$description": "The question mark and the label of an empty slot on the tree canvas." }
+  },
+  "face-marker": {
+    "ring": { "$type": "shadow", "$value": {"color": {"colorSpace": "srgb", "components": [0.1647,0.149,0.1333], "alpha": 0.18, "hex": "#2a2622"}, "offsetX": {"value": 0, "unit": "px"}, "offsetY": {"value": 0, "unit": "px"}, "blur": {"value": 0, "unit": "px"}, "spread": {"value": 1, "unit": "px"} }, "$description": "Outline of a face marker laid on a photo." },
+    "ring-hot": { "$type": "shadow", "$value": [{"color": {"colorSpace": "srgb", "components": [0.1647,0.149,0.1333], "alpha": 0.25, "hex": "#2a2622"}, "offsetX": {"value": 0, "unit": "px"}, "offsetY": {"value": 0, "unit": "px"}, "blur": {"value": 0, "unit": "px"}, "spread": {"value": 1, "unit": "px"} },{"color": {"colorSpace": "srgb", "components": [1,1,1], "alpha": 0.25, "hex": "#ffffff"}, "offsetX": {"value": 0, "unit": "px"}, "offsetY": {"value": 0, "unit": "px"}, "blur": {"value": 0, "unit": "px"}, "spread": {"value": 4, "unit": "px"} }], "$description": "A face marker hovered on a photo." },
+    "ring-active": { "$type": "shadow", "$value": {"color": {"colorSpace": "srgb", "components": [0.8235,0.4118,0.2902], "alpha": 0.35, "hex": "#d2694a"}, "offsetX": {"value": 0, "unit": "px"}, "offsetY": {"value": 0, "unit": "px"}, "blur": {"value": 0, "unit": "px"}, "spread": {"value": 3, "unit": "px"} }, "$description": "The face marker being named." }
+  },
+  "portrait-crop": {
+    "mask": { "$type": "shadow", "$value": [{"color": {"colorSpace": "srgb", "components": [0.1647,0.149,0.1333], "alpha": 0.55, "hex": "#2a2622"}, "offsetX": {"value": 0, "unit": "px"}, "offsetY": {"value": 0, "unit": "px"}, "blur": {"value": 0, "unit": "px"}, "spread": {"value": 999, "unit": "px"} },{"color": {"colorSpace": "srgb", "components": [1,1,1], "alpha": 0.75, "hex": "#ffffff"}, "offsetX": {"value": 0, "unit": "px"}, "offsetY": {"value": 0, "unit": "px"}, "blur": {"value": 0, "unit": "px"}, "spread": {"value": 1, "unit": "px"}, "inset": true}], "$description": "Darkens the photo around the crop window, with a white hairline on its edge." },
+    "mask-polaroid": { "$type": "shadow", "$value": [{"color": "{color.neutral.0}", "offsetX": {"value": 0, "unit": "px"}, "offsetY": {"value": 0, "unit": "px"}, "blur": {"value": 0, "unit": "px"}, "spread": {"value": 7, "unit": "px"} },{"color": {"colorSpace": "srgb", "components": [0.1647,0.149,0.1333], "alpha": 0.55, "hex": "#2a2622"}, "offsetX": {"value": 0, "unit": "px"}, "offsetY": {"value": 0, "unit": "px"}, "blur": {"value": 0, "unit": "px"}, "spread": {"value": 999, "unit": "px"} }], "$description": "The same for a polaroid portrait: a white frame, then the darkened photo." }
+  },
+  "media-viewer": {
+    "stage": { "$type": "color", "$value": "{color.neutral.950}", "$description": "Behind a video or a photo shown whole, darker than ink." },
+    "vignette": { "$type": "shadow", "$value": {"color": {"colorSpace": "srgb", "components": [0.1647,0.149,0.1333], "alpha": 0.2, "hex": "#2a2622"}, "offsetX": {"value": 0, "unit": "px"}, "offsetY": {"value": 0, "unit": "px"}, "blur": {"value": 40, "unit": "px"}, "spread": {"value": 0, "unit": "px"}, "inset": true}, "$description": "A soft dark edge inside the media stage. Not a drop shadow: it stays inside the stage." }
+  }
+}

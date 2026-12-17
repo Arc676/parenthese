@@ -36,9 +36,9 @@ describe('inscription fermée, écrans sans session', () => {
     const props = { initialTreeId: 'tree-1', treeName: 'Famille Test', onSubmit: noop, onUseAccount: noop }
     const open = renderToStaticMarkupText(<AccessGate {...props} />)
     const closed = renderToStaticMarkupText(<AccessGate {...props} canRegister={false} />)
-    expect(open).toContain("Je n'ai pas de compte")
-    expect(closed).not.toContain("Je n'ai pas de compte")
-    expect(closed).toContain("J'ai déjà un compte")
+    expect(open).toContain('Je n’ai pas de compte')
+    expect(closed).not.toContain('Je n’ai pas de compte')
+    expect(closed).toContain('J’ai déjà un compte')
   })
 
   it('lien mort : un visiteur se connecte, un compte connecté crée encore son arbre', () => {

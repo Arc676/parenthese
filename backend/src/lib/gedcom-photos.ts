@@ -1,8 +1,3 @@
-// Photos et documents cités par un fichier GEDCOM. Le fichier ne contient pas les fichiers, seulement leur
-// chemin sur l'ordinateur de la personne (« C:\Généalogie\Photos\jean.jpg »). L'import renvoie ces chemins
-// pour chaque personne, et l'app les relie aux fichiers du dossier que la personne choisit, sans rien
-// garder en base : le portrait devient la photo de la fiche, le reste des souvenirs.
-
 export type GedcomPhotoNode = {
   xref?: string
   tag: string
@@ -25,14 +20,10 @@ function isImagePath(value: string): boolean {
   return dot > 0 && IMAGE_EXTENSIONS.has(name.slice(dot + 1).toLowerCase())
 }
 
-// Un OBJE est soit écrit sous la personne (« 1 OBJE » puis « 2 FILE »), soit un renvoi (« 1 OBJE @M1@ »)
-// vers un enregistrement « 0 @M1@ OBJE » en fin de fichier. Les logiciels marquent la photo principale
-// par _PRIM Y (sous OBJE ou sous FILE) : elle passe devant, sinon la première image citée.
 export function photoPathForPerson(
   indi: GedcomPhotoNode,
   objeByXref: Map<string, GedcomPhotoNode>,
 ): string | null {
-  // Family Tree Maker désigne la photo principale par « 1 _PHOTO @O1@ » sous la personne
   const photoPointer = child(indi, '_PHOTO')?.value.match(/^@([^@]+)@$/)?.[1]
   const flagged = photoPointer ? objeByXref.get(photoPointer) : undefined
   for (const file of flagged?.children.filter((c) => c.tag === 'FILE') ?? []) {
@@ -64,14 +55,37 @@ export function indexObjeRecords(roots: GedcomPhotoNode[]): Map<string, GedcomPh
   return map
 }
 
-// ---------- Souvenirs : tous les fichiers cités pour une personne ----------
-// Un logiciel de généalogie accroche ses fichiers à plusieurs endroits : sous la personne (« 1 OBJE »), sous
-// un événement (« 1 BIRT » / « 2 OBJE »), sous une source citée (« 2 SOUR @S1@ » / « 3 OBJE »), dans la
-// source elle-même (« 0 @S1@ SOUR » / « 1 OBJE ») ou sous la famille (actes de mariage). On les ramasse
-// tous, comme Gramps (libgedcom.py), pour que les actes, registres et photos de famille deviennent des
-// souvenirs. Le portrait reste à part (photoPathForPerson).
-
 export type GedcomMediaRef = { file: string; caption: string | null; source: string | null }
+export type CitedMedia = { files: GedcomMediaRef[]; webAddresses: string[] }
+export type WebPhotoSite = 'myheritage' | 'geneanet' | 'ancestry' | 'familysearch'
+
+const WEB_ADDRESS = /^(https?:\/\/|www\.)/i
+const WEB_PHOTO_SITES: Array<[RegExp, WebPhotoSite]> = [
+  [/(^|\.)(myheritage\.[a-z.]+|mhcache\.com|myheritageimages\.com)$/i, 'myheritage'],
+  [/(^|\.)geneanet\.org$/i, 'geneanet'],
+  [/(^|\.)ancestry(cdn)?\.[a-z.]+$/i, 'ancestry'],
+  [/(^|\.)familysearch\.org$/i, 'familysearch'],
+]
+
+function hostOf(address: string): string | null {
+  try {
+    return new URL(/^https?:\/\//i.test(address) ? address : `https://${address}`).hostname
+  } catch {
+    return null
+  }
+}
+
+export function webPhotoSite(addresses: Iterable<string>, software: string): WebPhotoSite | null {
+  const tally = new Map<WebPhotoSite, number>()
+  for (const address of addresses) {
+    const host = hostOf(address)
+    const site = host ? WEB_PHOTO_SITES.find(([pattern]) => pattern.test(host))?.[1] : undefined
+    if (site) tally.set(site, (tally.get(site) ?? 0) + 1)
+  }
+  const [top] = [...tally].sort((a, b) => b[1] - a[1])
+  if (top) return top[0]
+  return WEB_PHOTO_SITES.some(([, site]) => site === software) ? (software as WebPhotoSite) : null
+}
 
 const MEDIA_EXTENSIONS = new Set([
   ...IMAGE_EXTENSIONS,
@@ -106,15 +120,21 @@ function pointerOf(value: string): string | null {
   return value.match(/^@([^@]+)@$/)?.[1] ?? null
 }
 
-// Chemin local d'un fichier cité : les adresses web ne sont pas des fichiers de l'ordinateur ;
-// « file:///C:/… » (GEDCOM 7) redevient un chemin ordinaire.
+function decodedOrSame(path: string): string {
+  try {
+    return decodeURIComponent(path)
+  } catch {
+    return path
+  }
+}
+
 export function localMediaPath(value: string): string | null {
   let path = value.trim()
   if (!path || path.length > MAX_PATH_LENGTH) return null
   if (/^file:\/\//i.test(path)) {
     path = path.replace(/^file:\/\/(localhost)?/i, '')
     if (/^\/[a-z]:[\\/]/i.test(path)) path = path.slice(1)
-    try { path = decodeURIComponent(path) } catch { /* chemin laissé tel quel */ }
+    path = decodedOrSame(path)
   } else if (/^[a-z][a-z0-9+.-]+:/i.test(path)) {
     return null
   }
@@ -148,8 +168,6 @@ export function plainNoteText(raw: string): string {
   return text.replace(/[ \t]+/g, ' ').replace(/\s*\n\s*/g, '\n').trim()
 }
 
-// Une note ou une source partagée est citée par des milliers de fiches : son texte se calcule une fois
-// par import (les nœuds sont neufs à chaque import, la WeakMap se vide avec eux)
 const noteTextCache = new WeakMap<GedcomPhotoNode, string>()
 const recordTitleCache = new WeakMap<GedcomPhotoNode, string>()
 const hasMediaCache = new WeakMap<GedcomPhotoNode, boolean>()
@@ -178,8 +196,6 @@ function recordTitle(record: GedcomPhotoNode): string {
   return title
 }
 
-// Un nœud mène-t-il à un fichier (OBJE), directement ou par une source ou une union citée ?
-// Un renvoi en boucle compte pour non pendant le calcul.
 function hasMedia(node: GedcomPhotoNode, records: GedcomRecords, depth = 0): boolean {
   const known = hasMediaCache.get(node)
   if (known !== undefined) return known
@@ -207,7 +223,6 @@ function baseNameWithoutExtension(path: string): string {
   return dot > 0 ? name.slice(0, dot) : name
 }
 
-// Titre d'une source citée : son titre (ou son abréviation), puis la page ou le détail de la citation
 export function sourceLabel(citation: GedcomPhotoNode, records: GedcomRecords): string | null {
   const pointer = pointerOf(citation.value)
   const record = pointer ? records.sour.get(pointer) : null
@@ -216,8 +231,9 @@ export function sourceLabel(citation: GedcomPhotoNode, records: GedcomRecords): 
   return clipText([title, page].filter(Boolean).join(', '), MAX_SOURCE_LENGTH)
 }
 
-export function mediaRefsForPerson(indi: GedcomPhotoNode, records: GedcomRecords, portraitPath: string | null = null): GedcomMediaRef[] {
+export function citedMediaForPerson(indi: GedcomPhotoNode, records: GedcomRecords, portraitPath: string | null = null): CitedMedia {
   const refs: GedcomMediaRef[] = []
+  const webAddresses = new Set<string>()
   const seenPaths = new Set<string>()
   if (portraitPath) seenPaths.add(portraitPath.toLowerCase())
   const visitedRecords = new Set<GedcomPhotoNode>()
@@ -228,11 +244,14 @@ export function mediaRefsForPerson(indi: GedcomPhotoNode, records: GedcomRecords
     if (!obje) return
     const objeTitle = joinedText(child(obje, 'TITL')) || joinedText(child(ref, 'TITL'))
     const objeNote = noteText(child(obje, 'NOTE'), records) || noteText(child(ref, 'NOTE'), records)
-    const form = (child(obje, 'FORM')?.value || '').toLowerCase()
-    if (form === 'url') return
+    const objeIsUrl = (child(obje, 'FORM')?.value || '').toLowerCase() === 'url'
     for (const file of obje.children.filter((c) => c.tag === 'FILE')) {
-      if ((child(file, 'FORM')?.value || '').toLowerCase() === 'url') continue
-      const path = localMediaPath(file.value)
+      const value = file.value.trim()
+      if (objeIsUrl || (child(file, 'FORM')?.value || '').toLowerCase() === 'url' || WEB_ADDRESS.test(value)) {
+        if (value) webAddresses.add(value.slice(0, MAX_PATH_LENGTH))
+        continue
+      }
+      const path = localMediaPath(value)
       if (!path || seenPaths.has(path.toLowerCase()) || refs.length >= MAX_MEDIA_PER_PERSON) continue
       seenPaths.add(path.toLowerCase())
       const title = joinedText(child(file, 'TITL')) || objeTitle || objeNote
@@ -276,5 +295,5 @@ export function mediaRefsForPerson(indi: GedcomPhotoNode, records: GedcomRecords
   }
 
   walk(indi, null, 0)
-  return refs
+  return { files: refs, webAddresses: [...webAddresses] }
 }

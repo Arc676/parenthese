@@ -1,5 +1,5 @@
 // Ouverture d'un arbre dans un navigateur headless (CDP, sans dépendance) : temps jusqu'à l'arbre utilisable,
-// jusqu'à la barre des onglets, et fonctions les plus coûteuses pendant le chargement.
+// et fonctions les plus coûteuses pendant le chargement.
 // Usage : [TREE_PASSWORD='...'] node load-probe.mjs <url> [nom] [répétitions]
 //   url : un arbre sur un front local, de préférence un build (`vite build --minify false` puis `vite preview` :
 //         le mode dev fausse les temps, la minification les noms du profil)
@@ -70,10 +70,8 @@ async function once() {
     for (let i = 0; i < 600; i++) { if (await p.eval(loaded, false).catch(() => false)) break; await sleep(50) }
     await p.eval(`new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)))`)
     const tree = Date.now() - t0
-    let tabs = null
-    for (let i = 0; i < 600; i++) { if (await p.eval(`document.querySelectorAll('.family-tab').length > 1`, false).catch(() => false)) { tabs = Date.now() - t0; break } await sleep(50) }
     const { profile } = await p.send('Profiler.stop')
-    return { tree, tabs, top: topFunctions(profile, 10) }
+    return { tree, top: topFunctions(profile, 10) }
   } finally {
     try { browser.kill() } catch {}
     try { rmSync(profileDir, { recursive: true, force: true }) } catch {}
@@ -85,7 +83,7 @@ for (let i = 0; i < RUNS; i++) runs.push(await once())
 const median = (xs) => { const s = xs.filter(x => x != null).sort((a, b) => a - b); return s.length ? s[Math.floor(s.length / 2)] : null }
 console.log(JSON.stringify({
   name: NAME, url: URL_, cpu: CPU, runs: RUNS,
-  tree_ms: median(runs.map(r => r.tree)), tabs_ms: median(runs.map(r => r.tabs)),
-  each: runs.map(r => [r.tree, r.tabs]), cpu_top_first_run: runs[0].top,
+  tree_ms: median(runs.map(r => r.tree)),
+  each: runs.map(r => r.tree), cpu_top_first_run: runs[0].top,
 }, null, 1))
 process.exit(0)

@@ -83,12 +83,19 @@ async function fetchJson(url: URL, headers: Record<string, string> = {}): Promis
   }
 }
 
-// matchID demande une recherche par seconde au plus : les appels de toute l'instance passent l'un après l'autre
+// matchID demande une recherche par seconde au plus : les appels de toute l'instance passent l'un après l'autre.
+// Au-delà de dix en attente, la recherche est refusée tout de suite : une file sans fin faisait attendre tout le
+// monde des minutes derrière un envoi en boucle.
 let matchIdQueue: Promise<unknown> = Promise.resolve()
 const MATCHID_INTERVAL_MS = 1100
+const MATCHID_MAX_WAITING = 10
+let matchIdWaiting = 0
 
 function throttled<T>(run: () => Promise<T>): Promise<T> {
-  const next = matchIdQueue.then(run, run)
+  if (matchIdWaiting >= MATCHID_MAX_WAITING) return Promise.reject(new SearchSourceUnavailableError('busy'))
+  matchIdWaiting++
+  const counted = () => { matchIdWaiting--; return run() }
+  const next = matchIdQueue.then(counted, counted)
   matchIdQueue = next.then(
     () => new Promise((resolve) => setTimeout(resolve, MATCHID_INTERVAL_MS)),
     () => new Promise((resolve) => setTimeout(resolve, MATCHID_INTERVAL_MS)),

@@ -1,12 +1,13 @@
 import { useState, useRef, useEffect } from 'react'
 import {
-  Brush, ImagePlus, Plus, User, MousePointer2, Pencil, Type, Star, Trash2, Image, ArrowLeft, Search, TreeDeciduous,
+  Check, ImagePlus, Plus, User, Pencil, Type, Star, Trash2, Image, ArrowLeft, Search, TreeDeciduous,
 } from 'lucide-react'
 import AvatarMenu from './AvatarMenu'
 import KinAddMenu from './KinAddMenu'
 import DrawingOptions from '../annotations/DrawingOptions'
 import TextOptions from '../annotations/TextOptions'
 import StickerPicker from '../annotations/StickerPicker'
+import { ANNOTATION_TOOLS, announceTool } from '../annotations/tools.js'
 import { toJourneyRole, toOpaqueTreeId, trackAppEvent } from '../../utils/analytics'
 import { t } from '../../i18n/index.js'
 import { PHONE_QUERY } from '../../utils/sheetDrag'
@@ -14,15 +15,6 @@ import './ContextualNavbar.css'
 import { initialOf } from '../../utils/initial.js'
 import PortraitThumb from '../PortraitThumb.jsx'
 
-const ANNOT_TOOLS = [
-  { id: 'pointer', label: t('Sélection'), Icon: MousePointer2 },
-  { id: 'drawing', label: t('Dessin'), Icon: Pencil },
-  { id: 'text', label: t('Texte'), Icon: Type },
-  { id: 'sticker', label: t('Sticker'), Icon: Star },
-  { id: 'photo', label: t('Photo'), Icon: Image },
-]
-
-// Téléphone, en modification : les outils de dessin passent dans le menu « + »
 const ANNOT_MENU = [
   { id: 'drawing', label: t('Dessiner'), Icon: Pencil },
   { id: 'text', label: t('Écrire un texte'), Icon: Type },
@@ -30,9 +22,14 @@ const ANNOT_MENU = [
   { id: 'photo', label: t('Poser une photo'), Icon: Image },
 ]
 
-const ADD_HINT_KEY = 'pz-astuce-ajouter'
+const HINTS = {
+  add: { key: 'pz-astuce-ajouter', text: () => t("Pour ajouter quelqu'un, c'est ici.") },
+  share: { key: 'pz-astuce-partager', text: () => t("Pour montrer l'arbre, c'est ici.") },
+}
+const hintUnseen = (kind) => {
+  try { return Boolean(HINTS[kind]) && localStorage.getItem(HINTS[kind].key) !== '1' } catch { return false }
+}
 
-// Téléphone (ou pointeur grossier) : le « + » et le compte s'ouvrent en feuille, sinon en popover (PHONE_QUERY, partagé avec la fiche)
 const ICON = { size: 18, strokeWidth: 2, 'aria-hidden': true }
 
 function ContextualNavbar({
@@ -52,7 +49,9 @@ function ContextualNavbar({
   onAddSouvenirClick,
   onSearchClick,
   helpUrl = '',
-  onShareClick,
+  onContributionsClick,
+  onInviteClick,
+  onAskFamilyClick,
   onTreeSelect,
   onCreateTree,
   onProfileClick,
@@ -61,17 +60,16 @@ function ContextualNavbar({
   onAccountClick,
   provisional = false,
   onSettingsClick,
+  onWhoSeesClick,
   onLogout,
   annotationTools = null,
-  // « + » (#245) : la personne dont on ajoute un proche, les liens encore possibles, la liste « Pour qui ? »
   kinTarget = null,
   kinChoices = null,
   getKinPeople = null,
   onKinAdd = null,
   onKinTargetChange = null,
-  addHint = false,
+  addHint = null,
 }) {
-  // Un seul menu ouvert à la fois : 'add' (le +), 'account' (le rond), ou null
   const [openMenu, setOpenMenu] = useState(null)
   const [annotPanel, setAnnotPanel] = useState(null)
   const [annotMode, setAnnotMode] = useState(false)
@@ -79,19 +77,15 @@ function ContextualNavbar({
     typeof window !== 'undefined' && window.matchMedia(PHONE_QUERY).matches
   )
 
-  // Flèche d'accueil « Pour ajouter quelqu'un, c'est ici » : une seule fois, jusqu'au premier appui sur le « + »
-  const [hintOpen, setHintOpen] = useState(() => {
-    try { return addHint && localStorage.getItem(ADD_HINT_KEY) !== '1' } catch { return false }
-  })
+  const [hint, setHint] = useState(() => (hintUnseen(addHint) ? addHint : null))
   useEffect(() => {
-    if (!addHint || hintOpen) return
-    try { if (localStorage.getItem(ADD_HINT_KEY) !== '1') setHintOpen(true) } catch { /* stockage indisponible : pas de flèche */ }
+    if (hint !== addHint && hintUnseen(addHint)) setHint(addHint)
   }, [addHint]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
-    if (!hintOpen) return
-    try { localStorage.setItem(ADD_HINT_KEY, '1') } catch { /* stockage indisponible */ }
-  }, [hintOpen])
-  const closeHint = () => setHintOpen(false)
+    if (!hint) return
+    try { localStorage.setItem(HINTS[hint].key, '1') } catch { return }
+  }, [hint])
+  const closeHint = () => setHint(null)
 
   const navRef = useRef(null)
   const addBtnRef = useRef(null)
@@ -105,7 +99,6 @@ function ContextualNavbar({
     return () => mql.removeEventListener('change', handler)
   }, [])
 
-  // Clic dehors ferme le menu sur ordinateur (sur téléphone, c'est le voile)
   useEffect(() => {
     function handleClickOutside(event) {
       if (isPhone) return
@@ -125,7 +118,6 @@ function ContextualNavbar({
     return () => document.removeEventListener('mousedown', handleClick)
   }, [annotPanel])
 
-  // Échap ferme le menu ouvert et le panneau d'options
   useEffect(() => {
     function handleEscape(event) {
       if (event.key === 'Escape') {
@@ -156,17 +148,6 @@ function ContextualNavbar({
 
   const closeMenus = () => setOpenMenu(null)
 
-  // « Propositions à relire » ouvre la fenêtre de partage, positionnée sur la section des propositions
-  const openProposals = () => {
-    onShareClick?.()
-    const scrollWhenReady = (retries) => {
-      const section = document.getElementById('contrib-propositions')
-      if (section) section.scrollIntoView({ block: 'start' })
-      else if (retries > 0) setTimeout(() => scrollWhenReady(retries - 1), 100)
-    }
-    scrollWhenReady(20)
-  }
-
   const handleCreateAccountClick = (via = 'compte') => {
     trackAppEvent('create_account_clicked', { ...accountClickProps, via })
     onProfileClick?.('register', via)
@@ -184,7 +165,6 @@ function ContextualNavbar({
     }
   }
 
-  // Corbeille des annotations : visible seulement quand il y a quelque chose à effacer
   const renderAnnotTrash = () => (
     <button
       className={`nav-annot-btn nav-annot-btn--trash${annotationTools.isDragging ? ' nav-annot-btn--drag-target' : ''}${annotationTools.isOverTrash ? ' nav-annot-btn--drag-over' : ''}`}
@@ -197,7 +177,6 @@ function ContextualNavbar({
     </button>
   )
 
-  // Le « + » : ce qu'on met sur l'arbre, et ce qu'on corrige
   const editLabel = editModeActive
     ? t('Terminer la modification')
     : isFamily
@@ -206,7 +185,6 @@ function ContextualNavbar({
         ? t('Modifier la démo')
         : t("Modifier l'arbre")
 
-  // Téléphone en modification : les outils de dessin passent dans le menu « + », sous les quatre liens
   const annotGroups = showMobileAnnot ? [{
     label: kinTarget ? t('Autre chose') : t('Ajouter'),
     items: ANNOT_MENU.map((tool) => ({
@@ -217,33 +195,21 @@ function ContextualNavbar({
     })),
   }] : []
 
-  // Le « + » ajoute, le crayon corrige (#245) : deux boutons, chacun son geste
   const canAdd = isFamily || isOwner || isDemo
+  const souvenir = onAddSouvenirClick ? { key: 'souvenir', icon: <ImagePlus {...ICON} />, label: t('Un souvenir'), onSelect: onAddSouvenirClick } : null
   const otherItems = []
-  if (onAddSouvenirClick) {
-    otherItems.push({ key: 'souvenir', icon: <ImagePlus {...ICON} />, label: t('Un souvenir'), sub: t('photo, vidéo, voix, document'), onSelect: onAddSouvenirClick })
-  }
-  if (canAdd) {
-    otherItems.push({ key: 'word', icon: <Brush {...ICON} />, label: t("Un mot ou un dessin sur l'arbre"), onSelect: () => { if (!editModeActive) onEditClick?.() } })
-  }
-  // Chercher quelqu'un dans des sources publiques (décès INSEE, archives, presse) : panneau à droite de l'arbre
   if (onSearchClick) {
     otherItems.push({ key: 'search', icon: <Search {...ICON} />, label: t("Quelqu'un ailleurs"), sub: t('décès depuis 1970, archives, presse'), onSelect: onSearchClick })
   }
   const otherGroups = otherItems.length ? [{ label: canAdd && kinTarget ? t('Autre chose') : t('Ajouter'), items: otherItems }] : []
-  // La famille sans compte trouve « Faire le mien » en bas du menu qu'elle ouvre, le menu Ajouter, et la ligne quitte
-  // le menu du compte. Seulement si l'instance invite à créer son arbre (SIGNUP_PROMPTS).
   const ownTreeInAddMenu = signupPrompts && canRegister && isFamily && !authenticated && !showMobileAnnot
-  // Démo sans compte : « Créer mon arbre » devient le bouton noir de la barre, « Modifier » passe en clair à côté
-  // (planche du 03/11, variante C). Il quitte alors le menu du rond, pour ne pas être proposé deux fois.
-  // Pas dans la démo intégrée à la landing (?embed) : l'inscription s'ouvrirait dans le cadre, la landing a ses boutons.
   const isEmbed = typeof window !== 'undefined' && new URLSearchParams(window.location.search).has('embed')
   const demoSignupInBar = signupPrompts && canRegister && isDemo && !isEmbed && !authenticated && !showMobileAnnot
   if (ownTreeInAddMenu) {
     otherGroups.push({ label: t('Votre famille'), items: [{ key: 'own-tree', icon: <TreeDeciduous {...ICON} />, label: t('Faire le mien'), sub: t('un arbre pour votre famille, gratuit'), onSelect: () => handleCreateAccountClick('ajouter') }] })
   }
 
-  const hasAddMenu = canAdd || otherGroups.length > 0
+  const hasAddMenu = canAdd || otherGroups.length > 0 || Boolean(souvenir)
 
   const renderAddMenu = (groups = otherGroups) => (
     <KinAddMenu
@@ -256,12 +222,15 @@ function ContextualNavbar({
       onKin={(type) => onKinAdd?.(type, kinTarget)}
       onTarget={onKinTargetChange}
       onAddPerson={canAdd ? onAddPersonClick : null}
+      souvenir={groups === otherGroups ? souvenir : null}
+      onAsk={onAskFamilyClick}
+      onInvite={onInviteClick}
       otherGroups={groups}
     />
   )
 
   const avatarInitial = initialOf(linkedPersonName || userDisplayName || userEmail, 'P')
-  const pendingBadge = isOwner && onShareClick && pendingContributions > 0
+  const pendingBadge = isOwner && onContributionsClick && pendingContributions > 0
 
   return (
     <nav
@@ -310,14 +279,14 @@ function ContextualNavbar({
       <div className={`navbar-content${showMobileAnnot ? ' navbar-content--annot' : ''}`}>
         {showMobileAnnot && !annotMode ? (
           <>
-            {/* Sortie de l'édition en toutes lettres : une croix seule à côté du « + » ne disait pas ce qu'elle faisait (Patch, 27/10) */}
             <button
               type="button"
               className="nav-annot-exit"
               onClick={onEditClick}
-              title={t("Quitter l'édition")}
+              aria-label={t('Terminé')}
+              title={t('Terminé')}
             >
-              {t('Terminé')}
+              <Check size={20} strokeWidth={2.4} aria-hidden="true" />
             </button>
 
             <button
@@ -352,11 +321,13 @@ function ContextualNavbar({
 
             <div className="nav-annot-sep" />
 
-            {ANNOT_TOOLS.map((tool) => (
+            {ANNOTATION_TOOLS.map((tool) => (
               <button
                 key={tool.id}
+                type="button"
                 className={`nav-annot-btn${annotationTools.activeTool === tool.id ? ' nav-annot-btn--active' : ''}${annotPanel === tool.id ? ' nav-annot-btn--panel-open' : ''}`}
-                onClick={() => handleAnnotToolClick(tool.id)}
+                onClick={(event) => { announceTool(tool.label, event); handleAnnotToolClick(tool.id) }}
+                aria-pressed={annotationTools.activeTool === tool.id}
                 aria-label={tool.label}
                 title={tool.label}
               >
@@ -375,9 +346,9 @@ function ContextualNavbar({
           <>
             {hasAddMenu && (
               <span className="nav-add-wrap">
-                {hintOpen && canAdd && openMenu !== 'add' && (
+                {hint && hint === addHint && canAdd && !openMenu && (
                   <button type="button" className="nav-add-hint" onClick={closeHint}>
-                    {t("Pour ajouter quelqu'un, c'est ici.")}
+                    {HINTS[hint].text()}
                   </button>
                 )}
                 <button
@@ -405,7 +376,7 @@ function ContextualNavbar({
                 aria-label={editLabel}
                 title={editLabel}
               >
-                <Pencil size={18} strokeWidth={2.2} aria-hidden="true" />
+                {editModeActive ? <Check size={18} strokeWidth={2.4} aria-hidden="true" /> : <Pencil size={18} strokeWidth={2.2} aria-hidden="true" />}
                 {!isPhone && <span className="nav-add-label">{editModeActive ? t('Terminé') : isFamily ? t('Proposer') : t('Modifier')}</span>}
               </button>
             )}
@@ -421,7 +392,6 @@ function ContextualNavbar({
               </button>
             )}
 
-            {/* Rond du compte : icône de profil hors connexion, initiale ou photo connecté */}
             <div className="nav-dropdown-wrapper">
               <button
                 type="button"
@@ -459,13 +429,13 @@ function ContextualNavbar({
                   activeTreeName={activeTreeName}
                   isOwner={isOwner}
                   pendingContributions={pendingContributions}
-                  onContributionsClick={openProposals}
-                  onShareClick={onShareClick}
+                  onContributionsClick={onContributionsClick}
                   helpUrl={helpUrl}
                   onAccountClick={onAccountClick}
                   onSelectTree={onTreeSelect}
                   onCreateTree={onCreateTree}
                   onSettings={onSettingsClick}
+                  onWhoSees={onWhoSeesClick}
                   onLogin={() => onProfileClick?.('login', 'compte')}
                   onRegister={canRegister && !ownTreeInAddMenu && !demoSignupInBar ? () => handleCreateAccountClick('compte') : undefined}
                   onLogout={onLogout}

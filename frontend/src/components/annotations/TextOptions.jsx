@@ -1,10 +1,7 @@
 import { t } from '../../i18n/index.js'
+import { ANNOT_COLORS, isAnnotColor } from './palette.js'
 import './TextOptions.css'
 
-const COLORS = [
-  '#93402A', '#2A2622', '#C0392B', '#2980B9',
-  '#27AE60', '#F39C12', '#8E44AD', '#2C3E50',
-]
 
 const FONT_SIZES = [
   { value: 14, label: t('Petit') },
@@ -19,10 +16,10 @@ export default function TextOptions({ currentStyle, onStyleChange }) {
       <div className="text-options__section">
         <span className="text-options__label">{t('Couleur')}</span>
         <div className="text-options__colors">
-          {COLORS.map((color) => (
+          {ANNOT_COLORS.map((color) => (
             <button
               key={color}
-              className={`text-options__color-btn${currentStyle.color === color ? ' text-options__color-btn--active' : ''}`}
+              className={`text-options__color-btn${isAnnotColor(currentStyle.color, color) ? ' text-options__color-btn--active' : ''}`}
               style={{ background: color }}
               onClick={() => onStyleChange({ ...currentStyle, color })}
               title={color}

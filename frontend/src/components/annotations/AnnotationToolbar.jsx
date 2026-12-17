@@ -1,19 +1,13 @@
 import { useEffect, useRef, useState } from 'react'
-import { MousePointer2, Pencil, Type, Star, Trash2, Image } from 'lucide-react'
+import { Trash2 } from 'lucide-react'
 import DrawingOptions from './DrawingOptions'
 import TextOptions from './TextOptions'
 import StickerPicker from './StickerPicker'
 import SizeOptions from './SizeOptions'
 import { t } from '../../i18n/index.js'
+import { ANNOTATION_TOOLS, announceTool } from './tools.js'
 import './AnnotationToolbar.css'
 
-const TOOLS = [
-  { id: 'pointer', label: t('Sélection'), Icon: MousePointer2 },
-  { id: 'drawing', label: t('Dessin'), Icon: Pencil },
-  { id: 'text', label: t('Texte'), Icon: Type },
-  { id: 'sticker', label: t('Sticker'), Icon: Star },
-  { id: 'photo', label: t('Photo'), Icon: Image },
-]
 
 const RESIZABLE_TYPES = ['sticker', 'text', 'photo']
 
@@ -48,14 +42,12 @@ export default function AnnotationToolbar({
       setExpandedPanel(toolId)
     } else if (toolId === 'photo') {
       setExpandedPanel(null)
-      // Open file picker immediately when photo tool is activated
       photoInputRef.current?.click()
     } else {
       setExpandedPanel(null)
     }
   }
 
-  // Auto-show resize panel when a resizable annotation is selected in pointer mode
   useEffect(() => {
     if (
       activeTool === 'pointer' &&
@@ -75,7 +67,6 @@ export default function AnnotationToolbar({
 
   return (
     <div className={`annotation-toolbar${isDragging ? ' annotation-toolbar--dragging' : ''}`}>
-      {/* Hidden file input for photo tool */}
       <input
         ref={photoInputRef}
         type="file"
@@ -89,14 +80,17 @@ export default function AnnotationToolbar({
       />
 
       <div className="annotation-toolbar__tools">
-        {TOOLS.map((tool) => (
+        {ANNOTATION_TOOLS.map((tool) => (
           <button
             key={tool.id}
+            type="button"
             className={`annotation-toolbar__btn${activeTool === tool.id ? ' annotation-toolbar__btn--active' : ''}`}
-            onClick={() => handleToolClick(tool.id)}
+            onClick={(event) => { announceTool(tool.label, event); handleToolClick(tool.id) }}
+            aria-label={tool.label}
+            aria-pressed={activeTool === tool.id}
             title={tool.label}
           >
-            <tool.Icon size={20} strokeWidth={2} />
+            <tool.Icon size={20} strokeWidth={2} aria-hidden="true" />
           </button>
         ))}
 
@@ -104,12 +98,14 @@ export default function AnnotationToolbar({
 
         <button
           className={`annotation-toolbar__btn annotation-toolbar__btn--delete${isDragging ? ' annotation-toolbar__btn--drag-target' : ''}${isOverTrash ? ' annotation-toolbar__btn--drag-over' : ''}`}
+          type="button"
           onClick={onDelete}
           disabled={!selectedAnnotationId && !isDragging}
+          aria-label={t('Supprimer')}
           title={t('Supprimer')}
           data-annotation-trash=""
         >
-          <Trash2 size={isOverTrash ? 24 : 20} strokeWidth={2} />
+          <Trash2 size={isOverTrash ? 24 : 20} strokeWidth={2} aria-hidden="true" />
         </button>
       </div>
 

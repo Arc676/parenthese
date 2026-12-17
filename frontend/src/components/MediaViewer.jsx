@@ -1,6 +1,6 @@
-import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import PersonName from './PersonName.jsx'
-import { Pencil, UserPlus, X } from 'lucide-react'
+import { MapPin, Pencil, UserPlus, X } from 'lucide-react'
 import { MediaPeopleList, MediaPeopleMarkers } from './MediaPeople.jsx'
 import {
   buildOpenStreetMapEmbedUrl,
@@ -58,9 +58,6 @@ const MediaViewer = ({
   const [draft, setDraft] = useState({ title: '', citationText: '', lifeEventId: null })
   const [saving, setSaving] = useState(false)
   const [saveError, setSaveError] = useState('')
-  const svgUid = useId().replace(/:/g, '')
-  const mapGridId = `media-map-grid-${svgUid}`
-  const mapGlowId = `media-map-glow-${svgUid}`
 
   const handleOverlayClick = (event) => {
     if (event.target === event.currentTarget) onClose()
@@ -280,14 +277,6 @@ const MediaViewer = ({
 
   const openStreetMapUrl = useMemo(() => buildOpenStreetMapUrl(mapState.data), [mapState.data])
   const openStreetMapEmbedUrl = useMemo(() => buildOpenStreetMapEmbedUrl(mapState.data), [mapState.data])
-  const focusLabel = useMemo(() => {
-    const focus = mapState.data?.focusCoordinate
-    if (!focus) {
-      return ''
-    }
-    const [lon, lat] = focus
-    return `${Number(lat).toFixed(5)}, ${Number(lon).toFixed(5)}`
-  }, [mapState.data])
   const isSinglePointOnly = Boolean(
     mapState.data &&
     mapState.data.stats.pathCount === 0 &&
@@ -474,7 +463,7 @@ const MediaViewer = ({
 
     return (
       <div className="media-map-viewer">
-        <div className="media-map-context">
+        <div className="media-map-context" data-type={mediaType}>
           {isSinglePointOnly && openStreetMapEmbedUrl ? (
             <iframe
               className="media-map-embed"
@@ -492,19 +481,6 @@ const MediaViewer = ({
               role="img"
               aria-label={t('Aperçu cartographique du média')}
             >
-              <defs>
-                <pattern id={mapGridId} width="22" height="22" patternUnits="userSpaceOnUse">
-                  <path d="M 22 0 L 0 0 0 22" className="media-map-grid" />
-                </pattern>
-                <radialGradient id={mapGlowId} cx="52%" cy="42%" r="82%">
-                  <stop offset="0%" className="media-map-bg-center" />
-                  <stop offset="100%" className="media-map-bg-edge" />
-                </radialGradient>
-              </defs>
-
-              <rect x="0" y="0" width={mapState.data.width} height={mapState.data.height} fill={`url(#${mapGlowId})`} />
-              <rect x="0" y="0" width={mapState.data.width} height={mapState.data.height} fill={`url(#${mapGridId})`} />
-
               {mapState.data.paths.map((path, pathIndex) => (
                 <polyline
                   key={`path-${pathIndex}`}
@@ -512,22 +488,16 @@ const MediaViewer = ({
                   points={path.map((point) => `${point.x},${point.y}`).join(' ')}
                 />
               ))}
-
-              {mapState.data.points.map((point, pointIndex) => (
-                <g key={`pt-${pointIndex}`}>
-                  <circle className="media-map-point-ring" cx={point.x} cy={point.y} r="7" />
-                  <circle className="media-map-point" cx={point.x} cy={point.y} r="3.5" />
-                </g>
-              ))}
             </svg>
           )}
-        </div>
-
-        <div className="media-map-meta">
-          <span>{t('{n} trace(s)', { n: mapState.data.stats.pathCount })}</span>
-          <span>{t('{n} point(s)', { n: mapState.data.stats.pointCount })}</span>
-          <span>{t('{n} coordonnee(s)', { n: mapState.data.stats.vertexCount })}</span>
-          {focusLabel && <span>{t('Centre : {coords}', { coords: focusLabel })}</span>}
+          {!(isSinglePointOnly && openStreetMapEmbedUrl) && mapState.data.points.map((point, i) => (
+            <span key={`pin-${i}`} className="media-map-pin" aria-hidden="true" style={{ left: `${(point.x / mapState.data.width) * 100}%`, top: `${(point.y / mapState.data.height) * 100}%` }}>
+              <MapPin />
+            </span>
+          ))}
+          {mediaType === 'gpx' && mapState.data.paths.flatMap((path, i) => (path.length > 1 ? [['start', path[0]], ['end', path[path.length - 1]]] : []).map(([end, point]) => (
+            <span key={`${end}-${i}`} className={`media-map-end media-map-end--${end}`} aria-hidden="true" style={{ left: `${(point.x / mapState.data.width) * 100}%`, top: `${(point.y / mapState.data.height) * 100}%` }} />
+          )))}
         </div>
 
         <div className="media-map-actions">
@@ -560,7 +530,7 @@ const MediaViewer = ({
       case 'citation':
         return (
             <blockquote className="media-citation-container">
-              <p className="media-citation-text">« {media?.label || t('Citation sans texte')} »</p>
+              <p className="media-citation-text">« {media?.label ? <SourceText text={media.label} /> : t('Citation sans texte')} »</p>
             </blockquote>
         )
       default:

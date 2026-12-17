@@ -4,10 +4,8 @@
 import { t } from '../i18n/index.js'
 import { shortNameLabel } from './personName.js'
 
-// « de Lucie », « d’Hélène » : le français élide devant une voyelle ou un h (muet dans presque tous les prénoms)
 export function ofName(person) {
-  const name = (person && shortNameLabel(person)) || ''
-  return /^[aeiouyhàâäéèêëîïôöûüœæ]/i.test(name) ? t('d’{name}', { name }) : t('de {name}', { name })
+  return t('de {name}', { name: (person && shortNameLabel(person)) || '' })
 }
 
 const TITLES = {

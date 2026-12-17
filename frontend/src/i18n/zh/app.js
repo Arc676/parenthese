@@ -1,5 +1,6 @@
 // Traductions chinoises, clé = texte français exact passé à t().
 export default {
+  'Merci, c’est envoyé': '谢谢，已发送',
   // App.jsx : récapitulatif des modifications
   'Nouvelle personne': '新增人物',
   'Personne': '人物',
@@ -14,13 +15,10 @@ export default {
   // App.jsx : ajout de personnes et contributions
   "Ajoutez d'abord un parent à {name} pour pouvoir lui rattacher un frère ou une sœur.": '请先给{name}添加父母，然后才能为其添加兄弟或姐妹。',
   "Ajoutez d'abord un parent à cette personne pour pouvoir lui rattacher un frère ou une sœur.": '请先给这个人物添加父母，然后才能为其添加兄弟或姐妹。',
-  "{name} est sur l'arbre, en brouillon. Envoyez quand vous avez fini.": '{name}还在家谱树上处于草稿状态。完成后再发送。',
   "Erreur lors de l'ajout de la personne": '添加人物时出错',
-  'Aucune modification à soumettre.': '没有可提交的修改。',
   'Contribution de {name} · {date}': '{name}的贡献 · {date}',
   'Contribution de la famille · {date}': '家人的贡献 · {date}',
   "Erreur lors de l'envoi des contributions": '发送贡献时出错',
-  "Merci, c'est envoyé ! C'est en pointillés sur l'arbre jusqu'à la relecture.": '谢谢，已发送！它直到审核结束在家谱树上将以虚线显示。',
 
   // App.jsx : mot de passe de partage
   'Session invalide.': '会话无效。',
@@ -46,15 +44,11 @@ export default {
   'un arbre pour votre famille, gratuit': '一棵给你家人的免费家谱树',
   // Plusieurs prénoms dans le champ Prénom
   'et': '和',
-  "{names} sont sur l'arbre, en brouillon. Envoyez quand vous avez fini.": '{names}在家谱树上还处于草稿状态。完成后再发送。',
-  'Lien ajouté à la contribution': '已将关系添加到贡献中',
   'Lien familial ajouté': '已添加亲属关系',
   'Lien modifié (démo locale)': '已修改关系（本机演示）',
   'Lien modifié': '关系已修改',
-  'Modification ajoutée à la contribution': '已将修改添加到贡献中',
   'Relation introuvable pour suppression': '找不到要删除的关系',
   'Lien familial supprimé (démo locale)': '已删除亲属关系（本机演示）',
-  'Suppression de lien ajoutée à la contribution': '已将删除关系添加到贡献中',
   'Lien familial supprimé': '已删除亲属关系',
 
   // App.jsx : accès à l'arbre
@@ -74,7 +68,6 @@ export default {
   "L'application a rencontré un problème. Vous pouvez essayer de recharger ou revenir à l'écran précédent.": '应用程序遇到了问题。你可以尝试刷新页面或返回上一屏。',
   'Réessayer': '重试',
   'Recharger la page': '重新加载页面',
-  "Ouverture de l'arbre": '正在打开家谱树',
   'Arbre prêt': '家谱树已就绪',
 
   // utils/mediaUpload.js
@@ -103,6 +96,8 @@ export default {
   'Le format de fichier ne correspond pas au type de média choisi.': '文件格式与所选媒体类型不匹配。',
   'Ajoutez le texte de la citation.': '请添加引文文字。',
   "L'arbre n'a plus de place pour de nouveaux souvenirs. Son propriétaire peut en supprimer.": '这棵家谱树已经没有空间放新回忆了。它的所有者可以删除一些。',
+  "Parenthèse manque de place pour le moment. Réessayez plus tard.": "Parenthèse 目前空间不足，请稍后再试。",
+  "Un arbre pas encore gardé a peu de place pour les souvenirs. Gardez votre arbre pour en ajouter d’autres.": "尚未保留的家谱树存放回忆的空间有限。保留你的家谱树即可添加更多。",
   "Nom d'arbre invalide : entre 2 et 120 caractères.": '家谱树名无效：必须为2到120个字符。',
   'Mots de passe invalides : entre 8 et 128 caractères.': '密码无效：必须为8到128个字符。',
   'Erreur formulaire : {error}': '表单错误：{error}',

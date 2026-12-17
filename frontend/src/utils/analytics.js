@@ -23,20 +23,25 @@ function enqueue(entry) {
   queuedEvents.push(entry)
 }
 
-// L'adresse d'un arbre (/arbre/<slug>) vaut clé d'accès en lecture : elle ne quitte jamais le navigateur.
+// L'adresse d'un arbre (/arbre/<slug>) vaut clé d'accès en lecture, celle d'une invitation (/invitation/<jeton>)
+// fait co-gestionnaire : elles ne quittent jamais le navigateur.
 const TREE_PATH_RE = /\/arbre\/[^/?#\s]+/g
 const TREE_PATH_ENCODED_RE = /%2Farbre%2F(?:(?!%2F|%3F|%23)[^&#\s])+/gi
+const INVITATION_PATH_RE = /\/invitation\/[^/?#\s]+/g
+const INVITATION_PATH_ENCODED_RE = /%2Finvitation%2F(?:(?!%2F|%3F|%23)[^&#\s])+/gi
 
-export function scrubTreeSlug(value) {
+export function scrubSecretPaths(value) {
   if (typeof value === 'string') {
     return value
       .replace(TREE_PATH_RE, '/arbre/:slug')
       .replace(TREE_PATH_ENCODED_RE, '%2Farbre%2F%3Aslug')
+      .replace(INVITATION_PATH_RE, '/invitation/:token')
+      .replace(INVITATION_PATH_ENCODED_RE, '%2Finvitation%2F%3Atoken')
   }
-  if (Array.isArray(value)) return value.map(scrubTreeSlug)
+  if (Array.isArray(value)) return value.map(scrubSecretPaths)
   if (value && typeof value === 'object' && !(value instanceof Date)) {
     const out = {}
-    for (const [k, v] of Object.entries(value)) out[k] = scrubTreeSlug(v)
+    for (const [k, v] of Object.entries(value)) out[k] = scrubSecretPaths(v)
     return out
   }
   return value
@@ -45,9 +50,9 @@ export function scrubTreeSlug(value) {
 export function scrubAnalyticsEvent(event) {
   if (!event) return event
   const next = { ...event }
-  if (next.properties) next.properties = scrubTreeSlug(next.properties)
-  if (next.$set) next.$set = scrubTreeSlug(next.$set)
-  if (next.$set_once) next.$set_once = scrubTreeSlug(next.$set_once)
+  if (next.properties) next.properties = scrubSecretPaths(next.properties)
+  if (next.$set) next.$set = scrubSecretPaths(next.$set)
+  if (next.$set_once) next.$set_once = scrubSecretPaths(next.$set_once)
   return next
 }
 

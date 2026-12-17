@@ -1,0 +1,36 @@
+import { Meta } from '@storybook/addon-docs/blocks'
+
+<Meta title="Introduction" />
+
+# Parenthèse design system
+
+Parenthèse is a family tree you build together: each person sees the tree from their own place in it. This Storybook shows the pieces its screens are made of.
+
+## What is here
+
+- **Foundations**: colours with their contrast, the type scale, the spacing scale and the corner radii. Every value is read from the tokens in `design-system/tokens/*.tokens.json`; nothing is copied by hand.
+- **Components**: Button, Field, RadioGroup, Dialog, Card, Badge, Tabs and Portrait, the React components in `frontend/src/ui/`. Each state has its own story: hover, focus, disabled, error, loading.
+
+The examples inside the components are in French, the language of the interface. A component takes its texts as props; a screen passes them through `t()`, with French as the key.
+
+## Rules the components follow
+
+- No drop shadows. A surface stands apart by its hairline border; a window by the scrim behind it.
+- Concentric corners: an inner radius is the outer radius minus the padding between them.
+- Text people read is never smaller than 14 px.
+- No hard-coded colour, size, radius or shadow: always a `--pz-*` token. `design-system/audit.mjs --check` keeps the count from going up.
+
+## For agents
+
+Run `npm run storybook` in `frontend/`. The Storybook MCP server answers at `http://localhost:6006/mcp` and lists these components, their props and their stories. The repository's `AGENTS.md` explains how to build a screen with them.
+
+---
+
+# Le design system de Parenthèse
+
+Parenthèse est un arbre généalogique qu’on construit ensemble : chacun voit l’arbre depuis sa propre place. Ce Storybook montre les pièces dont ses écrans sont faits.
+
+- **Fondations** : couleurs et contrastes, échelle de texte, d’espacement et de rayons, toutes lues dans les tokens.
+- **Composants** : Button, Field, RadioGroup, Dialog, Card, Badge, Tabs et Portrait, avec une story par état.
+- Les exemples sont en français, la langue de l’interface ; le reste du Storybook est en anglais.
+- Pas d’ombre portée, des coins concentriques, 14 px minimum pour ce qui se lit, aucune valeur en dur.

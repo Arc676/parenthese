@@ -1,12 +1,4 @@
 #!/bin/bash
-# Parenthèse : déploiement sur le VPS.
-#
-# Lancé par GitHub Actions après une CI réussie sur main (.github/workflows/deploy-hostinger.yml),
-# ou à la main :  bash deploy/deploy.sh --sync   (aligne le dépôt sur origin/main puis déploie)
-#
-# Incrémental : les dépendances ne sont réinstallées que si un package-lock a changé, et seules les
-# parties modifiées depuis le dernier déploiement réussi sont reconstruites. FORCE_FULL=1 pour tout refaire.
-# Verrouillé : un seul déploiement à la fois, pour ne jamais lancer deux npm ci dans le même dossier.
 set -euo pipefail
 
 SCRIPT_PATH="$(readlink -f "$0")"
@@ -14,15 +6,17 @@ REPO_DIR="$(cd "$(dirname "$SCRIPT_PATH")/.." && pwd)"
 LOCK_FILE="${PARENTHESE_DEPLOY_LOCK:-/tmp/parenthese-deploy.lock}"
 STATE_DIR="${PARENTHESE_DEPLOY_STATE_DIR:-/var/lib/parenthese}"
 BUILD_ENV_FILE="${PARENTHESE_BUILD_ENV:-/etc/parenthese/build.env}"
+BUILD_USER="${PARENTHESE_BUILD_USER:-parenthese-build}"
+BUILD_HOME="${PARENTHESE_BUILD_HOME:-/var/lib/parenthese-build}"
+API_USER="${PARENTHESE_API_USER:-parenthese}"
+BUILT_DIRS="backend/node_modules backend/dist backend/src/generated frontend/node_modules frontend/dist"
 
 log() { echo "[deploy] $*"; }
 
-# 1. Verrou
 if [ -z "${PARENTHESE_DEPLOY_LOCKED:-}" ]; then
   exec flock -w 900 "$LOCK_FILE" env PARENTHESE_DEPLOY_LOCKED=1 bash "$SCRIPT_PATH" "$@"
 fi
 
-# 2. --sync : aligne le dépôt sur origin/main, puis relance la version à jour de ce script
 if [ "${1:-}" = "--sync" ]; then
   git -C "$REPO_DIR" fetch -q origin main
   git -C "$REPO_DIR" reset -q --hard origin/main
@@ -35,7 +29,6 @@ if [ ! -f "$REPO_DIR/backend/.env" ]; then
   exit 1
 fi
 
-# Variables de build du front (clé PostHog), gardées sur le serveur, hors du dépôt
 if [ -f "$BUILD_ENV_FILE" ]; then
   set -a
   # shellcheck disable=SC1090
@@ -48,7 +41,34 @@ fi
 SUDO=""
 if [ "$(id -u)" != "0" ]; then SUDO="sudo"; fi
 
-# 3. Ce qui a changé depuis le dernier déploiement réussi
+as_user() {
+  local user="$1"
+  shift
+  if [ "$(id -u)" = "0" ]; then
+    runuser -u "$user" -- env CHECKPOINT_DISABLE=1 "$@"
+  else
+    env CHECKPOINT_DISABLE=1 "$@"
+  fi
+}
+
+prepare_build_user() {
+  [ "$(id -u)" = "0" ] || return 0
+  if ! id -u "$BUILD_USER" >/dev/null 2>&1; then
+    log "Création du compte de build $BUILD_USER"
+    useradd --system --user-group --home-dir "$BUILD_HOME" --create-home --shell /usr/sbin/nologin "$BUILD_USER"
+  fi
+  install -d -o "$BUILD_USER" -g "$BUILD_USER" -m 700 "$BUILD_HOME"
+  local path
+  for path in $BUILT_DIRS; do
+    if [ ! -d "$REPO_DIR/$path" ]; then
+      install -d -o "$BUILD_USER" -g "$BUILD_USER" -m 755 "$REPO_DIR/$path"
+    elif [ "$(stat -c %U "$REPO_DIR/$path")" != "$BUILD_USER" ]; then
+      log "$path confié à $BUILD_USER"
+      chown -R -P "$BUILD_USER:$BUILD_USER" "$REPO_DIR/$path"
+    fi
+  done
+}
+
 mkdir -p "$STATE_DIR"
 NEW_SHA="$(git -C "$REPO_DIR" rev-parse HEAD)"
 LAST_SHA="$(cat "$STATE_DIR/last-deployed-sha" 2>/dev/null || true)"
@@ -75,12 +95,12 @@ fi
 
 install_deps() {
   local dir="$1"
-  if [ "$FULL" = "1" ] || [ ! -d "$REPO_DIR/$dir/node_modules" ] || changed "$dir/package-lock.json" "$dir/package.json"; then
+  if [ "$FULL" = "1" ] || [ ! -f "$REPO_DIR/$dir/node_modules/.package-lock.json" ] || changed "$dir/package-lock.json" "$dir/package.json"; then
     log "npm ci ($dir)"
-    if ! (cd "$REPO_DIR/$dir" && npm ci --no-audit --no-fund); then
+    if ! (cd "$REPO_DIR/$dir" && as_user "$BUILD_USER" npm ci --no-audit --no-fund); then
       log "npm ci a échoué ($dir), cache npm purgé, nouvel essai"
-      npm cache clean --force
-      (cd "$REPO_DIR/$dir" && npm ci --no-audit --no-fund)
+      as_user "$BUILD_USER" npm cache clean --force
+      (cd "$REPO_DIR/$dir" && as_user "$BUILD_USER" npm ci --no-audit --no-fund)
     fi
   else
     log "Dépendances $dir inchangées"
@@ -88,16 +108,12 @@ install_deps() {
 }
 
 fix_perms() {
-  find "$REPO_DIR/$1" -type d -exec chmod 755 {} +
-  find "$REPO_DIR/$1" -type f -exec chmod 644 {} +
+  as_user "$BUILD_USER" find "$REPO_DIR/$1" -type d -exec chmod 755 {} +
+  as_user "$BUILD_USER" find "$REPO_DIR/$1" -type f -exec chmod 644 {} +
 }
 
-# Sauvegarde de la base avant migration, à côté de celles de deploy/backup.sh ($BACKUP_ROOT/pre-migration).
-# « prisma migrate status » sort en 0 quand la base est à jour : pas de dump. Tout autre code (migration en
-# attente, historique divergent, base injoignable) déclenche le dump, et un dump raté arrête le déploiement.
-# Les PREMIGRATION_KEEP derniers dumps sont gardés (10 par défaut).
 predeploy_dump() {
-  if (cd "$REPO_DIR/backend" && npx --no-install prisma migrate status >/dev/null 2>&1); then
+  if (cd "$REPO_DIR/backend" && as_user "$API_USER" HOME=/tmp node_modules/.bin/prisma migrate status >/dev/null 2>&1); then
     log "Aucune migration en attente, pas de sauvegarde avant migration"
     return 0
   fi
@@ -105,7 +121,6 @@ predeploy_dump() {
   (
     set -euo pipefail
     umask 077
-    # Sous-shell : DATABASE_URL et les réglages de sauvegarde ne fuient pas dans les builds qui suivent
     set -a
     # shellcheck disable=SC1090,SC1091
     . "$REPO_DIR/backend/.env"
@@ -129,31 +144,29 @@ predeploy_dump() {
   )
 }
 
-# 4. Backend
+prepare_build_user
+
 BACKEND_CHANGED=0
 if changed backend ecosystem.config.cjs; then
   BACKEND_CHANGED=1
-  # Prisma 7 demande Node ^20.19, ^22.12 ou 24+ : avec un Node plus vieux, on s'arrête avant toute installation
   node -e "const [a, b] = process.versions.node.split('.').map(Number); process.exit((a === 20 && b >= 19) || (a === 22 && b >= 12) || a >= 24 ? 0 : 1)" \
     || { echo "ERROR: Node $(node -v) trop ancien pour Prisma 7 (^20.19, ^22.12 ou 24+)"; exit 1; }
   install_deps backend
-  # Le client Prisma n'existe qu'après prisma:generate (src/generated) : on vérifie ses dépendances, pas le client
-  (cd "$REPO_DIR/backend" && node -e "require('fastify'); require('zod'); require('@prisma/adapter-pg'); require.resolve('@prisma/client/runtime/client')") \
+  (cd "$REPO_DIR/backend" && as_user "$BUILD_USER" node -e "require('fastify'); require('zod'); require('@prisma/adapter-pg'); require.resolve('@prisma/client/runtime/client')") \
     || { echo "ERROR: dépendances backend manquantes après installation"; exit 1; }
   log "Build backend"
-  (cd "$REPO_DIR/backend" && NODE_ENV='' npm run prisma:generate && NODE_ENV='' npm run build)
+  (cd "$REPO_DIR/backend" && as_user "$BUILD_USER" NODE_ENV='' npm run prisma:generate && as_user "$BUILD_USER" NODE_ENV='' npm run build)
   predeploy_dump
   log "Migrations"
-  (cd "$REPO_DIR/backend" && npm run prisma:deploy)
+  (cd "$REPO_DIR/backend" && as_user "$API_USER" HOME=/tmp node_modules/.bin/prisma migrate deploy)
 else
   log "Backend inchangé"
 fi
 
-# 5. Application
-if changed frontend; then
+if changed frontend deploy/deploy.sh; then
   install_deps frontend
   log "Build frontend"
-  (cd "$REPO_DIR/frontend" && npm run build)
+  (cd "$REPO_DIR/frontend" && as_user "$BUILD_USER" VITE_APP_VERSION="${NEW_SHA:0:7}" npm run build)
   fix_perms frontend/dist
 else
   log "Frontend inchangé"
@@ -161,7 +174,6 @@ fi
 
 mkdir -p "$REPO_DIR/backend/storage/media" "$REPO_DIR/logs"
 
-# 6. nginx, seulement si sa configuration a changé
 if changed deploy/nginx.conf; then
   log "Mise à jour nginx"
   $SUDO install -m 644 "$REPO_DIR/deploy/nginx.conf" /etc/nginx/sites-available/parenthese
@@ -170,7 +182,6 @@ if changed deploy/nginx.conf; then
   $SUDO systemctl reload nginx
 fi
 
-# 7. API
 if [ "$BACKEND_CHANGED" = "1" ]; then
   command -v pm2 >/dev/null 2>&1 || { echo "ERROR: pm2 is not installed on this server."; exit 1; }
   cd "$REPO_DIR"
@@ -182,7 +193,6 @@ if [ "$BACKEND_CHANGED" = "1" ]; then
   pm2 save
 fi
 
-# 8. Vérification
 code="000"
 for _ in $(seq 1 15); do
   code="$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:4000/health || true)"

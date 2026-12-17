@@ -6,16 +6,8 @@ import {
   removeAnnotation as removeAnnotationFromStore,
 } from '../data/mockData'
 import { withAnchor } from '../components/annotations/anchor'
+import { ANNOT_DEFAULT_COLOR, ANNOT_STICKER_SIZE, ANNOT_TEXT_SIZE } from '../components/annotations/palette.js'
 
-/**
- * Hook pour gerer les annotations canvas (dessin, stickers, texte).
- *
- * @param {Object} options
- * @param {boolean} options.editModeActive
- * @param {Function} options.updateDraft - merge data into edit draft
- * @param {Object} options.viewRef - rempli par la galaxie : centres des portraits et annotations affichées
- * @returns {Object} API annotations
- */
 export function useAnnotations({ editModeActive, updateDraft, viewRef = null }) {
   const [activeTool, setActiveTool] = useState('pointer')
   const [selectedAnnotationId, setSelectedAnnotationId] = useState(null)
@@ -24,13 +16,12 @@ export function useAnnotations({ editModeActive, updateDraft, viewRef = null }) 
   const [revision, setRevision] = useState(0)
 
   const [currentStyle, setCurrentStyle] = useState({
-    color: '#93402A',
+    color: ANNOT_DEFAULT_COLOR,
     brushWidth: 3,
-    fontSize: 18,
+    fontSize: ANNOT_TEXT_SIZE,
     stabilo: false,
   })
 
-  // Drawing in-progress path (mutable ref for perf)
   const drawingPathRef = useRef(null)
   const currentDrawingAnnId = useRef(null)
   const isDraggingAnnotation = useRef(false)
@@ -40,26 +31,20 @@ export function useAnnotations({ editModeActive, updateDraft, viewRef = null }) 
   const [isOverTrash, setIsOverTrash] = useState(false)
   const dragStartPos = useRef(null)
   const dragAnnotationOrigPos = useRef(null)
-  // Vrai si l'annotation touchée était déjà sélectionnée avant l'appui : un texte se rouvre alors pour être modifié
   const pressedSelectedRef = useRef(false)
 
-  // Style rattaché à la personne la plus proche dans l'onglet affiché (voir annotations/anchor.js)
   const anchoredStyle = useCallback((style, x, y) => withAnchor(style, x, y, viewRef?.current?.centers), [viewRef])
-  // Annotation telle que dessinée dans l'onglet affiché (position comprise)
   const shownOf = useCallback((id) => (viewRef?.current?.shown || annotationData).find((a) => a.id === id) || null, [viewRef])
 
-  // Texte rouvert : la galaxie ne le dessine pas sous sa saisie
   useEffect(() => {
     if (viewRef?.current) viewRef.current.editingId = textInputState?.editingId ?? null
     else if (viewRef) viewRef.current = { editingId: textInputState?.editingId ?? null }
   }, [viewRef, textInputState])
 
-  // Track added/modified/deleted for draft
   const addedIdsRef = useRef(new Set())
   const modifiedIdsRef = useRef(new Set())
   const deletedIdsRef = useRef(new Set())
 
-  // Reset tool when edit mode deactivated
   useEffect(() => {
     if (!editModeActive) {
       setActiveTool('pointer')
@@ -71,7 +56,6 @@ export function useAnnotations({ editModeActive, updateDraft, viewRef = null }) 
     }
   }, [editModeActive])
 
-  // Clear sticker selection when switching away from sticker tool
   useEffect(() => {
     if (activeTool !== 'sticker') {
       setSelectedSticker(null)
@@ -81,7 +65,6 @@ export function useAnnotations({ editModeActive, updateDraft, viewRef = null }) 
     }
   }, [activeTool])
 
-  // Sync draft with changes
   const syncDraft = useCallback(() => {
     if (!updateDraft) return
     updateDraft({
@@ -94,7 +77,6 @@ export function useAnnotations({ editModeActive, updateDraft, viewRef = null }) 
     })
   }, [updateDraft])
 
-  // Add annotation
   const addAnnotation = useCallback((ann) => {
     const created = addAnnotationToStore(ann)
     addedIdsRef.current.add(created.id)
@@ -103,7 +85,6 @@ export function useAnnotations({ editModeActive, updateDraft, viewRef = null }) 
     return created
   }, [syncDraft])
 
-  // Update annotation
   const updateAnnotation = useCallback((id, changes) => {
     const updated = updateAnnotationInStore(id, changes)
     if (updated && !addedIdsRef.current.has(id)) {
@@ -114,7 +95,6 @@ export function useAnnotations({ editModeActive, updateDraft, viewRef = null }) 
     return updated
   }, [syncDraft])
 
-  // Delete annotation
   const deleteAnnotation = useCallback((id) => {
     removeAnnotationFromStore(id)
     if (addedIdsRef.current.has(id)) {
@@ -128,19 +108,16 @@ export function useAnnotations({ editModeActive, updateDraft, viewRef = null }) 
     setRevision((r) => r + 1)
   }, [selectedAnnotationId, syncDraft])
 
-  // Delete selected
   const deleteSelectedAnnotation = useCallback(() => {
     if (selectedAnnotationId) {
       deleteAnnotation(selectedAnnotationId)
     }
   }, [selectedAnnotationId, deleteAnnotation])
 
-  // Select annotation
   const selectAnnotation = useCallback((id) => {
     setSelectedAnnotationId(id)
   }, [])
 
-  // Place a photo annotation at world coordinates
   const placePhoto = useCallback((worldX, worldY, photoPath, url, naturalW, naturalH) => {
     const size = Math.min(200, Math.max(80, naturalW / 2))
     addAnnotation({
@@ -153,14 +130,11 @@ export function useAnnotations({ editModeActive, updateDraft, viewRef = null }) 
     })
   }, [addAnnotation, anchoredStyle])
 
-  // ---- Hit detection ----
-  // Seules les annotations dessinées dans l'onglet affiché se touchent, à leur position dessinée
   const hitTest = useCallback((worldX, worldY) => {
-    // Iterate in reverse z-order (top first)
     const sorted = [...(viewRef?.current?.shown || annotationData)].sort((a, b) => (b.zIndex || 0) - (a.zIndex || 0))
     for (const ann of sorted) {
       if (ann.type === 'text') {
-        const fontSize = ann.style?.fontSize || 18
+        const fontSize = ann.style?.fontSize || ANNOT_TEXT_SIZE
         const w = ann.content.length * fontSize * 0.6 + 16
         const h = fontSize + 12
         if (Math.abs(worldX - ann.x) < w / 2 && Math.abs(worldY - ann.y) < h / 2) {
@@ -179,13 +153,12 @@ export function useAnnotations({ editModeActive, updateDraft, viewRef = null }) 
           return ann
         }
       } else if (ann.type === 'sticker') {
-        const size = ann.style?.fontSize || 40
+        const size = ann.style?.fontSize || ANNOT_STICKER_SIZE
         const r = size / 2 + 6
         if (Math.abs(worldX - ann.x) < r && Math.abs(worldY - ann.y) < r) {
           return ann
         }
       } else if (ann.type === 'drawing') {
-        // Check proximity to any path point
         try {
           const parsed = typeof ann.content === 'string' ? JSON.parse(ann.content) : ann.content
           const paths = parsed.paths || []
@@ -205,7 +178,6 @@ export function useAnnotations({ editModeActive, updateDraft, viewRef = null }) 
     return null
   }, [viewRef])
 
-  // ---- Canvas event handlers (called from useGalaxyInteractions) ----
 
   const onCanvasMouseDown = useCallback((worldX, worldY) => {
     if (activeTool === 'drawing') {
@@ -222,18 +194,15 @@ export function useAnnotations({ editModeActive, updateDraft, viewRef = null }) 
       drawingPathRef.current.points.push({ x: worldX, y: worldY })
     }
 
-    // Drag annotation (use ref for immediate access)
     if (isDraggingAnnotation.current && draggingIdRef.current && dragAnnotationOrigPos.current) {
       const dx = worldX - dragStartPos.current.x
       const dy = worldY - dragStartPos.current.y
       const ann = annotationData.find((a) => a.id === draggingIdRef.current)
       if (ann) {
-        // Déplacer recalcule l'ancre : la personne la plus proche du nouvel endroit
         const x = (dragAnnotationOrigPos.current.x ?? 0) + dx
         const y = (dragAnnotationOrigPos.current.y ?? 0) + dy
         updateAnnotation(draggingIdRef.current, { x, y, style: anchoredStyle(ann.style, x, y) })
       }
-      // Check if over trash button in toolbar
       let overTrash = false
       if (screenX !== undefined && screenY !== undefined) {
         const trashBtn = document.querySelector('[data-annotation-trash]')
@@ -253,16 +222,13 @@ export function useAnnotations({ editModeActive, updateDraft, viewRef = null }) 
   }, [activeTool, updateAnnotation, anchoredStyle])
 
   const onCanvasMouseUp = useCallback((_worldX, _worldY) => {
-    // Finalize drawing
     if (activeTool === 'drawing' && drawingPathRef.current && drawingPathRef.current.points.length >= 2) {
-      // Store path relative to first point (annotation position = first point)
       const firstPt = drawingPathRef.current.points[0]
       const relativePts = drawingPathRef.current.points.map((pt) => ({
         x: pt.x - firstPt.x,
         y: pt.y - firstPt.y,
       }))
 
-      // If a drawing annotation is already active, append this stroke to it
       if (currentDrawingAnnId.current) {
         const existing = shownOf(currentDrawingAnnId.current)
         if (existing) {
@@ -290,7 +256,6 @@ export function useAnnotations({ editModeActive, updateDraft, viewRef = null }) 
         }
       }
 
-      // Otherwise create a new drawing annotation
       if (!currentDrawingAnnId.current) {
         const created = addAnnotation({
           type: 'drawing',
@@ -315,7 +280,6 @@ export function useAnnotations({ editModeActive, updateDraft, viewRef = null }) 
       drawingPathRef.current = null
     }
 
-    // Stop dragging annotation — delete if over trash
     if (isDraggingAnnotation.current) {
       if (isOverTrashRef.current && draggingIdRef.current) {
         deleteAnnotation(draggingIdRef.current)
@@ -332,7 +296,6 @@ export function useAnnotations({ editModeActive, updateDraft, viewRef = null }) 
 
   const onCanvasClick = useCallback((worldX, worldY, transformRef) => {
     if (activeTool === 'text') {
-      // Open text input at this position
       if (transformRef) {
         const t = transformRef.current
         setTextInputState({
@@ -352,7 +315,7 @@ export function useAnnotations({ editModeActive, updateDraft, viewRef = null }) 
         y: worldY,
         content: selectedSticker,
         style: anchoredStyle({
-          fontSize: 40,
+          fontSize: ANNOT_STICKER_SIZE,
           rotation: (Math.random() - 0.5) * 0.25,
         }, worldX, worldY),
         zIndex: 10,
@@ -363,7 +326,6 @@ export function useAnnotations({ editModeActive, updateDraft, viewRef = null }) 
     if (activeTool === 'pointer') {
       const hit = hitTest(worldX, worldY)
       if (hit) {
-        // Un texte déjà sélectionné se rouvre au clic pour être modifié (double clic sur ordinateur)
         if (hit.type === 'text' && pressedSelectedRef.current && transformRef) {
           pressedSelectedRef.current = false
           const t = transformRef.current
@@ -379,7 +341,6 @@ export function useAnnotations({ editModeActive, updateDraft, viewRef = null }) 
           return true
         }
         setSelectedAnnotationId(hit.id)
-        // Prepare for potential drag
         isDraggingAnnotation.current = false
         dragStartPos.current = { x: worldX, y: worldY }
         dragAnnotationOrigPos.current = { x: hit.x, y: hit.y }
@@ -391,7 +352,6 @@ export function useAnnotations({ editModeActive, updateDraft, viewRef = null }) 
     return false
   }, [activeTool, selectedSticker, addAnnotation, hitTest, anchoredStyle])
 
-  // Start drag — accepts annotationId so we can drag without prior selection
   const onAnnotationDragStart = useCallback((worldX, worldY, annotationId) => {
     const targetId = annotationId || selectedAnnotationId
     if (activeTool === 'pointer' && targetId) {
@@ -412,14 +372,12 @@ export function useAnnotations({ editModeActive, updateDraft, viewRef = null }) 
     return false
   }, [activeTool, selectedAnnotationId, shownOf])
 
-  // Commit text from overlay input
   const commitTextInput = useCallback((text) => {
     if (!textInputState || !text.trim()) {
       setTextInputState(null)
       return
     }
 
-    // Texte rouvert : seul son contenu change, il garde sa place et son style
     if (textInputState.editingId) {
       if (text.trim() !== textInputState.text) updateAnnotation(textInputState.editingId, { content: text.trim() })
       setTextInputState(null)
@@ -446,12 +404,10 @@ export function useAnnotations({ editModeActive, updateDraft, viewRef = null }) 
     setTextInputState(null)
   }, [])
 
-  // The currently selected annotation object (for resize slider, etc.)
   const selectedAnnotation = selectedAnnotationId
     ? (annotationData.find((a) => a.id === selectedAnnotationId) || null)
     : null
 
-  // Resize the selected annotation (sticker/text → fontSize, photo → size)
   const resizeSelected = useCallback((newSize) => {
     if (!selectedAnnotationId) return
     const ann = annotationData.find((a) => a.id === selectedAnnotationId)
@@ -461,7 +417,6 @@ export function useAnnotations({ editModeActive, updateDraft, viewRef = null }) 
   }, [selectedAnnotationId, updateAnnotation])
 
   return {
-    // State
     activeTool,
     setActiveTool,
     selectedAnnotationId,
@@ -477,7 +432,6 @@ export function useAnnotations({ editModeActive, updateDraft, viewRef = null }) 
     isDragging,
     isOverTrash,
 
-    // Actions
     addAnnotation,
     updateAnnotation,
     deleteAnnotation,
@@ -487,7 +441,6 @@ export function useAnnotations({ editModeActive, updateDraft, viewRef = null }) 
     resizeSelected,
     placePhoto,
 
-    // Canvas event handlers
     hitTest,
     onCanvasMouseDown,
     onCanvasMouseMove,

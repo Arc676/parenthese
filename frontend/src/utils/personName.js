@@ -48,6 +48,18 @@ export function fullNameLabel(person, { unknown = true } = {}) {
   return [first, last].filter(Boolean).join(' ').trim()
 }
 
+export function treeFamilyName(person) {
+  return person?.birthName || person?.lastName
+}
+
+export function treeSurname(person) {
+  return surnameLabel(treeFamilyName(person))
+}
+
+export function treeNameLabel(person, options) {
+  return fullNameLabel({ ...person, lastName: treeFamilyName(person) }, options)
+}
+
 // Le nom d'une personne dans une phrase (« Pas encore de souvenir pour Marie ») : son prénom. Un prénom chinois
 // ne s'emploie guère seul, surtout d'un caractère : un prénom en caractères Han donne le nom entier (#258).
 // Le japonais et le coréen ne sont pas tranchés : un prénom en kana ou en hangul reste seul.

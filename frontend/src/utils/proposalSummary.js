@@ -1,4 +1,5 @@
 import { t } from '../i18n/index.js'
+import { eventTitle } from './lifeTimeline.js'
 
 function plural(count, one, many) {
   return count > 1 ? t(many, { n: count }) : t(one, { n: count })
@@ -23,8 +24,29 @@ export function summarizeChanges(changes = []) {
   ].filter(Boolean).join(', ')
 }
 
-// Titre d'une proposition. Le serveur écrit en français ceux qu'il crée lui-même (un souvenir ou un moment envoyé
-// par la famille) : ils sont recomposés ici dans la langue de l'écran. Les autres viennent déjà du navigateur.
+export const MEDIA_TYPE_LABELS = {
+  photo: t('Photo'),
+  video: t('Vidéo'),
+  audio: t('Voix'),
+  document: t('Document'),
+  citation: t('Citation'),
+  geojson: t('Carte'),
+  gpx: t('Trajet'),
+}
+
+export function momentLabel(data = {}) {
+  return eventTitle({ type: data.type, label: data.title && data.title !== data.type ? data.title : null })
+}
+
+export function momentWhen(data = {}) {
+  const year = String(data.date || '').slice(0, 4)
+  const end = String(data.dateEnd || '').slice(0, 4)
+  if (year && end) return data.datePrecision === 'between' ? t('entre {year} et {end}', { year, end }) : t('de {year} à {end}', { year, end })
+  if (year && data.datePrecision === 'about') return t('vers {year}', { year })
+  return year
+}
+
+// Le serveur titre en français ce qu'il crée lui-même ; le titre écrit par le navigateur de la famille ne s'affiche pas
 const SERVER_TITLES = [
   [/^Souvenir pour (.+)$/, (name) => t('Souvenir pour {name}', { name })],
   [/^Moment pour (.+)$/, (name) => t('Moment pour {name}', { name })],
@@ -33,10 +55,9 @@ const SERVER_TITLES = [
 
 export function proposalTitle(title) {
   const text = String(title ?? '').trim()
-  if (!text) return t('Proposition sans titre')
   for (const [pattern, compose] of SERVER_TITLES) {
     const match = text.match(pattern)
     if (match) return compose(match[1])
   }
-  return text
+  return ''
 }

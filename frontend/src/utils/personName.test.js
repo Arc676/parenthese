@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest'
-import { familyNameFirst, firstNameLabel, fullNameLabel, isFirstNameUnknown, setSurnameUppercase, shortNameLabel, surnameInItalic, surnameLabel } from './personName.js'
+import { familyNameFirst, firstNameLabel, fullNameLabel, isFirstNameUnknown, setSurnameUppercase, shortNameLabel, surnameInItalic, surnameLabel, treeNameLabel, treeSurname } from './personName.js'
 
 describe('prénom inconnu', () => {
   it('un prénom vide ou blanc est inconnu', () => {
@@ -80,5 +80,14 @@ describe('italique du nom de famille', () => {
     expect(surnameInItalic('房')).toBe(false)
     expect(surnameInItalic('山田')).toBe(false)
     expect(surnameInItalic('김')).toBe(false)
+  })
+})
+
+describe('le nom de l’arbre', () => {
+  it('prend le nom de naissance quand il est connu, comme sous le portrait', () => {
+    const martine = { firstName: 'Martine', lastName: 'Bernard', birthName: 'Roux' }
+    expect(treeSurname(martine)).toBe('Roux')
+    expect(treeNameLabel(martine)).toBe('Martine Roux')
+    expect(treeNameLabel({ firstName: 'Thomas', lastName: 'Bernard' })).toBe('Thomas Bernard')
   })
 })

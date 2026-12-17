@@ -1,0 +1,3 @@
+#storybook-docs :is(h1, h2, h3) { font-family: var(--pz-serif); font-weight: 500; letter-spacing: 0; color: var(--pz-ink); }
+#storybook-docs :is(.sbdocs-preview, .sb-previewBlock, .sb-argstableBlock-body, .docblock-source) { box-shadow: none; }
+.sb-previewBlock, .sb-argstableBlock-body { box-shadow: none !important; }

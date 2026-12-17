@@ -1,19 +1,19 @@
 .text-options {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: var(--pz-space-12);
 }
 
 .text-options__section {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: var(--pz-space-8);
 }
 
 .text-options__label {
-  font-size: 14px;
+  font-size: var(--pz-text-label);
   font-weight: 450;
-  color: #6B645D;
+  color: var(--pz-muted);
   text-transform: uppercase;
   letter-spacing: 0.5px;
 }
@@ -21,13 +21,13 @@
 .text-options__colors {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
-  gap: 6px;
+  gap: var(--pz-space-8);
 }
 
 .text-options__color-btn {
   width: 28px;
   height: 28px;
-  border-radius: 8px;
+  border-radius: var(--pz-radius-control);
   border: 2px solid transparent;
   cursor: pointer;
   transition: all 0.15s ease;
@@ -38,43 +38,42 @@
 }
 
 .text-options__color-btn--active {
-  border-color: #2A2622;
-  box-shadow: 0 0 0 2px rgba(42, 38, 34, 0.2);
+  border-color: var(--pz-ink);
+  outline: 2px solid color-mix(in srgb, var(--pz-ink) 20%, transparent);
 }
 
 .text-options__sizes {
   display: flex;
-  gap: 4px;
+  gap: var(--pz-space-4);
 }
 
 .text-options__size-btn {
   flex: 1;
-  padding: 6px 4px;
-  border-radius: 8px;
-  border: 1.5px solid rgba(147, 64, 42, 0.2);
+  padding: var(--pz-space-8) var(--pz-space-4);
+  border-radius: var(--pz-radius-control);
+  border: 1.5px solid color-mix(in srgb, var(--pz-a700) 20%, transparent);
   background: transparent;
-  color: #2A2622;
-  font-size: 14px;
+  color: var(--pz-ink);
+  font-size: var(--pz-text-label);
   font-weight: 450;
   cursor: pointer;
   transition: all 0.15s ease;
 }
 
 .text-options__size-btn:hover {
-  background: rgba(147, 64, 42, 0.08);
+  background: color-mix(in srgb, var(--pz-a700) 8%, transparent);
 }
 
 .text-options__size-btn--active {
-  border-color: #93402A;
-  background: rgba(147, 64, 42, 0.1);
-  color: #93402A;
+  border-color: var(--pz-a700);
+  background: color-mix(in srgb, var(--pz-a700) 10%, transparent);
+  color: var(--pz-a700);
 }
 
-/* Toggle switch */
 .text-options__toggle {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--pz-space-8);
   cursor: pointer;
 }
 
@@ -89,24 +88,23 @@
   position: relative;
   width: 36px;
   height: 20px;
-  border-radius: 999px;
-  background: rgba(147, 64, 42, 0.2);
+  border-radius: var(--pz-radius-pill);
+  background: color-mix(in srgb, var(--pz-a700) 20%, transparent);
   transition: background 0.2s ease;
 }
 
 .text-options__toggle input:checked + .text-options__toggle-track {
-  background: #93402A;
+  background: var(--pz-a700);
 }
 
 .text-options__toggle-thumb {
   position: absolute;
-  top: 2px;
-  left: 2px;
+  top: var(--pz-space-2);
+  left: var(--pz-space-2);
   width: 16px;
   height: 16px;
-  border-radius: 50%;
+  border-radius: var(--pz-radius-round);
   background: white;
-  box-shadow: 0 1px 3px rgba(42, 38, 34, 0.15);
   transition: transform 0.2s ease;
 }
 
@@ -115,7 +113,7 @@
 }
 
 .text-options__toggle-label {
-  font-size: 14px;
+  font-size: var(--pz-text-label);
   font-weight: 500;
-  color: #2A2622;
+  color: var(--pz-ink);
 }

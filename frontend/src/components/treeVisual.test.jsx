@@ -100,7 +100,7 @@ describe('où le visuel apparaît', () => {
     expect(html).toContain('⛵')
     expect(html).toMatch(/<h1 class="pz-title">Famille Martin<\/h1>/)
     expect(html).not.toContain('Ouvrir')
-    expect(html).toContain("Voir l'arbre")
+    expect(html).toContain('Voir l’arbre')
   })
 
   it('sans nom, la porte garde « Ouvrir un arbre partagé »', () => {

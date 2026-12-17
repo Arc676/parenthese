@@ -98,6 +98,7 @@ model User {
   lastOpenedAt                  DateTime?
   // Dernière visite d'un compte provisoire : ses 30 jours partent de là, pas de la création (lib/provisional-account.ts)
   lastSeenAt                    DateTime?
+  sessionVersion                Int                   @default(0)
   createdAt                     DateTime              @default(now())
   ownedTrees                    Tree[]                @relation("TreeOwner")
   memberships                   TreeMembership[]
@@ -106,11 +107,25 @@ model User {
   reviewedContributionSessions  ContributionSession[] @relation("ContributionReviewedBy")
   treeVisits                    TreeVisit[]
   identities                    UserIdentity[]
+  passwordResetTokens           PasswordResetToken[]
   sentTreeInvitations           TreeInvitation[]      @relation("TreeInvitationSentBy")
   lastOpenedTree                Tree?                 @relation("UserLastOpenedTree", fields: [lastOpenedTreeId], references: [id], onDelete: SetNull)
 
   @@index([lastOpenedAt])
   @@map("users")
+}
+
+model PasswordResetToken {
+  id        String    @id @default(cuid())
+  userId    String
+  tokenHash String    @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("password_reset_tokens")
 }
 
 // Compte d'un fournisseur OIDC relié à un compte Parenthèse : l'émetteur et le « sub » de l'ID token, jamais l'email,
@@ -163,6 +178,7 @@ model Tree {
   visits                 TreeVisit[]
   lifeEvents             LifeEvent[]
   invitations            TreeInvitation[]
+  familyAsks             FamilyAsk[]
   annotationPhotoUploads AnnotationPhotoUpload[]
   lastOpenedByUsers      User[]                  @relation("UserLastOpenedTree")
   slugAliases            TreeSlugAlias[]
@@ -241,6 +257,40 @@ model TreeInvitation {
   @@map("tree_invitations")
 }
 
+model FamilyAsk {
+  id                  String   @id @default(cuid())
+  treeId              String
+  recipientPersonId   String?
+  recipientName       String?
+  askerPersonId       String?
+  aboutPersonIds      String[]
+  createdByUserId     String?
+  createdAt           DateTime @default(now())
+  sentAt              DateTime?
+  parentAskId         String?
+  tree                Tree     @relation(fields: [treeId], references: [id], onDelete: Cascade)
+  parent              FamilyAsk?  @relation("AskForwards", fields: [parentAskId], references: [id], onDelete: Cascade)
+  forwards            FamilyAsk[] @relation("AskForwards")
+  sessions            ContributionSession[]
+  tokens              FamilyAskToken[]
+
+  @@index([treeId])
+  @@index([parentAskId])
+  @@map("family_asks")
+}
+
+model FamilyAskToken {
+  id            String    @id @default(cuid())
+  askId         String
+  tokenHash     String    @unique
+  accessVersion DateTime
+  createdAt     DateTime  @default(now())
+  ask           FamilyAsk @relation(fields: [askId], references: [id], onDelete: Cascade)
+
+  @@index([askId])
+  @@map("family_ask_tokens")
+}
+
 // Sessions fermées (déconnexion, compte supprimé), gardées jusqu'à la fin de leur jeton
 model RevokedSession {
   jti       String   @id
@@ -289,6 +339,9 @@ model TreeSettings {
   // Forme des portraits pour toute la famille : varied (tirée pour chaque personne), round, square ou polaroid.
   // Une forme choisie en recadrant une photo l'emporte toujours.
   portraitShape            String             @default("varied")
+  surnameShown             Boolean            @default(true)
+  livingDiscreet           Boolean            @default(false)
+  livingAskedAt            DateTime?
   updatedAt                DateTime           @updatedAt
   tree                     Tree               @relation(fields: [treeId], references: [id], onDelete: Cascade)
 
@@ -341,6 +394,8 @@ model Person {
   avatarBlurhash     String?
   sex                String?
   notes              String?
+  // full, discreet, ou null : suit livingDiscreet de l'arbre
+  familyView         String?
   createdBy          String?
   updatedBy          String?
   // Personne Immich associée (reconnaissance des visages) : identifiant côté Immich, ou null.
@@ -454,13 +509,16 @@ model ContributionSession {
   createdAt         DateTime                  @default(now())
   reviewedAt        DateTime?
   reviewedBy        String?
+  askId             String?
   tree              Tree                      @relation(fields: [treeId], references: [id], onDelete: Cascade)
+  ask               FamilyAsk?                @relation(fields: [askId], references: [id], onDelete: SetNull)
   submittedByUser   User?                     @relation("ContributionSubmittedBy", fields: [submittedByUserId], references: [id], onDelete: SetNull)
   reviewer          User?                     @relation("ContributionReviewedBy", fields: [reviewedBy], references: [id], onDelete: SetNull)
   changes           ContributionChange[]
 
   @@index([treeId, status, createdAt])
   @@index([submittedByUserId])
+  @@index([askId])
   @@map("contribution_sessions")
 }
 

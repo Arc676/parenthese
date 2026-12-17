@@ -115,7 +115,7 @@ function fragmentOf(location: string | undefined) {
 describe('départ et retour', () => {
   it("annonce le fournisseur à l'écran de connexion", async () => {
     const res = await app.inject({ method: 'GET', url: '/auth/options' })
-    expect(res.json()).toEqual({ registration: true, passwordLogin: true, oidc: { name: 'Authentik' }, provisional: true, signupPrompts: false })
+    expect(res.json()).toEqual({ registration: true, passwordLogin: true, oidc: { name: 'Authentik' }, provisional: true, signupPrompts: false, mail: false, contact: null })
   })
 
   it('part chez le fournisseur avec un cookie signé, httpOnly, lax, sécurisé en https', async () => {
@@ -211,11 +211,13 @@ describe('compte relié, créé ou refusé', () => {
     expect(prismaMock.user.create).not.toHaveBeenCalled()
   })
 
-  it("email vérifié d'un compte à mot de passe : refusé, ni relié ni dupliqué (le compte a pu être créé par un tiers)", async () => {
+  it("email vérifié d'un compte à mot de passe : une question, ni relié ni dupliqué avant la réponse", async () => {
     prismaMock.user.findUnique.mockResolvedValue({ id: 'user-7', passwordHash: 'hash' })
     const { cookie } = await start()
     const res = await callback(cookie)
-    expect(fragmentOf(res.headers.location).get('oidc_error')).toBe('oidc_email_taken')
+    const fragment = fragmentOf(res.headers.location)
+    expect(fragment.get('oidc_claim')).toBeTruthy()
+    expect(fragment.get('oidc')).toBeNull()
     expect(prismaMock.userIdentity.create).not.toHaveBeenCalled()
     expect(prismaMock.user.create).not.toHaveBeenCalled()
   })
@@ -354,21 +356,50 @@ describe('connexion par le fournisseur seulement (PASSWORD_LOGIN=false)', () => 
 describe('rattacher le fournisseur à un compte à mot de passe (avant PASSWORD_LOGIN=false)', () => {
   const sessionOf = (userId: string) => app.jwt.sign({ kind: 'user', sub: userId, jti: `s-${userId}`, userId, email: 'anais@example.com' })
 
+  const cookieNamed = (res: { headers: Record<string, unknown> }, name: string) =>
+    ([] as string[]).concat(res.headers['set-cookie'] as string | string[] ?? []).map((c) => c.split(';')[0]).find((c) => c.startsWith(`${name}=`) && c.length > name.length + 1) ?? ''
+
   async function ticketFor(userId: string) {
     const res = await app.inject({ method: 'POST', url: '/auth/oidc/link', headers: { authorization: `Bearer ${sessionOf(userId)}` }, remoteAddress: nextAddress() })
     expect(res.statusCode).toBe(200)
-    return res.json().ticket as string
+    expect(res.json()).toEqual({ ok: true })
+    return cookieNamed(res, 'parenthese_oidc_link')
   }
 
-  async function startLink(ticket: string) {
+  async function startLink(linkCookie: string, link = '1') {
     currentAddress = nextAddress()
-    const res = await app.inject({ method: 'GET', url: `/auth/oidc/start?link=${encodeURIComponent(ticket)}&returnTo=${encodeURIComponent('/arbre/abc')}`, remoteAddress: currentAddress })
-    return { res, cookie: String(res.headers['set-cookie']).split(';')[0] }
+    const res = await app.inject({
+      method: 'GET',
+      url: `/auth/oidc/start?link=${encodeURIComponent(link)}&returnTo=${encodeURIComponent('/arbre/abc')}`,
+      headers: linkCookie ? { cookie: linkCookie } : {},
+      remoteAddress: currentAddress,
+    })
+    return { res, cookie: cookieNamed(res, 'parenthese_oidc') }
   }
 
   it('sans session, pas de ticket', async () => {
     const res = await app.inject({ method: 'POST', url: '/auth/oidc/link', remoteAddress: nextAddress() })
     expect(res.statusCode).toBe(401)
+  })
+
+  const linkWith = (iatSecondsAgo: number) => app.inject({
+    method: 'POST',
+    url: '/auth/oidc/link',
+    headers: { authorization: `Bearer ${app.jwt.sign({ kind: 'user', sub: 'user-pw', jti: `s-${iatSecondsAgo}`, userId: 'user-pw', email: 'anais@example.com', iat: Math.floor(Date.now() / 1000) - iatSecondsAgo })}` },
+    remoteAddress: nextAddress(),
+  })
+
+  it('une session ouverte depuis plus d’un quart d’heure ne relie pas le fournisseur à un compte', async () => {
+    prismaMock.user.findUnique.mockResolvedValue({ email: 'anais@example.com' })
+    const old = await linkWith(20 * 60)
+    expect(old.statusCode).toBe(403)
+    expect(old.json()).toEqual({ error: 'recent_sign_in_required' })
+    expect((await linkWith(60)).statusCode).toBe(200)
+  })
+
+  it('un compte provisoire relie le fournisseur quel que soit l’âge de sa session', async () => {
+    prismaMock.user.findUnique.mockResolvedValue({ email: null })
+    expect((await linkWith(20 * 60)).statusCode).toBe(200)
   })
 
   it("relie l'identité au compte qui a demandé le ticket, même avec un mot de passe et sans regarder l'email", async () => {
@@ -407,19 +438,28 @@ describe('rattacher le fournisseur à un compte à mot de passe (avant PASSWORD_
     expect(prismaMock.userIdentity.create).not.toHaveBeenCalled()
   })
 
-  it('le ticket sert une fois, et un faux ticket ou une session ne lancent rien', async () => {
+  it('le ticket sert une fois, et un cookie forgé ou non signé ne lance rien', async () => {
     const ticket = await ticketFor('user-pw')
     expect((await startLink(ticket)).res.statusCode).toBe(302)
     const again = await startLink(ticket)
     expect(fragmentOf(again.res.headers.location).get('oidc_error')).toBe('oidc_link_expired')
-    const forged = await startLink('nimportequoi')
+    const forged = await startLink('parenthese_oidc_link=nimportequoi')
     expect(fragmentOf(forged.res.headers.location).get('oidc_error')).toBe('oidc_link_expired')
-    const session = await startLink(sessionOf('user-pw'))
-    expect(fragmentOf(session.res.headers.location).get('oidc_error')).toBe('oidc_link_expired')
+    const unsigned = await startLink(`parenthese_oidc_link=${encodeURIComponent(app.jwt.sign({ kind: 'oidc_link', sub: 'user-pw', jti: 'x' }, { expiresIn: '120s' }))}`)
+    expect(fragmentOf(unsigned.res.headers.location).get('oidc_error')).toBe('oidc_link_expired')
+  })
+
+  it("un lien de rattachement ouvert dans un autre navigateur ne relie rien, même avec le ticket dans l'adresse", async () => {
+    const attackerCookie = await ticketFor('user-attaquant')
+    const ticket = decodeURIComponent(attackerCookie.split('=').slice(1).join('=')).split('.').slice(0, 3).join('.')
+    const inVictimBrowser = await startLink('', ticket)
+    expect(fragmentOf(inVictimBrowser.res.headers.location).get('oidc_error')).toBe('oidc_link_expired')
+    expect(oidcMock.startAuthorization).not.toHaveBeenCalled()
   })
 
   it("le ticket n'ouvre aucune session", async () => {
-    const ticket = await ticketFor('user-pw')
+    const cookie = await ticketFor('user-pw')
+    const ticket = decodeURIComponent(cookie.split('=').slice(1).join('=')).split('.').slice(0, 3).join('.')
     const asBearer = await app.inject({ method: 'GET', url: '/auth/me', headers: { authorization: `Bearer ${ticket}` } })
     expect(asBearer.statusCode).toBe(401)
   })

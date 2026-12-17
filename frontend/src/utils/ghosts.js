@@ -35,6 +35,12 @@ export function ghostsFromChanges(changes = [], meta = {}, graph = {}) {
   const filiations = []
   const annotations = []
   const patches = new Map()
+  const proposals = new Map()
+  const proposalFor = (personId) => {
+    const id = String(personId)
+    if (!proposals.has(id)) proposals.set(id, [{ fields: {}, deleted: false, media: [], moments: [], ghost }])
+    return proposals.get(id)[0]
+  }
   const resolve = (id) => (id == null ? null : refs.get(String(id)) || String(id))
 
   changes.forEach((change, index) => {
@@ -93,15 +99,15 @@ export function ghostsFromChanges(changes = [], meta = {}, graph = {}) {
         ghost,
       })
     } else if (change.entityType === 'person' && (change.action === 'update' || change.action === 'delete') && change.entityId) {
-      const previous = patches.get(String(change.entityId))
-      patches.set(String(change.entityId), {
-        ...previous,
-        fields: { ...(previous?.fields || {}), ...(change.action === 'update' ? after : {}) },
-        deleted: change.action === 'delete' || Boolean(previous?.deleted),
-        ghost,
-      })
+      const proposal = proposalFor(change.entityId)
+      if (change.action === 'update') Object.assign(proposal.fields, after)
+      if (change.action === 'delete') proposal.deleted = true
+      patches.set(String(change.entityId), [proposal])
+    } else if (change.entityType === 'media' && change.action === 'create' && after.personId) {
+      proposalFor(after.personId).media.push({ id: change.entityId ?? null, type: after.type || null, caption: after.caption || '' })
+    } else if (change.entityType === 'life_event' && change.action === 'create' && after.personId) {
+      proposalFor(after.personId).moments.push({ id: change.entityId ?? null, type: after.type || null, title: after.title || '', date: after.date || null, dateEnd: after.dateEnd || null, datePrecision: after.datePrecision || null, place: after.place || '' })
     } else if (change.entityType === 'annotation' && change.action === 'create' && meta.source !== 'draft') {
-      // Le brouillon dessine déjà ses annotations : seules celles envoyées ou en attente deviennent fantômes
       annotations.push({
         id: `ghost:${key}:a${change.id || index}`,
         type: after.type,
@@ -115,11 +121,11 @@ export function ghostsFromChanges(changes = [], meta = {}, graph = {}) {
     }
   })
 
-  return { persons, unions, filiations, annotations, patches }
+  return { persons, unions, filiations, annotations, patches, proposals }
 }
 
 function emptyGhosts() {
-  return { persons: [], unions: [], filiations: [], annotations: [], patches: new Map() }
+  return { persons: [], unions: [], filiations: [], annotations: [], patches: new Map(), proposals: new Map() }
 }
 
 export function mergeGhosts(list = []) {
@@ -130,13 +136,14 @@ export function mergeGhosts(list = []) {
     merged.unions.push(...g.unions)
     merged.filiations.push(...g.filiations)
     merged.annotations.push(...g.annotations)
-    for (const [id, patch] of g.patches) if (!merged.patches.has(id)) merged.patches.set(id, patch)
+    for (const [id, list] of g.patches) merged.patches.set(id, [...(merged.patches.get(id) || []), ...list])
+    for (const [id, list] of g.proposals || []) merged.proposals.set(id, [...(merged.proposals.get(id) || []), ...list])
   }
   return merged
 }
 
 export function hasGhosts(g) {
-  return Boolean(g && (g.persons.length || g.unions.length || g.filiations.length || g.annotations.length || g.patches.size))
+  return Boolean(g && (g.persons.length || g.unions.length || g.filiations.length || g.annotations.length || g.patches.size || g.proposals?.size))
 }
 
 /**

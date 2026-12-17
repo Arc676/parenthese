@@ -4,11 +4,9 @@ import PzBusy from './PzBusy.jsx'
 import { dateLocale, t } from '../i18n/index.js'
 import { initialOf } from '../utils/initial.js'
 import Skeleton from './Skeleton.jsx'
+import { notify } from '../utils/notify.js'
 import { toOpaqueTreeId, trackAppEvent } from '../utils/analytics.js'
 import { copyText } from '../utils/copyText.js'
-
-// Onglet Gestion des paramètres de l'arbre (issue #145). Le propriétaire invite des co-gestionnaires par leur
-// adresse : Parenthèse n'envoie pas de mail, il donne un lien à transmettre. Les co-gestionnaires voient la liste.
 
 const ERRORS = {
   already_manager: t('Cette adresse gère déjà cet arbre.'),
@@ -20,17 +18,13 @@ function personInitial(person) {
   return initialOf(person.firstName || person.email)
 }
 
-// onKeepRequired : arbre provisoire, que le serveur refuse d'ouvrir à un co-gérant (il s'efface sans visite) ;
-// « Inviter » ouvre alors « Gardez votre arbre »
 const TreeManagersSection = ({ treeId, authToken, currentUserId = null, oidcName = '', onOpenShare, onKeepRequired }) => {
   const [state, setState] = useState({ loading: true, error: '', data: null })
   const [email, setEmail] = useState('')
   const [busy, setBusy] = useState('')
   const [message, setMessage] = useState({ error: '', success: '' })
-  // Lien tout juste créé, montré en clair si le presse-papiers est refusé
   const [link, setLink] = useState(null)
   const [confirmRemove, setConfirmRemove] = useState(null)
-  // Co-gestionnaire tout juste retiré : il a pu lire le mot de passe de partage, on propose de le changer
   const [removedName, setRemovedName] = useState('')
 
   const load = () => listManagers(treeId, authToken)
@@ -45,9 +39,9 @@ const TreeManagersSection = ({ treeId, authToken, currentUserId = null, oidcName
   const offerLink = async (token, forEmail) => {
     const url = invitationUrl(token)
     const copied = await copyText(url)
-    // Le lien créé compte comme un partage même si le presse-papiers est refusé (il est alors montré en clair)
     trackAppEvent('share_copied', { what: 'manager_invite', copied, tree_id: toOpaqueTreeId(treeId) })
-    setLink({ url, email: forEmail, copied })
+    if (copied) notify(t('Lien copié'))
+    setLink({ url, email: forEmail })
   }
 
   const handleInvite = async (event) => {
@@ -118,8 +112,6 @@ const TreeManagersSection = ({ treeId, authToken, currentUserId = null, oidcName
   const { canManage, managers, invitations } = state.data
   return (
     <div className="ts-panel">
-      <p className="pz-small">{t('Les co-gestionnaires modifient l’arbre directement et valident les propositions de la famille, comme vous. Seul le propriétaire invite, retire un co-gestionnaire ou supprime l’arbre.')}</p>
-
       {managers.map((manager) => {
         const isYou = manager.userId === currentUserId
         return (
@@ -129,7 +121,6 @@ const TreeManagersSection = ({ treeId, authToken, currentUserId = null, oidcName
               <div className="ts-row-text">
                 <strong>{isYou ? t('Vous') : (manager.firstName || manager.email)}</strong>
                 <span className="tm-mail">{manager.email}</span>
-                {/* Retirer un co-gestionnaire lui retire aussi la lecture : son accès par le mot de passe de partage part avec */}
                 {confirmRemove === manager.userId && (
                   <span className="pz-small" role="status">{t('{name} ne pourra plus ni modifier ni ouvrir l’arbre. Pour le revoir, il lui faudra le lien de la famille.', { name: manager.firstName || manager.email })}</span>
                 )}
@@ -178,7 +169,6 @@ const TreeManagersSection = ({ treeId, authToken, currentUserId = null, oidcName
         <div className="contrib-invite" role="status">
           <div className="contrib-invite-top">
             <span className="contrib-invite-title">{t('Lien pour {email}', { email: link.email })}</span>
-            {link.copied && <span className="contrib-copy-feedback">{t('Lien copié')}</span>}
           </div>
           <div className="contrib-invite-link">
             <input className="contrib-link-url" value={link.url} readOnly aria-label={t('Lien d’invitation')} onFocus={(event) => event.target.select()} />
@@ -203,7 +193,7 @@ const TreeManagersSection = ({ treeId, authToken, currentUserId = null, oidcName
       {canManage && (
         <form onSubmit={handleInvite}>
           <fieldset className="ts-policy">
-          <legend className="pz-eyebrow">{t('Inviter un co-gestionnaire')}</legend>
+          <legend className="pz-eyebrow">{t('Donner les droits complets')}</legend>
           <div className="pz-field">
             <label htmlFor="managerInviteEmail">{t('Son adresse email')}</label>
             <div className="tm-invite">
@@ -223,8 +213,8 @@ const TreeManagersSection = ({ treeId, authToken, currentUserId = null, oidcName
           </div>
           <p className="pz-hint">
             {oidcName
-              ? t('Parenthèse n’envoie pas de mail : vous recevez un lien à lui transmettre. S’il se connecte avec {name} et cette adresse, il est ajouté sans le lien.', { name: oidcName })
-              : t('Parenthèse n’envoie pas de mail : vous recevez un lien à lui transmettre.')}
+              ? t("Pour seulement montrer l'arbre, « Partager l'arbre » suffit, sans compte. Un co-gestionnaire modifie tout et a besoin d'un compte : s'il se connecte avec {name} et cette adresse, il est ajouté directement.", { name: oidcName })
+              : t("Pour seulement montrer l'arbre, « Partager l'arbre » suffit, sans compte. Un co-gestionnaire modifie tout et a besoin d'un compte.")}
           </p>
           </fieldset>
         </form>

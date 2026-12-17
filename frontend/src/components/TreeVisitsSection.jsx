@@ -3,9 +3,6 @@ import { listTreeVisits } from '../api/treeApi'
 import { dateLocale, t } from '../i18n/index.js'
 import Skeleton from './Skeleton.jsx'
 
-// Onglet Visites des paramètres de l'arbre : qui est venu, combien de fois.
-// Le journal est tenu par le serveur à chaque ouverture de l'arbre (backend/src/lib/tree-visits.ts).
-
 const DEVICE_LABEL = { phone: t('téléphone'), tablet: t('tablette'), desktop: t('ordinateur') }
 const ACCESS_LABEL = { share: t('avec le lien'), member: t('membre'), shared_account: t('avec son compte') }
 
@@ -53,13 +50,9 @@ const TreeVisitsSection = ({ treeId, authToken }) => {
           </div>
         ))}
       </div>
-      <p className="pz-hint">{t("Vos propres visites ne sont pas comptées. Le prénom apparaît quand le visiteur l'a donné en ouvrant l'arbre.")}</p>
-
-      <div className="tv-list">
-        <p className="pz-eyebrow">{t('Dernières visites')}</p>
-        {recent.length === 0 ? (
-          <p className="pz-small">{t("Aucune visite pour l'instant. Le journal a commencé le 25 septembre 2026.")}</p>
-        ) : (
+      {recent.length > 0 && (
+        <div className="tv-list">
+          <p className="pz-eyebrow">{t('Dernières visites')}</p>
           <ul>
             {recent.map((visit) => (
               <li key={visit.id} className={`tv-row ${visit.isYou ? 'is-you' : ''}`}>
@@ -70,8 +63,8 @@ const TreeVisitsSection = ({ treeId, authToken }) => {
               </li>
             ))}
           </ul>
-        )}
-      </div>
+        </div>
+      )}
     </div>
   )
 }
