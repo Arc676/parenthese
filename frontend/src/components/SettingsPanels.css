@@ -34,7 +34,6 @@
 .tv-row:last-child { border-bottom: 0; }
 .tv-name { font: 500 var(--pz-text-meta)/1.35 var(--pz-sans); color: var(--pz-ink); }
 .tv-row.is-you .tv-name { color: var(--pz-muted); }
-.ts-row--muted { opacity: .6; }
 .ts-row-text { display: grid; gap: var(--pz-space-4); min-width: 0; }
 .ts-row-text strong { font: 500 var(--pz-text-meta) var(--pz-sans); color: var(--pz-ink); }
 .ts-row-text > .pz-tag { justify-self: start; }

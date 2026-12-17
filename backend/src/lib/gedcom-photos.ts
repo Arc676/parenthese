@@ -23,6 +23,7 @@ function isImagePath(value: string): boolean {
 export function photoPathForPerson(
   indi: GedcomPhotoNode,
   objeByXref: Map<string, GedcomPhotoNode>,
+  { primaryOnly = false } = {},
 ): string | null {
   const photoPointer = child(indi, '_PHOTO')?.value.match(/^@([^@]+)@$/)?.[1]
   const flagged = photoPointer ? objeByXref.get(photoPointer) : undefined
@@ -41,7 +42,7 @@ export function photoPathForPerson(
       const filePath = file.value.trim()
       if (!isImagePath(filePath) || filePath.length > MAX_PATH_LENGTH) continue
       if (isPrimary(ref) || isPrimary(obje) || isPrimary(file)) return filePath
-      first ??= filePath
+      if (!primaryOnly) first ??= filePath
     }
   }
   return first
@@ -60,6 +61,7 @@ export type CitedMedia = { files: GedcomMediaRef[]; webAddresses: string[] }
 export type WebPhotoSite = 'myheritage' | 'geneanet' | 'ancestry' | 'familysearch'
 
 const WEB_ADDRESS = /^(https?:\/\/|www\.)/i
+const YOUTUBE_HOST = /(^|\.)(youtube\.com|youtu\.be)$/i
 const WEB_PHOTO_SITES: Array<[RegExp, WebPhotoSite]> = [
   [/(^|\.)(myheritage\.[a-z.]+|mhcache\.com|myheritageimages\.com)$/i, 'myheritage'],
   [/(^|\.)geneanet\.org$/i, 'geneanet'],
@@ -89,9 +91,9 @@ export function webPhotoSite(addresses: Iterable<string>, software: string): Web
 
 const MEDIA_EXTENSIONS = new Set([
   ...IMAGE_EXTENSIONS,
-  'pdf', 'txt',
+  'pdf', 'txt', 'doc', 'docx', 'geojson', 'gpx',
   'mp4', 'mov', 'm4v', 'webm', 'avi',
-  'mp3', 'm4a', 'wav', 'ogg', 'aac', 'flac',
+  'mp3', 'm4a', 'wav', 'ogg', 'aac', 'flac', 'weba',
 ])
 const MAX_MEDIA_PER_PERSON = 60
 const MAX_CAPTION_LENGTH = 280
@@ -248,7 +250,7 @@ export function citedMediaForPerson(indi: GedcomPhotoNode, records: GedcomRecord
     for (const file of obje.children.filter((c) => c.tag === 'FILE')) {
       const value = file.value.trim()
       if (objeIsUrl || (child(file, 'FORM')?.value || '').toLowerCase() === 'url' || WEB_ADDRESS.test(value)) {
-        if (value) webAddresses.add(value.slice(0, MAX_PATH_LENGTH))
+        if (value && !YOUTUBE_HOST.test(hostOf(value) ?? '')) webAddresses.add(value.slice(0, MAX_PATH_LENGTH))
         continue
       }
       const path = localMediaPath(value)
