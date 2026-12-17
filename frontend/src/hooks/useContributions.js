@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import {
   fetchContributionStatus,
   listContributionSessions,
@@ -14,14 +14,25 @@ const EMPTY_CONTRIB_STATE = {
   visible: false,
   loading: false,
   error: '',
-  submitLoading: false,
-  submitError: '',
   sessions: [],
   reviewingSessionId: '',
+  errorSessionId: '',
 }
 
 export function useContributions({ canEditCurrentTree, canSubmitContribution, treeContext, refreshCurrentTreeGraph }) {
   const [contribState, setContribState] = useState({ ...EMPTY_CONTRIB_STATE })
+  const [asideIds, setAsideIds] = useState(() => new Set())
+  const setAside = useCallback((sessionId, aside) => {
+    setAsideIds((current) => {
+      const next = new Set(current)
+      if (aside) next.add(sessionId)
+      else next.delete(sessionId)
+      return next
+    })
+  }, [])
+  const shownState = useMemo(() => (asideIds.size
+    ? { ...contribState, sessions: contribState.sessions.filter((session) => !asideIds.has(session.id)) }
+    : contribState), [contribState, asideIds])
 
   // Pastille « Propositions à relire » : le compte se charge dès que le propriétaire ouvre son arbre, et se
   // remet à jour quand il revient sur l'onglet, sans attendre qu'il ouvre le panneau des propositions
@@ -116,7 +127,6 @@ export function useContributions({ canEditCurrentTree, canSubmitContribution, tr
     setContribState((current) => ({
       ...current,
       visible: true,
-      submitError: '',
       error: '',
     }))
 
@@ -129,7 +139,6 @@ export function useContributions({ canEditCurrentTree, canSubmitContribution, tr
     setContribState((current) => ({
       ...current,
       visible: false,
-      submitError: '',
       error: '',
       reviewingSessionId: '',
     }))
@@ -140,16 +149,8 @@ export function useContributions({ canEditCurrentTree, canSubmitContribution, tr
       return { ok: false, error: t('Soumission non autorisée.') }
     }
 
-    setContribState((current) => ({
-      ...current,
-      submitLoading: true,
-      submitError: '',
-    }))
-
     try {
       const result = await submitContributionSession(treeContext.treeId, payload, treeContext.accessToken)
-      // Ici et pas dans l'appelant : toutes les propositions passent par cette fonction (fenêtre d'envoi
-      // comme raccourcis de la fiche). « approved » : un co-gestionnaire, appliqué sans relecture.
       trackAppEvent('proposal_sent', {
         changes: Array.isArray(payload.changes) ? payload.changes.length : 0,
         status: result?.session?.status || 'pending',
@@ -168,77 +169,16 @@ export function useContributions({ canEditCurrentTree, canSubmitContribution, tr
         setSentProposals(readSentProposals(treeContext.treeId))
       }
 
-      setContribState((current) => ({
-        ...current,
-        submitLoading: false,
-        submitError: '',
-      }))
-
       if (canEditCurrentTree) {
         await refreshContributionSessions()
       }
       return { ok: true }
     } catch (error) {
-      const message = getAccountErrorMessage(error)
-      setContribState((current) => ({
-        ...current,
-        submitLoading: false,
-        submitError: message,
-      }))
-      return { ok: false, error: message }
+      return { ok: false, error: getAccountErrorMessage(error) }
     }
   }
 
-  const handleSubmitContributionCreatePerson = async (payload) => {
-    await handleSubmitContributionSession({
-      title: payload.title,
-      changes: [
-        {
-          entityType: 'person',
-          action: 'create',
-          after: {
-            firstName: payload.firstName,
-            lastName: payload.lastName,
-            birthDate: payload.birthDate || null,
-          },
-        },
-      ],
-    })
-  }
-
-  const handleSubmitContributionUpdatePerson = async (payload) => {
-    await handleSubmitContributionSession({
-      title: payload.title,
-      changes: [
-        {
-          entityType: 'person',
-          action: 'update',
-          entityId: payload.personId,
-          after: {
-            firstName: payload.firstName,
-            lastName: payload.lastName,
-            birthDate: payload.birthDate || null,
-          },
-        },
-      ],
-    })
-  }
-
-  const handleSubmitContributionDeletePerson = async (payload) => {
-    await handleSubmitContributionSession({
-      title: payload.title,
-      changes: [
-        {
-          entityType: 'person',
-          action: 'delete',
-          entityId: payload.personId,
-        },
-      ],
-    })
-  }
-
-  // from : « tree » (depuis le fantôme) ou « panel », pour les compteurs d'édition
-  const handleReviewContributionSession = async (sessionId, reviewPayload, from = 'panel') => {
+  const handleReviewContributionSession = async (sessionId, reviewPayload, from = 'panel', { keepalive = false } = {}) => {
     if (!canEditCurrentTree || !treeContext.treeId || !treeContext.accessToken) {
       return
     }
@@ -247,6 +187,7 @@ export function useContributions({ canEditCurrentTree, canSubmitContribution, tr
       ...current,
       reviewingSessionId: sessionId,
       error: '',
+      errorSessionId: '',
     }))
 
     try {
@@ -255,10 +196,11 @@ export function useContributions({ canEditCurrentTree, canSubmitContribution, tr
         sessionId,
         reviewPayload,
         treeContext.accessToken,
+        { keepalive },
       )
 
-      // Les annotations acceptées sont posées par le serveur, dans la même transaction (1.5.1)
       trackAppEvent('proposal_reviewed', { decision: reviewPayload.decision, from, partial: Boolean(reviewPayload.changeDecisions?.length), tree_id: toOpaqueTreeId(treeContext.treeId) })
+      if (keepalive) return
       await refreshCurrentTreeGraph()
 
       await refreshContributionSessions()
@@ -267,9 +209,8 @@ export function useContributions({ canEditCurrentTree, canSubmitContribution, tr
         ...current,
         reviewingSessionId: '',
       }))
+      return true
     } catch (error) {
-      // Déjà relue ailleurs (un autre onglet, un co-gestionnaire) : l'arbre et la liste se remettent à jour, le
-      // fantôme part avec elle
       if (error?.payload?.error === 'contribution_session_already_reviewed') {
         await refreshCurrentTreeGraph().catch(() => {})
         await refreshContributionSessions()
@@ -278,20 +219,19 @@ export function useContributions({ canEditCurrentTree, canSubmitContribution, tr
         ...current,
         reviewingSessionId: '',
         error: getAccountErrorMessage(error),
+        errorSessionId: sessionId,
       }))
     }
   }
 
   return {
-    contribState,
+    contribState: shownState,
+    setAside,
     resetContribState,
     handleOpenContributionPanel,
     handleCloseContributionPanel,
     refreshContributionSessions,
     handleSubmitContributionSession,
-    handleSubmitContributionCreatePerson,
-    handleSubmitContributionUpdatePerson,
-    handleSubmitContributionDeletePerson,
     handleReviewContributionSession,
     sentProposals,
     refreshSentProposals,

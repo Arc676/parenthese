@@ -1,5 +1,5 @@
 // Ancre d'une annotation, rangée dans son style : la personne la plus proche au moment où on la pose et le
-// décalage à son portrait. Chaque onglet de famille recalcule le placement : x et y ne disent plus où la
+// décalage à son portrait. Chaque recentrage recalcule le placement : x et y ne disent plus où la
 // redessiner, l'ancre si (Anaïs, 23/10 : un texte posé chez une famille réapparaissait au même endroit chez l'autre).
 
 export function readAnchor(ann) {
@@ -53,7 +53,7 @@ export function placeAnnotations(list, centers) {
 }
 
 // Annotations d'avant l'ancrage (x, y seuls) : rattachées à la personne la plus proche de leurs coordonnées
-// dans `centers`, le placement de l'onglet de départ. Seules celles qui ont trouvé une personne sont rendues.
+// dans `centers`, le placement de tout l'arbre. Seules celles qui ont trouvé une personne sont rendues.
 export function anchorLegacy(list, centers) {
   const anchored = []
   for (const ann of list) {

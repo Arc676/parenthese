@@ -170,7 +170,7 @@ function getMatchReason(query, person) {
   if (matchesName(f, q)) return 'Nom'
   if (matchesBirthName(f, q)) return 'Nom de naissance'
   if (f.nickname.includes(q)) return 'Surnom'
-  if (f.profession && f.profession.includes(q)) return 'Profession'
+  if (f.profession && f.profession.includes(q)) return 'Métier'
   if (f.birthPlace && startsAWord(f.birthPlace, q)) return 'Lieu'
   if (f.birthYear && f.birthYear.includes(q)) return 'Date'
   return 'Contenu'

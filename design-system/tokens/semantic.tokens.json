@@ -1,0 +1,144 @@
+{
+  "color": {
+    "$type": "color",
+    "background": {
+      "page": { "$value": "{color.neutral.25}", "$description": "Page background, the paper.", "$extensions": {"io.parenthese": {"var": "--pz-bg"} } },
+      "surface": { "$value": "{color.neutral.0}", "$description": "Cards, windows, fields.", "$extensions": {"io.parenthese": {"var": "--pz-surface"} } },
+      "sunken": { "$value": "{color.neutral.50}", "$description": "Hover, the track of the tabs, recessed areas. Same value as border.soft.", "$extensions": {"io.parenthese": {"var": "--pz-sunken"} } },
+      "glass": { "$value": {"colorSpace": "srgb", "components": [1,1,1], "alpha": 0.92, "hex": "#ffffff"}, "$description": "Bars and buttons laid over the tree.", "$extensions": {"io.parenthese": {"var": "--pz-glass"} } },
+      "scrim": { "$value": {"colorSpace": "srgb", "components": [0.1647,0.149,0.1333], "alpha": 0.4, "hex": "#2a2622"}, "$description": "Behind a window. It sets the window apart, in place of a shadow.", "$extensions": {"io.parenthese": {"var": "--pz-scrim"} } }
+    },
+    "text": {
+      "default": { "$value": "{color.neutral.900}", "$description": "Body text and titles; also the fill of the primary button.", "$extensions": {"io.parenthese": {"var": "--pz-ink"} } },
+      "secondary": { "$value": "{color.neutral.700}", "$description": "Subtitles, labels.", "$extensions": {"io.parenthese": {"var": "--pz-ink-2"} } },
+      "muted": { "$value": "{color.neutral.500}", "$description": "Hints, eyebrows, secondary details.", "$extensions": {"io.parenthese": {"var": "--pz-muted"} } },
+      "faint": { "$value": "{color.neutral.400}", "$description": "Decoration only: dividers, separators, placeholder text. Fails contrast for text that must be read.", "$extensions": {"io.parenthese": {"var": "--pz-faint"} } },
+      "hover": { "$value": "{color.neutral.850}", "$description": "The primary button, hovered.", "$extensions": {"io.parenthese": {"var": "--pz-ink-hover"} } }
+    },
+    "border": {
+      "default": { "$value": "{color.neutral.100}", "$description": "Borders of cards, fields, menus.", "$extensions": {"io.parenthese": {"var": "--pz-line"} } },
+      "soft": { "$value": "{color.neutral.50}", "$description": "Separators inside a surface, ghost hover.", "$extensions": {"io.parenthese": {"var": "--pz-line-soft"} } },
+      "strong": { "$value": "{color.neutral.200}", "$description": "Field hover, empty portraits, a border that must carry meaning on its own.", "$extensions": {"io.parenthese": {"var": "--pz-line-strong"} } }
+    },
+    "accent": {
+      "50": { "$value": "{color.terracotta.50}", "$description": "Accent wash: hover of secondary buttons, selected rows.", "$extensions": {"io.parenthese": {"var": "--pz-a50"} } },
+      "100": { "$value": "{color.terracotta.100}", "$description": "Soft accent fill.", "$extensions": {"io.parenthese": {"var": "--pz-a100"} } },
+      "200": { "$value": "{color.terracotta.200}", "$description": "Soft accent fill, hovered.", "$extensions": {"io.parenthese": {"var": "--pz-a200"} } },
+      "300": { "$value": "{color.terracotta.300}", "$description": "Accent borders.", "$extensions": {"io.parenthese": {"var": "--pz-a300"} } },
+      "500": { "$value": "{color.terracotta.500}", "$description": "Focus rings, dots. Too light for text.", "$extensions": {"io.parenthese": {"var": "--pz-a500"} } },
+      "700": { "$value": "{color.terracotta.700}", "$description": "Links, accent buttons, accent text.", "$extensions": {"io.parenthese": {"var": "--pz-a700"} } },
+      "800": { "$value": "{color.terracotta.800}", "$description": "Accent pressed or hovered, text on soft accent.", "$extensions": {"io.parenthese": {"var": "--pz-a800"} } }
+    },
+    "danger": {
+      "default": { "$value": "{color.red.700}", "$description": "Errors and destructive actions.", "$extensions": {"io.parenthese": {"var": "--pz-danger"} } },
+      "background": { "$value": "{color.red.50}", "$description": "Behind an error message.", "$extensions": {"io.parenthese": {"var": "--pz-danger-bg"} } },
+      "strong": { "$value": "{color.red.800}", "$description": "A destructive button, hovered.", "$extensions": {"io.parenthese": {"var": "--pz-danger-strong"} } },
+      "border": { "$value": "{color.red.200}", "$description": "Border of a card or badge that was rejected or will be deleted.", "$extensions": {"io.parenthese": {"var": "--pz-danger-border"} } }
+    },
+    "success": {
+      "default": { "$value": "{color.green.700}", "$description": "Confirmations.", "$extensions": {"io.parenthese": {"var": "--pz-success"} } },
+      "background": { "$value": "{color.green.50}", "$description": "Behind a confirmation message.", "$extensions": {"io.parenthese": {"var": "--pz-success-bg"} } },
+      "border": { "$value": "{color.green.300}", "$description": "Border of a card that was approved.", "$extensions": {"io.parenthese": {"var": "--pz-success-border"} } },
+      "border-soft": { "$value": "{color.green.200}", "$description": "Outline of a small badge on success.background.", "$extensions": {"io.parenthese": {"var": "--pz-success-border-soft"} } },
+      "mark": { "$value": "{color.green.400}", "$description": "A dot that says a result is good. Never text: it sits next to a word that says the same.", "$extensions": {"io.parenthese": {"var": "--pz-success-mark"} } }
+    },
+    "warning": {
+      "default": { "$value": "{color.amber.800}", "$description": "Text of a warning, on warning.background: a conflict to settle.", "$extensions": {"io.parenthese": {"var": "--pz-warning"} } },
+      "background": { "$value": "{color.amber.50}", "$description": "Behind a warning.", "$extensions": {"io.parenthese": {"var": "--pz-warning-bg"} } },
+      "border": { "$value": "{color.amber.200}", "$description": "Outline of a warning badge.", "$extensions": {"io.parenthese": {"var": "--pz-warning-border"} } },
+      "mark": { "$value": "{color.amber.400}", "$description": "A dot that says a result needs checking. Never text: it sits next to a word that says the same.", "$extensions": {"io.parenthese": {"var": "--pz-warning-mark"} } }
+    },
+    "overlay": {
+      "media-badge": { "$value": {"colorSpace": "srgb", "components": [0.1647,0.149,0.1333], "alpha": 0.75, "hex": "#2a2622"}, "$description": "Ink at 75 %, behind the badges laid on a photo or a video.", "$extensions": {"io.parenthese": {"var": "--pz-media-badge-bg"} } }
+    },
+    "link": { "$value": "{color.terracotta.700}", "$description": "Links. Same colour as accent.700.", "$extensions": {"io.parenthese": {"var": "--pz-link"} } },
+    "focus": { "$value": "{color.terracotta.500}", "$description": "Focus outline, 2 px. Never text.", "$extensions": {"io.parenthese": {"var": "--pz-focus"} } },
+    "tree": {
+      "thread": { "$value": "{color.terracotta.400}", "$description": "Lines between people.", "$extensions": {"io.parenthese": {"var": "--pz-tree-thread"} } },
+      "knot": { "$value": "{color.terracotta.500}", "$description": "The dot where a couple meets.", "$extensions": {"io.parenthese": {"var": "--pz-tree-knot"} } },
+      "portrait-empty": { "$value": "{color.neutral.200}", "$description": "A portrait without a photo.", "$extensions": {"io.parenthese": {"var": "--pz-tree-empty"} } },
+      "birthday": { "$value": "{color.terracotta.600}", "$description": "Birthday text.", "$extensions": {"io.parenthese": {"var": "--pz-birthday"} } }
+    }
+  },
+  "font": {
+    "$type": "fontFamily",
+    "serif": { "$value": "{font.newsreader}", "$description": "Titles, names, the tree.", "$extensions": {"io.parenthese": {"var": "--pz-serif"} } },
+    "sans": { "$value": "{font.dm-sans}", "$description": "Interface text: buttons, fields, menus.", "$extensions": {"io.parenthese": {"var": "--pz-sans"} } }
+  },
+  "font-size": {
+    "$type": "dimension",
+    "badge": { "$value": "{font-size.xs}", "$description": "Small badges that are not essential: a count on a photo, a keyboard key. Nothing people need to read.", "$extensions": {"io.parenthese": {"var": "--pz-text-badge"} } },
+    "meta": { "$value": "{font-size.sm}", "$description": "Dates, places, hints, captions, secondary details. The smallest size for text people read.", "$extensions": {"io.parenthese": {"var": "--pz-text-meta"} } },
+    "label": { "$value": "{font-size.sm}", "$description": "Field labels, tabs, tags, eyebrows, small buttons.", "$extensions": {"io.parenthese": {"var": "--pz-text-label"} } },
+    "body": { "$value": "{font-size.base}", "$description": "Running text, fields, menu items.", "$extensions": {"io.parenthese": {"var": "--pz-text-body"} } },
+    "button": { "$value": "{font-size.base}", "$description": "Buttons.", "$extensions": {"io.parenthese": {"var": "--pz-text-button"} } },
+    "name": { "$value": "{font-size.lg}", "$description": "Names of people and trees in a list (serif).", "$extensions": {"io.parenthese": {"var": "--pz-text-name"} } },
+    "heading": { "$value": "{font-size.xl}", "$description": "Section headings, quotes, milestones, the name fields (serif).", "$extensions": {"io.parenthese": {"var": "--pz-text-heading"} } },
+    "title-compact": { "$value": "{font-size.2xl}", "$description": "A title on a phone, where 30 px would wrap.", "$extensions": {"io.parenthese": {"var": "--pz-text-title-compact"} } },
+    "title": { "$value": "{font-size.3xl}", "$description": "Titles of windows and screens, the name on a person card (serif).", "$extensions": {"io.parenthese": {"var": "--pz-text-title"} } },
+    "display": { "$value": "{font-size.4xl}", "$description": "A welcome title on a whole screen of a phone flow (serif). Only inside font-size.display-fluid." },
+    "title-fluid": { "$value": "clamp(var(--pz-text-title-compact), 6vw, var(--pz-text-title))", "$description": "The title of a phone flow that grows with the screen: 24 px on a small phone, 30 px from 500 px wide." },
+    "display-fluid": { "$value": "clamp(var(--pz-text-title), 7vw, var(--pz-font-size-display))", "$description": "The welcome title of a phone flow, larger than title-fluid: 30 px on a small phone, 36 px from 515 px wide." }
+  },
+  "space": {
+    "2": { "$value": "{size.2}" },
+    "4": { "$value": "{size.4}" },
+    "8": { "$value": "{size.8}" },
+    "12": { "$value": "{size.12}" },
+    "16": { "$value": "{size.16}" },
+    "20": { "$value": "{size.20}" },
+    "24": { "$value": "{size.24}" },
+    "32": { "$value": "{size.32}" },
+    "40": { "$value": "{size.40}" },
+    "48": { "$value": "{size.48}" },
+    "64": { "$value": "{size.64}" },
+    "$type": "dimension",
+    "$description": "Base 4. Padding, margins, gaps."
+  },
+  "radius": {
+    "$type": "dimension",
+    "sheet": { "$value": "{size.22}", "$description": "The outermost surface: windows, panels, the person card, screen cards." },
+    "card": { "$value": "{size.14}", "$description": "A block inside a sheet: list rows, menus, notes, messages, empty states." },
+    "control": { "$value": "{size.10}", "$description": "A control or a thumbnail: fields, tiles, menu items, photos in a row." },
+    "inner": { "$value": "{size.4}", "$description": "A mark inside a control: keyboard keys, the outline of an inline link." },
+    "pill": { "$value": "{size.pill}", "$description": "Buttons, tags, tabs, chips." },
+    "round": { "$value": "{size.half}", "$description": "Avatars and dots." },
+    "portrait": { "$value": "{size.portrait}", "$description": "The square portrait of a person." },
+    "small": { "$value": "{radius.control}", "$description": "Former name of radius.control.", "$extensions": {"io.parenthese": {"var": "--pz-r-s"} } },
+    "medium": { "$value": "{radius.card}", "$description": "Former name of radius.card.", "$extensions": {"io.parenthese": {"var": "--pz-r-m"} } },
+    "large": { "$value": "{radius.sheet}", "$description": "Former name of radius.sheet.", "$extensions": {"io.parenthese": {"var": "--pz-r-l"} } }
+  },
+  "ring": {
+    "$type": "shadow",
+    "focus": { "$value": {"color": "{color.accent.100}", "offsetX": {"value": 0, "unit": "px"}, "offsetY": {"value": 0, "unit": "px"}, "blur": {"value": 0, "unit": "px"}, "spread": {"value": 3, "unit": "px"} }, "$description": "Around a focused field, with a border in accent.500." },
+    "selected": { "$value": {"color": "{color.accent.300}", "offsetX": {"value": 0, "unit": "px"}, "offsetY": {"value": 0, "unit": "px"}, "blur": {"value": 0, "unit": "px"}, "spread": {"value": 2, "unit": "px"} }, "$description": "Around a hovered or selected tile." },
+    "chosen": { "$value": {"color": "{color.accent.500}", "offsetX": {"value": 0, "unit": "px"}, "offsetY": {"value": 0, "unit": "px"}, "blur": {"value": 0, "unit": "px"}, "spread": {"value": 2, "unit": "px"} }, "$description": "Around a tile that is chosen, or a stage with the keyboard focus. Stronger than ring.selected." },
+    "error": { "$value": {"color": "{color.danger.background}", "offsetX": {"value": 0, "unit": "px"}, "offsetY": {"value": 0, "unit": "px"}, "blur": {"value": 0, "unit": "px"}, "spread": {"value": 3, "unit": "px"} }, "$description": "Around a field whose value is wrong, in place of ring.focus." },
+    "line": { "$value": {"color": "{color.border.default}", "offsetX": {"value": 0, "unit": "px"}, "offsetY": {"value": 0, "unit": "px"}, "blur": {"value": 0, "unit": "px"}, "spread": {"value": 1, "unit": "px"} }, "$description": "A 1 px outline outside a tile or a small badge, drawn without changing its size." },
+    "image": { "$value": {"color": {"colorSpace": "srgb", "components": [0.1647,0.149,0.1333], "alpha": 0.06, "hex": "#2a2622"}, "offsetX": {"value": 0, "unit": "px"}, "offsetY": {"value": 0, "unit": "px"}, "blur": {"value": 0, "unit": "px"}, "spread": {"value": 1, "unit": "px"} }, "$description": "Around a photo, so a pale photo does not melt into the surface. Ink at 6 %." },
+    "accent": { "$value": {"color": "{color.accent.300}", "offsetX": {"value": 0, "unit": "px"}, "offsetY": {"value": 0, "unit": "px"}, "blur": {"value": 0, "unit": "px"}, "spread": {"value": 1, "unit": "px"} }, "$description": "A 1 px accent outline: a tile hovered." },
+    "accent-soft": { "$value": {"color": "{color.accent.200}", "offsetX": {"value": 0, "unit": "px"}, "offsetY": {"value": 0, "unit": "px"}, "blur": {"value": 0, "unit": "px"}, "spread": {"value": 1, "unit": "px"} }, "$description": "Outline of a small badge on accent.100: a change to review." },
+    "success": { "$value": {"color": "{color.success.border-soft}", "offsetX": {"value": 0, "unit": "px"}, "offsetY": {"value": 0, "unit": "px"}, "blur": {"value": 0, "unit": "px"}, "spread": {"value": 1, "unit": "px"} }, "$description": "Outline of a small badge on success.background: something added." },
+    "warning": { "$value": {"color": "{color.warning.border}", "offsetX": {"value": 0, "unit": "px"}, "offsetY": {"value": 0, "unit": "px"}, "blur": {"value": 0, "unit": "px"}, "spread": {"value": 1, "unit": "px"} }, "$description": "Outline of a small badge on warning.background: a conflict." },
+    "danger": { "$value": {"color": "{color.danger.border}", "offsetX": {"value": 0, "unit": "px"}, "offsetY": {"value": 0, "unit": "px"}, "blur": {"value": 0, "unit": "px"}, "spread": {"value": 1, "unit": "px"} }, "$description": "Outline of a small badge on danger.background: something deleted." },
+    "inset-line": { "$value": {"color": "{color.border.default}", "offsetX": {"value": 0, "unit": "px"}, "offsetY": {"value": 0, "unit": "px"}, "blur": {"value": 0, "unit": "px"}, "spread": {"value": 1, "unit": "px"}, "inset": true}, "$description": "A 1 px border drawn inside a pill without changing its size." },
+    "inset-accent": { "$value": {"color": "{color.accent.300}", "offsetX": {"value": 0, "unit": "px"}, "offsetY": {"value": 0, "unit": "px"}, "blur": {"value": 0, "unit": "px"}, "spread": {"value": 1, "unit": "px"}, "inset": true}, "$description": "A 1 px accent border drawn inside a row that is selected." },
+    "inset-accent-soft": { "$value": {"color": "{color.accent.100}", "offsetX": {"value": 0, "unit": "px"}, "offsetY": {"value": 0, "unit": "px"}, "blur": {"value": 0, "unit": "px"}, "spread": {"value": 1, "unit": "px"}, "inset": true}, "$description": "A 1 px soft accent border drawn inside a progress bar." },
+    "inset-chosen": { "$value": {"color": "{color.accent.500}", "offsetX": {"value": 0, "unit": "px"}, "offsetY": {"value": 0, "unit": "px"}, "blur": {"value": 0, "unit": "px"}, "spread": {"value": 2, "unit": "px"}, "inset": true}, "$description": "A 2 px accent frame drawn inside the screen while the tree is being edited." }
+  },
+  "shadow": {
+    "$type": "shadow",
+    "raised": { "$value": [{"color": {"colorSpace": "srgb", "components": [0.1647,0.149,0.1333], "alpha": 0.05, "hex": "#2a2622"}, "offsetX": {"value": 0, "unit": "px"}, "offsetY": {"value": 1, "unit": "px"}, "blur": {"value": 2, "unit": "px"}, "spread": {"value": 0, "unit": "px"} },{"color": {"colorSpace": "srgb", "components": [0.1647,0.149,0.1333], "alpha": 0.07, "hex": "#2a2622"}, "offsetX": {"value": 0, "unit": "px"}, "offsetY": {"value": 8, "unit": "px"}, "blur": {"value": 24, "unit": "px"}, "spread": {"value": 0, "unit": "px"} }], "$description": "Retired (decisions/0004): left for the screens not migrated yet. Do not use in new code.", "$extensions": {"io.parenthese": {"var": "--pz-shadow"} } },
+    "overlay": { "$value": [{"color": {"colorSpace": "srgb", "components": [0.1647,0.149,0.1333], "alpha": 0.22, "hex": "#2a2622"}, "offsetX": {"value": 0, "unit": "px"}, "offsetY": {"value": 30, "unit": "px"}, "blur": {"value": 80, "unit": "px"}, "spread": {"value": 0, "unit": "px"} },{"color": {"colorSpace": "srgb", "components": [0.1647,0.149,0.1333], "alpha": 0.06, "hex": "#2a2622"}, "offsetX": {"value": 0, "unit": "px"}, "offsetY": {"value": 2, "unit": "px"}, "blur": {"value": 6, "unit": "px"}, "spread": {"value": 0, "unit": "px"} }], "$description": "Retired (decisions/0004): left for the screens not migrated yet. Do not use in new code.", "$extensions": {"io.parenthese": {"var": "--pz-shadow-lg"} } }
+  },
+  "easing": {
+    "$type": "cubicBezier",
+    "default": { "$value": "{easing.out-quint}", "$description": "Small state changes: a press, a hover.", "$extensions": {"io.parenthese": {"var": "--pz-ease"} } },
+    "drawer": { "$value": "{easing.ios-drawer}", "$description": "A sheet sliding up from the bottom on a phone.", "$extensions": {"io.parenthese": {"var": "--pz-ease-drawer"} } }
+  },
+  "z-index": {
+    "$type": "number",
+    "modal": { "$value": 2000, "$description": "A window and its scrim." },
+    "modal-nested": { "$value": 2400, "$description": "A window opened from another window (Dialog nested)." }
+  }
+}

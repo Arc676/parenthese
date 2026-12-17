@@ -1,22 +1,19 @@
-import { fullNameLabel } from '../utils/personName.js'
+import { treeNameLabel } from '../utils/personName.js'
 import { useEffect, useState } from 'react'
 import { buildMediaUrl } from '../utils/mediaToken.js'
 import { API_BASE_URL } from '../api/client'
 import { persons as treePersons } from '../data/mockData'
-import { Check, ChevronDown, Copy, RefreshCw, Send, X } from 'lucide-react'
+import { Check, ChevronDown, RefreshCw, X } from 'lucide-react'
 import './SettingsPanels.css'
 import PzBusy from './PzBusy.jsx'
 import { t, dateLocale } from '../i18n/index.js'
-import { buildInviteText } from '../utils/inviteText.js'
-import { buildShareLink } from '../utils/shareKey.js'
-import { copyText } from '../utils/copyText.js'
-import { toOpaqueTreeId, trackAppEvent } from '../utils/analytics.js'
 import { sexLabel } from '../utils/personSex.js'
-import { proposalTitle } from '../utils/proposalSummary.js'
+import { MEDIA_TYPE_LABELS, momentLabel, momentWhen, proposalTitle } from '../utils/proposalSummary.js'
+import { makesPortraitOnAccept } from '../utils/familyAsk.js'
 import Skeleton from './Skeleton.jsx'
 import SourceText from './SourceText.jsx'
-
-// ─── helpers ────────────────────────────────────────────────────────────────
+import { Badge, Button } from '../ui'
+import { ANNOT_INK } from './annotations/palette.js'
 
 function formatAction(action) {
   if (action === 'create') return t('Création')
@@ -37,17 +34,6 @@ function formatEntityType(entityType) {
   return t('élément')
 }
 
-const MEDIA_TYPE_LABELS = {
-  photo: t('Photo'),
-  video: t('Vidéo'),
-  audio: t('Voix'),
-  document: t('Document'),
-  citation: t('Citation'),
-  geojson: t('Carte'),
-  gpx: t('Trajet'),
-}
-
-// Souvenir envoyé par la famille : de quoi juger avant d'accepter
 function getMediaPreview(change, treeId) {
   const data = (change.afterJson && typeof change.afterJson === 'object') ? change.afterJson : {}
   const label = MEDIA_TYPE_LABELS[data.type] || t('Souvenir')
@@ -56,10 +42,9 @@ function getMediaPreview(change, treeId) {
   const url = change.entityId && treeId && !isYoutube
     ? buildMediaUrl(`/trees/${encodeURIComponent(treeId)}/media/${encodeURIComponent(change.entityId)}`, API_BASE_URL)
     : null
-  return { type: data.type, label, caption, url, isYoutube }
+  return { type: data.type, label, caption, url, isYoutube, personId: data.personId || null }
 }
 
-// Personnes identifiées sur un souvenir : la photo, qui y était, qui est proposé
 function getMediaPeoplePreview(change, treeId) {
   const after = (change.afterJson && typeof change.afterJson === 'object') ? change.afterJson : {}
   const before = (change.beforeJson && typeof change.beforeJson === 'object') ? change.beforeJson : {}
@@ -70,15 +55,9 @@ function getMediaPeoplePreview(change, treeId) {
   return { url, before: names(before.people), after: names(after.people) }
 }
 
-// Moment proposé par la famille : quand, où, et ce qu'elle en dit. Ses fichiers sont dans « Souvenirs »
 function getMomentPreview(change) {
   const data = (change.afterJson && typeof change.afterJson === 'object') ? change.afterJson : {}
-  const year = String(data.date || '').slice(0, 4)
-  const end = String(data.dateEnd || '').slice(0, 4)
-  let when = year
-  if (year && end) when = data.datePrecision === 'between' ? t('entre {year} et {end}', { year, end }) : t('de {year} à {end}', { year, end })
-  else if (year && data.datePrecision === 'about') when = t('vers {year}', { year })
-  return { when, place: data.place || '', notes: data.notes || '', sources: data.sources || '' }
+  return { when: momentWhen(data), place: data.place || '', notes: data.notes || '', sources: data.sources || '' }
 }
 
 function formatAnnotationType(type) {
@@ -107,24 +86,22 @@ const PERSON_FIELD_LABELS = {
 }
 
 function displayVal(v, key) {
-  // Sexe : « Non précisé » plutôt que « vide »
   if (key === 'sex') return sexLabel(v)
   if (key === 'toVerify') return v ? t('Oui') : t('Non')
   if (v === null || v === undefined || v === '') return null
   return String(v)
 }
 
-// Nom d'une personne citée par un lien : dans l'arbre, ou ajoutée dans la même contribution (id provisoire « tmp: »)
 function nameOfPersonRef(id, sessionChanges = []) {
   if (!id) return null
   const key = String(id)
   if (key.startsWith('tmp:')) {
     const added = sessionChanges.find((c) => c.entityType === 'person' && c.afterJson?.ref === key)
-    const name = fullNameLabel(added?.afterJson, { unknown: false })
+    const name = treeNameLabel(added?.afterJson, { unknown: false })
     return name || t('la nouvelle personne')
   }
   const person = treePersons.find((candidate) => String(candidate.id) === key)
-  const name = fullNameLabel(person, { unknown: false })
+  const name = treeNameLabel(person, { unknown: false })
   return name || null
 }
 
@@ -155,20 +132,16 @@ function getPersonDisplayName(change, sessionChanges = []) {
     const data = change.afterJson || {}
     return MEDIA_TYPE_LABELS[data.type] || t('Souvenir')
   }
-  if (change.entityType === 'life_event') {
-    const data = change.afterJson || {}
-    return data.title || t('Moment')
-  }
+  if (change.entityType === 'life_event') return momentLabel(change.afterJson || {})
   if (change.entityType === 'media_people') {
     const owner = nameOfPersonRef(change.afterJson?.ownerPersonId)
     return owner ? t('Photo de {name}', { name: owner }) : t('Personnes sur un souvenir')
   }
-  // Une modification ne porte que les champs changés : le nom vient alors de l'« avant » (lu en base)
   const after = change.afterJson && typeof change.afterJson === 'object' ? change.afterJson : null
   const before = change.beforeJson && typeof change.beforeJson === 'object' ? change.beforeJson : null
   if (!after && !before) return null
   const data = { ...before, ...after }
-  const name = fullNameLabel(data, { unknown: false })
+  const name = treeNameLabel(data, { unknown: false })
   return name || null
 }
 
@@ -198,11 +171,9 @@ function getAnnotationPreview(change, treeId) {
   if (!type) return null
   if (type === 'sticker') return { type, emoji: data.content || '?' }
   if (type === 'text') return { type, text: data.content || '' }
-  if (type === 'drawing') return { type, color: data.style?.color || '#2A2622' }
+  if (type === 'drawing') return { type, color: data.style?.color || ANNOT_INK }
   if (type === 'photo') {
     try {
-      // Seulement une photo de cet arbre, reconstruite depuis son chemin : une adresse fournie par
-      // l'auteur de la contribution pourrait pister celui qui relit
       const parsed = typeof data.content === 'string' ? JSON.parse(data.content) : data.content
       const prefix = `/trees/${treeId}/annotation-photos/`
       const photoPath = typeof parsed?.photoPath === 'string' ? parsed.photoPath : ''
@@ -213,17 +184,42 @@ function getAnnotationPreview(change, treeId) {
   return { type }
 }
 
-function formatSessionDate(value) {
-  if (!value) return ''
-  const date = new Date(value)
-  if (Number.isNaN(date.getTime())) return ''
-  return date.toLocaleString(dateLocale, {
-    day: '2-digit', month: '2-digit', year: 'numeric',
-    hour: '2-digit', minute: '2-digit',
-  })
+function proposedBy(session) {
+  const date = new Date(session.createdAt)
+  const sameYear = date.getFullYear() === new Date().getFullYear()
+  const day = date.toLocaleDateString(dateLocale, { day: 'numeric', month: 'long', ...(sameYear ? {} : { year: 'numeric' }) })
+  const parts = Object.fromEntries(new Intl.DateTimeFormat(dateLocale, { hour: '2-digit', minute: '2-digit' }).formatToParts(date).map((part) => [part.type, part.value]))
+  const time = t('{hour} h {minute}', { hour: parts.hour, minute: parts.minute })
+  return session.submittedByLabel
+    ? t('Proposé par {name}, le {date} à {time}', { name: session.submittedByLabel, date: day, time })
+    : t('Proposé par la famille, le {date} à {time}', { date: day, time })
 }
 
-// ─── component ──────────────────────────────────────────────────────────────
+function sessionSubject(changes = []) {
+  const byPerson = new Map()
+  for (const change of changes) {
+    if (change.entityType !== 'person' || change.action === 'create') continue
+    const name = getPersonDisplayName(change) || t('Une personne')
+    const what = change.action === 'delete' ? [formatAction('delete')] : getFieldRows(change).map((row) => row.label)
+    byPerson.set(name, [...new Set([...(byPerson.get(name) || []), ...what])])
+  }
+  return [...byPerson].map(([name, what]) => (what.length ? t('{name} : {what}', { name, what: what.join(', ') }) : name)).join(' · ')
+}
+
+function sessionPersonId(changes = []) {
+  const known = (id) => (id != null && treePersons.some((person) => String(person.id) === String(id)) ? String(id) : null)
+  for (const change of changes) {
+    const data = change.afterJson && typeof change.afterJson === 'object' ? change.afterJson : {}
+    const ids = change.entityType === 'person' ? [change.entityId]
+      : change.entityType === 'parent_child_link' ? [data.childPersonId, data.parentPersonId]
+        : change.entityType === 'union' ? [data.partner1PersonId, data.partner2PersonId]
+          : change.entityType === 'media_people' ? [data.ownerPersonId]
+            : [data.personId]
+    const id = ids.map(known).find(Boolean)
+    if (id) return id
+  }
+  return null
+}
 
 const ContributionPanel = ({
   visible,
@@ -231,36 +227,26 @@ const ContributionPanel = ({
   canModerate,
   loading,
   errorMessage,
-  inviteShareUrl,
-  // Onglet de famille ouvert : le lien ouvre l'arbre sur cette famille
-  inviteFamilyName = '',
-  inviteKnownPasswords,
-  inviteSaving,
-  inviteError,
-  inviteMessage,
   sessions,
   reviewingSessionId,
   onClose,
   onRefresh,
-  onRotatePasswords,
-  onRememberPassword,
   onReviewSession,
-  seasonalInvite = false,
+  onShowPerson,
+  onMakePortrait,
 }) => {
   const [decisionMap, setDecisionMap] = useState({})
   const [collapsedSessions, setCollapsedSessions] = useState(new Set())
   const [confirmApproveAll, setConfirmApproveAll] = useState(null)
-  const [showPassword, setShowPassword] = useState(false)
-  // '' | 'change' (nouveau mot de passe) | 'remember' (arbre d'avant : saisir celui déjà donné)
-  const [passwordMode, setPasswordMode] = useState('')
-  const [newPassword, setNewPassword] = useState('')
-  const [inviteLocalError, setInviteLocalError] = useState('')
-  const [copyFeedback, setCopyFeedback] = useState('')
-  // Texte à copier à la main quand ni le presse-papiers ni la copie de secours ne marchent
-  const [manualCopy, setManualCopy] = useState('')
-  // Le message d'invitation reste replié : une ligne, le texte ne s'ouvre que sur demande
+  const [portraits, setPortraits] = useState({})
+  const [quoteBefore, quoteAfter] = t('« {text} »').split('{text}')
 
-  // Load persisted decisions from localStorage
+  const makePortrait = async (changeId, personId, url) => {
+    setPortraits((current) => ({ ...current, [changeId]: 'busy' }))
+    const done = await onMakePortrait(personId, url).catch(() => false)
+    setPortraits((current) => ({ ...current, [changeId]: done ? 'done' : 'error' }))
+  }
+
   useEffect(() => {
     if (!treeId) return
     try {
@@ -269,7 +255,6 @@ const ContributionPanel = ({
     } catch { /* ignore */ }
   }, [treeId])
 
-  // Persist decisions to localStorage on change
   useEffect(() => {
     if (!treeId) return
     try {
@@ -334,75 +319,7 @@ const ContributionPanel = ({
     return () => document.removeEventListener('keydown', handleKeyDown)
   }, [visible, onClose])
 
-  useEffect(() => {
-    if (!copyFeedback) return undefined
-    const timer = window.setTimeout(() => setCopyFeedback(''), 1800)
-    return () => window.clearTimeout(timer)
-  }, [copyFeedback])
-
-  useEffect(() => {
-    if (!visible) return
-    setPasswordMode('')
-    setNewPassword('')
-    setInviteLocalError('')
-    setManualCopy('')
-  }, [inviteKnownPasswords?.share, visible])
-
-  const knownShare = inviteKnownPasswords?.share || ''
-  // Le lien porte le mot de passe après le « # » (#247) : il ouvre l'arbre sans rien taper
-  const shareLink = buildShareLink(inviteShareUrl, knownShare)
-  // Le message n'est plus affiché : « Envoyer le lien » le donne au menu de partage et le copie
-  const inviteText = knownShare && inviteShareUrl ? buildInviteText(shareLink, { seasonal: seasonalInvite }) : ''
-
-  // Menu de partage du téléphone avec le message, copié aussi ; sans menu de partage, copié seulement
-  const handleSend = async () => {
-    if (!inviteText) return
-    const copied = copyText(inviteText)
-    if (typeof navigator.share === 'function') {
-      try { await navigator.share({ text: inviteText }) } catch { /* partage refermé : le message reste copié */ }
-    }
-    if (await copied) {
-      setManualCopy('')
-      setCopyFeedback(t('Message copié'))
-    } else {
-      // Ni presse-papiers ni copie possible : le message s'affiche, à copier à la main
-      setManualCopy(inviteText)
-    }
-  }
-
-  // what : link ou password. Ce qui a été copié, jamais le texte lui-même
-  const handleCopy = async (value, label, what) => {
-    const text = String(value || '').trim()
-    if (!text) return
-    if (await copyText(text)) {
-      setManualCopy('')
-      setCopyFeedback(label)
-      trackAppEvent('share_copied', {
-        what,
-        tree_id: toOpaqueTreeId(treeId),
-      })
-    } else {
-      setManualCopy(text)
-    }
-  }
-
-  const handleSavePassword = async (e) => {
-    e.preventDefault()
-    setInviteLocalError('')
-    if (passwordMode === 'remember') {
-      if (!newPassword.trim()) return
-      const result = await onRememberPassword?.({ password: newPassword.trim() })
-      if (result?.ok) { setPasswordMode(''); setNewPassword('') }
-      return
-    }
-    if (newPassword.trim().length < 8) { setInviteLocalError(t('Minimum 8 caractères.')); return }
-    const result = await onRotatePasswords?.({ password: newPassword.trim() })
-    if (result?.ok) { setPasswordMode(''); setNewPassword('') }
-  }
-
   if (!visible) return null
-
-  const [familyTitleBefore, familyTitleAfter] = t('La famille {em}').split('{em}')
 
   return (
     <div className="pz-overlay contrib-overlay" onClick={() => onClose?.()}>
@@ -414,77 +331,16 @@ const ContributionPanel = ({
         aria-labelledby="contribPanelTitle"
       >
         <div className="pz-modal-head">
-          <h1 id="contribPanelTitle" className="pz-title">{familyTitleBefore}<em>{t('participe')}</em>{familyTitleAfter}</h1>
+          <h1 id="contribPanelTitle" className="pz-title contrib-title">{t('Propositions à relire')}{canModerate && <span className="contrib-count">{sessions.length || 0}</span>}</h1>
         </div>
         <button type="button" className="pz-btn pz-btn--ghost pz-btn--icon pz-modal-close" onClick={onClose} aria-label={t('Fermer')}>
           <X size={18} strokeWidth={2} />
         </button>
 
         {canModerate ? (
-          <div className="contrib-list-section">
-
-            {/* ── Le lien de l'arbre ── (deux blocs blancs pareils, R25 du 20/11) */}
-            <section className="contrib-block" aria-labelledby="contrib-link-title">
-              <div className="contrib-block-top">
-                <h2 id="contrib-link-title" className="contrib-block-title">{inviteFamilyName ? t('Le lien de la famille {name}', { name: inviteFamilyName }) : t("Le lien de l'arbre")}</h2>
-                {copyFeedback && <span className="contrib-copy-feedback" role="status">{copyFeedback}</span>}
-              </div>
-              {/* Rendu : composants de l'app (pz-label, pz-sub, pz-small, pz-btn), pas ceux du prototype (Patch, 20/11) */}
-              <div className="contrib-share-row">
-                <span className="pz-sub contrib-share-value">{inviteShareUrl ? inviteShareUrl.replace(/^https?:\/\//, '') : t('Lien indisponible')}</span>
-                <button type="button" className="pz-btn pz-btn--secondary pz-btn--sm" disabled={!shareLink} onClick={() => handleCopy(shareLink, t('Lien copié'), 'link')}><Copy size={15} strokeWidth={2} aria-hidden="true" />{t('Copier')}</button>
-              </div>
-              {passwordMode ? (
-                <form className="pz-field contrib-share-edit" onSubmit={handleSavePassword}>
-                  <label htmlFor="contrib-new-password">{passwordMode === 'remember' ? t('Mot de passe actuel') : t('Nouveau mot de passe')}</label>
-                  <input id="contrib-new-password" type="text" value={newPassword} placeholder={passwordMode === 'remember' ? t('Celui déjà donné à la famille') : t('8 caractères minimum')} autoFocus autoComplete="off" onChange={(e) => setNewPassword(e.target.value)} />
-                  <div className="contrib-share-actions">
-                    <button type="button" className="pz-btn pz-btn--ghost pz-btn--sm" onClick={() => { setPasswordMode(''); setNewPassword(''); setInviteLocalError('') }}>{t('Annuler')}</button>
-                    <button type="submit" className="pz-btn pz-btn--primary pz-btn--sm" disabled={inviteSaving}><PzBusy busy={inviteSaving} busyLabel={t('Enregistrement en cours')}>{passwordMode === 'remember' ? t('Vérifier') : t('Enregistrer')}</PzBusy></button>
-                  </div>
-                </form>
-              ) : (
-                <div className="contrib-share-row">
-                  <span className="contrib-share-text">
-                    <span className="pz-label">{t('Mot de passe')}</span>
-                    <button type="button" className={`pz-sub contrib-share-secret${knownShare && !showPassword ? ' is-hidden' : ''}`} onClick={() => setShowPassword((v) => !v)} disabled={!knownShare} title={showPassword ? t('Cliquer pour masquer') : t('Cliquer pour révéler')}>{knownShare || t('Pas encore enregistré')}</button>
-                  </span>
-                  {knownShare && <button type="button" className="pz-btn pz-btn--secondary pz-btn--sm" onClick={() => handleCopy(knownShare, t('Mot de passe copié'), 'password')}>{t('Copier')}</button>}
-                  {!knownShare && <button type="button" className="pz-btn pz-btn--secondary pz-btn--sm" disabled={inviteSaving} onClick={() => setPasswordMode('remember')}>{t("Saisir l'actuel")}</button>}
-                  <button type="button" className="pz-btn pz-btn--secondary pz-btn--sm" disabled={inviteSaving} onClick={() => setPasswordMode('change')}>{t('Changer')}</button>
-                </div>
-              )}
-              <p className="pz-small">
-                {passwordMode === 'remember' || (!knownShare && !passwordMode)
-                  ? t("Déjà donné à la famille ? Saisissez-le ici. Il est vérifié puis gardé, rien ne change pour ceux qui ont déjà ouvert l'arbre.")
-                  : t("Le lien ouvre l'arbre sans le taper. Changer le mot de passe change aussi le lien.")}
-              </p>
-              {(inviteLocalError || inviteError) && <div className="pz-error" role="alert">{inviteLocalError || inviteError}</div>}
-              {inviteMessage && <div className="pz-success" role="status">{inviteMessage}</div>}
-              {inviteText && (
-                <div className="contrib-send">
-                  <button type="button" className="pz-btn pz-btn--primary pz-btn--block" onClick={handleSend}><Send size={17} strokeWidth={2} aria-hidden="true" />{t('Envoyer le lien')}</button>
-                  <p className="pz-small">{t("Le message d'invitation est aussi copié.")}</p>
-                </div>
-              )}
-              {manualCopy && (
-                <div className="pz-field contrib-manual-copy">
-                  <label htmlFor="contrib-manual-copy">{t('Copiez-le à la main')}</label>
-                  <textarea id="contrib-manual-copy" readOnly rows={manualCopy.includes('\n') ? 6 : 2} value={manualCopy} onFocus={(e) => e.target.select()} autoFocus />
-                </div>
-              )}
-            </section>
-
-            {/* ── Propositions à relire ── */}
-            <section className="contrib-block" aria-labelledby="contrib-propositions">
+            <section className="contrib-block" aria-labelledby="contribPanelTitle">
             <div className="contrib-list-header">
-              <div className="contrib-list-heading">
-                <h2 id="contrib-propositions" className="contrib-block-title">{t('Propositions à relire')}</h2>
-              </div>
-              <div className="contrib-list-header-actions">
-                <span className="contrib-count">{sessions.length || 0}</span>
-                <button type="button" className="pz-btn pz-btn--ghost pz-btn--sm" onClick={onRefresh} disabled={loading}><RefreshCw size={14} strokeWidth={2} />{t('Actualiser')}</button>
-              </div>
+              <Button variant="ghost" size="small" onClick={onRefresh} disabled={loading}><RefreshCw size={14} strokeWidth={2} />{t('Actualiser')}</Button>
             </div>
 
             {errorMessage && <div className="contrib-error">{errorMessage}</div>}
@@ -500,55 +356,57 @@ const ContributionPanel = ({
                   const isReviewing = reviewingSessionId === session.id
                   const hasDecisions = summary.approved + summary.rejected > 0
                   const isCollapsed = collapsedSessions.has(session.id)
+                  const title = proposalTitle(session.title) || sessionSubject(session.changes)
+                  const personId = sessionPersonId(session.changes)
 
                   return (
                     <div key={session.id} className="contrib-item contrib-item-stack">
 
-                      {/* ── En-tête de session (cliquable pour collapse) ── */}
                       <div
                         className="contrib-item-main contrib-item-main--clickable"
                         onClick={() => toggleCollapse(session.id)}
                         role="button"
                         tabIndex={0}
+                        aria-expanded={!isCollapsed}
                         onKeyDown={(e) => e.key === 'Enter' && toggleCollapse(session.id)}
                       >
                         <div className="contrib-item-top">
-                          <strong className="contrib-session-title">{proposalTitle(session.title)}</strong>
-                          <div className="contrib-session-top-right">
-                            {formatSessionDate(session.createdAt) && (
-                              <span className="contrib-session-date">{formatSessionDate(session.createdAt)}</span>
-                            )}
-                            <ChevronDown
-                              size={16}
-                              strokeWidth={2}
-                              className={`contrib-collapse-icon${isCollapsed ? '' : ' contrib-collapse-icon--up'}`}
-                            />
-                          </div>
+                          <strong className="contrib-session-title">{proposedBy(session)}</strong>
+                          <ChevronDown
+                            size={16}
+                            strokeWidth={2}
+                            className={`contrib-collapse-icon${isCollapsed ? '' : ' contrib-collapse-icon--up'}`}
+                          />
                         </div>
-                        <div className="contrib-item-meta">
-                          <span className="contrib-meta-pill">{t('par {name}', { name: session.submittedByLabel || t('Contributeur') })}</span>
-                          <span className="contrib-meta-sep">·</span>
-                          <span className="contrib-meta-pill">{summary.total > 1 ? t('{n} modifications', { n: summary.total }) : t('{n} modification', { n: summary.total })}</span>
-                          {hasDecisions && (
-                            <>
-                              <span className="contrib-meta-sep">·</span>
-                              {summary.approved > 0 && <span className="contrib-decision-summary contrib-decision-summary--ok">{summary.approved > 1 ? t('{n} acceptées', { n: summary.approved }) : t('{n} acceptée', { n: summary.approved })}</span>}
-                              {summary.rejected > 0 && <span className="contrib-decision-summary contrib-decision-summary--ko">{summary.rejected > 1 ? t('{n} refusées', { n: summary.rejected }) : t('{n} refusée', { n: summary.rejected })}</span>}
-                              {summary.pending > 0 && <span className="contrib-decision-summary contrib-decision-summary--pending">{t('{n} en attente', { n: summary.pending })}</span>}
-                            </>
-                          )}
-                          {summary.pending === 0 && summary.total > 0 && (
-                            <span className="contrib-all-decided-badge">{t('Tout est relu')}</span>
-                          )}
-                        </div>
-                        {session.comment && (
-                          <p className="contrib-session-comment">{t('« {text} »', { text: session.comment })}</p>
+                      </div>
+                      <div className="contrib-item-meta">
+                        {title && (
+                          <>
+                            <span className="contrib-meta-pill">{title}</span>
+                            <span className="contrib-meta-sep">·</span>
+                          </>
+                        )}
+                        <span className="contrib-meta-pill">{summary.total > 1 ? t('{n} modifications', { n: summary.total }) : t('{n} modification', { n: summary.total })}</span>
+                        {hasDecisions && (
+                          <>
+                            <span className="contrib-meta-sep">·</span>
+                            {summary.approved > 0 && <Badge tone="success">{summary.approved > 1 ? t('{n} acceptées', { n: summary.approved }) : t('{n} acceptée', { n: summary.approved })}</Badge>}
+                            {summary.rejected > 0 && <Badge tone="danger">{summary.rejected > 1 ? t('{n} refusées', { n: summary.rejected }) : t('{n} refusée', { n: summary.rejected })}</Badge>}
+                            {summary.pending > 0 && <Badge tone="warning">{t('{n} en attente', { n: summary.pending })}</Badge>}
+                          </>
+                        )}
+                        {summary.pending === 0 && summary.total > 0 && (
+                          <Badge tone="success">{t('Tout est relu')}</Badge>
+                        )}
+                        {personId && onShowPerson && (
+                          <button type="button" className="pz-link contrib-show-person" onClick={() => onShowPerson(personId)}>{t("Voir sur l'arbre")}</button>
                         )}
                       </div>
+                      {session.comment && (
+                        <p className="contrib-session-comment">{t('« {text} »', { text: session.comment })}</p>
+                      )}
 
-                      {/* ── Cartes de changement (collapsibles) ── */}
                       {!isCollapsed && (() => {
-                        // Grouper les changements par entityType
                         const groupOrder = ['life_event', 'media', 'media_people', 'person', 'union', 'parent_child_link', 'annotation']
                         const groupLabels = { life_event: t('Moments'), media: t('Souvenirs'), media_people: t('Sur les photos'), person: t('Personnes'), union: t('Unions'), parent_child_link: t('Liens'), annotation: t('Annotations') }
                         const groupMap = {}
@@ -573,14 +431,13 @@ const ContributionPanel = ({
                           const mediaPreview = change.entityType === 'media' ? getMediaPreview(change, treeId) : null
                           const momentPreview = change.entityType === 'life_event' ? getMomentPreview(change) : null
                           const peoplePreview = change.entityType === 'media_people' ? getMediaPeoplePreview(change, treeId) : null
+                          const portraitOnAccept = makesPortraitOnAccept(change, session.changes, treePersons)
 
                           return (
                             <div
                               key={change.id}
                               className={`contrib-change-card${isApproved ? ' contrib-change-card--approved' : ''}${isRejected ? ' contrib-change-card--rejected' : ''}`}
                             >
-                              {/* Étiquette posée sur le bord haut de la carte. Une fiche changée depuis la proposition dit « À vérifier »
-                                  à la place de « Modification » ; toute autre action garde son mot (une suppression reste lisible) */}
                               {change.conflictState === 'needs_review' ? (
                                 <span className="contrib-action-badge contrib-action-badge--conflict" title={t('La fiche a changé depuis cette proposition')}>
                                   {change.action === 'update' ? t('À vérifier') : t('{action}, à vérifier', { action: formatAction(change.action) })}
@@ -639,11 +496,18 @@ const ContributionPanel = ({
                                       <img src={mediaPreview.url} alt={mediaPreview.caption || t('Photo proposée')} onError={(e) => { e.currentTarget.style.display = 'none' }} />
                                     </a>
                                   )}
+                                  {portraitOnAccept && <p className="contrib-media-caption">{t('Accepter la met en portrait.')}</p>}
+                                  {!portraitOnAccept && mediaPreview.type === 'photo' && mediaPreview.url && mediaPreview.personId && onMakePortrait && (
+                                    <Button variant="secondary" size="small" disabled={portraits[change.id] === 'busy' || portraits[change.id] === 'done'} onClick={() => makePortrait(change.id, mediaPreview.personId, mediaPreview.url)}>
+                                      {portraits[change.id] === 'done' ? t('En portrait') : <PzBusy busy={portraits[change.id] === 'busy'} busyLabel={t('Envoi en cours')}>{t('Mettre en portrait')}</PzBusy>}
+                                    </Button>
+                                  )}
+                                  {portraits[change.id] === 'error' && <p className="pz-error" role="alert">{t("La photo n'a pas pu devenir le portrait. Réessayez.")}</p>}
                                   {mediaPreview.type !== 'photo' && mediaPreview.type !== 'citation' && mediaPreview.url && (
                                     <a href={mediaPreview.url} target="_blank" rel="noreferrer" className="pz-link">{t('Ouvrir le fichier')}</a>
                                   )}
                                   {mediaPreview.caption && (
-                                    <p className="contrib-media-caption">{mediaPreview.type === 'citation' ? t('« {text} »', { text: mediaPreview.caption }) : mediaPreview.caption}</p>
+                                    <p className="contrib-media-caption">{mediaPreview.type === 'citation' ? <>{quoteBefore}<SourceText text={mediaPreview.caption} />{quoteAfter}</> : mediaPreview.caption}</p>
                                   )}
                                 </div>
                               )}
@@ -708,7 +572,6 @@ const ContributionPanel = ({
                               ))}
                             </div>
 
-                            {/* ── Actions de session ── */}
                             <div className="contrib-session-footer">
                               {hasDecisions ? (
                                 <>
@@ -769,7 +632,6 @@ const ContributionPanel = ({
               </div>
             )}
             </section>
-          </div>
         ) : (
           <div className="contrib-readonly">
             {t("Ce panneau est réservé à l'administration de l'arbre.")}

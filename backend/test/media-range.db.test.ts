@@ -49,7 +49,7 @@ describe.skipIf(!TEST_DB)('souvenir lu par morceaux, vraie base', () => {
     token = owner.json().token
     const tree = await call('POST', '/trees', token, { name: 'Arbre de démo', slug: `range-${run}`, visitorPassword: 'partage-demo-1', contributorPassword: 'partage-demo-1' })
     treeId = tree.json().tree?.id ?? tree.json().id
-    const person = await call('POST', `/trees/${treeId}/persons`, token, { firstName: 'Odette', lastName: 'Duval' })
+    const person = await call('POST', `/trees/${treeId}/persons`, token, { firstName: 'Odette', lastName: 'Duval', isDeceased: true })
     personId = person.json().person?.id ?? person.json().id
     const sent = await call('POST', `/trees/${treeId}/persons/${personId}/media`, token, {
       type: 'photo', fileName: 'photo.png', mimeType: 'image/png', sizeBytes: Buffer.from(PIXEL, 'base64').length, dataBase64: PIXEL,

@@ -2,6 +2,7 @@ import type { Prisma, PrismaClient } from '../generated/prisma/client.js'
 
 import { deletedAccountVisitorKey } from './tree-visits.js'
 import { deleteTreeRecords, removeTreeMediaDirectories, type PurgeLogger } from './tree-purge.js'
+import { scrubDeletedEntities } from './entity-deletion.js'
 
 // Compte provisoire (#251) : « Créer mon arbre » ouvre l'arbre tout de suite, avant tout compte. Le serveur crée un
 // compte sans email ni mot de passe, et sa session vit dans le navigateur comme une autre. La personne le garde
@@ -47,7 +48,7 @@ export async function deleteAccountRecords(tx: Prisma.TransactionClient, userId:
 
   await tx.treeVisit.updateMany({
     where: { visitorKey: `user:${userId}` },
-    data: { visitorKey: deletedAccountVisitorKey(userId) },
+    data: { visitorKey: deletedAccountVisitorKey(userId), visitorName: null },
   })
 
   await tx.user.delete({ where: { id: userId } })
@@ -132,6 +133,9 @@ export function startProvisionalPurge(prisma: PrismaClient, logger: PurgeLogger 
     purgeExpiredProvisionalAccounts(prisma, logger)
       .then((count) => { if (count > 0) logger.info({ count }, 'Purged expired provisional accounts') })
       .catch((error: unknown) => logger.error({ err: error }, 'Provisional account purge failed'))
+    scrubDeletedEntities(prisma)
+      .then((counts) => { if (counts.persons + counts.lifeEvents + counts.unions > 0) logger.info(counts, 'Scrubbed deleted entities') })
+      .catch((error: unknown) => logger.error({ err: error }, 'Deleted entities scrub failed'))
   }
   run()
   const timer = setInterval(run, PURGE_INTERVAL_MS)

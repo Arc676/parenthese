@@ -1,0 +1,9 @@
+{
+  "$description": "Hard-coded values that cannot be tokens. Each one says why. audit.mjs leaves them out of its counts, and --check fails when one is no longer in the code.",
+  "exceptions": [
+    { "file": "frontend/src/components/ProviderButton.jsx", "kind": "color", "value": "#ea4335", "reason": "Google logo: its colours are set by Google's brand guidelines, not by the art direction." },
+    { "file": "frontend/src/components/ProviderButton.jsx", "kind": "color", "value": "#4285f4", "reason": "Google logo: its colours are set by Google's brand guidelines, not by the art direction." },
+    { "file": "frontend/src/components/ProviderButton.jsx", "kind": "color", "value": "#fbbc05", "reason": "Google logo: its colours are set by Google's brand guidelines, not by the art direction." },
+    { "file": "frontend/src/components/ProviderButton.jsx", "kind": "color", "value": "#34a853", "reason": "Google logo: its colours are set by Google's brand guidelines, not by the art direction." }
+  ]
+}

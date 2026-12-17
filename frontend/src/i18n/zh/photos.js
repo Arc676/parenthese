@@ -1,11 +1,7 @@
-// Traductions chinoises, clé = texte français exact passé à t().
-// Lot « photos » : premiers visages après un import, photos retrouvées, import dès la création de l'arbre.
 export default {
-  // Fenêtre des premiers visages (PhotoStartPanel)
   "Import terminé": "导入完成",
   "Il manque les <em>visages</em>": "缺少<em>人脸</em>",
-  "{n} personnes sont dans votre arbre. Avec une photo, la famille se reconnaît tout de suite.": "你的家谱树上有{n}个人。加上一张照片，家人就能马上认出彼此。",
-  "Avec une photo, la famille se reconnaît tout de suite.": "有了照片，家人就能马上认出彼此。",
+  "{n} personnes sont dans votre arbre.": "你的家谱树上有{n}个人。",
   "Vos photos sont déjà sur votre ordinateur": "你的照片已经在电脑上了",
   "Votre logiciel associait une photo à 1 personne. Choisissez le dossier où il la range, Parenthèse place le portrait.": "你的软件会把一张照片关联到1个人。请选择它保存照片的文件夹，Parenthèse会放置肖像。",
   "Votre logiciel associait une photo à {n} personnes. Choisissez le dossier où il les range, Parenthèse place chaque portrait.": "你的软件会把一张照片关联到{n}个人。请选择它保存这些照片的文件夹，Parenthèse会放置每张肖像。",
@@ -24,7 +20,6 @@ export default {
   "{n} portraits placés.": "已放置{n}张肖像。",
   "{f} n'ont pas pu être envoyés (format non pris en charge ou fichier trop lourd).": "{f}张无法发送（格式不支持或文件过大）。",
   "Seules les photos qui correspondent à une personne sont envoyées, vers votre arbre uniquement.": "只有对应到人物的照片才会发送，仅发送到你的家谱树中。",
-  // Autres fichiers cités par le logiciel (actes, photos de famille) : des souvenirs
   "Votre logiciel citait 1 fichier, un acte ou une photo de famille. Choisissez le dossier où il le range, Parenthèse l’ajoute aux souvenirs.": "你的软件列出了1个文件、证书或家庭照片。请选择它保存的位置，Parenthèse会把它添加到回忆中。",
   "Votre logiciel citait {n} fichiers, actes ou photos de famille. Choisissez le dossier où il les range, Parenthèse les ajoute aux souvenirs de chaque personne.": "你的软件列出了{n}个文件、证书或家庭照片。请选择它们保存的位置，Parenthèse会把它们添加到每个人的回忆中。",
   "1 fichier retrouvé sur {k}.": "在{k}个文件中找到1个。",
@@ -43,31 +38,25 @@ export default {
   "Seuls les fichiers cités par votre logiciel sont envoyés, vers votre arbre uniquement.": "只有你的软件列出的文件会发送，仅发送到你的家谱树中。",
   "Ou commencez par ces visages": "或者从这些人脸开始",
   "Commencez par ces visages": "从这些人脸开始",
+  "Les demander à la famille": "向家人要照片",
   "Envoi": "发送中",
   "Ajoutée": "已添加",
   "1 photo ajoutée.": "已添加1张照片。",
   "{n} photos ajoutées.": "已添加{n}张照片。",
-  "Vous pourrez en ajouter plus tard depuis chaque fiche.": "你之后可以从每个档案中继续添加。",
-  "Voir l'arbre": "查看家谱树",
+  'Voir l’arbre': "查看家谱树",
   "Session expirée, reconnectez-vous.": "会话已过期，请重新登录。",
 
-  // Portrait vide sur l'arbre, au survol
   "photo": "照片",
 
-  // Paramètres de l'arbre
   "Ajouter des portraits": "添加肖像",
-  "Retrouver les photos de votre ancien logiciel, ou ajouter les premiers visages un par un.": "找回你旧软件中的照片，或者逐个添加最初的人脸。",
 
-  // Création de l'arbre, « J'ai déjà un arbre »
   "Point de départ": "起点",
   "Je pars de moi": "从我自己开始",
   "J'ai déjà un arbre": "我已经有一棵家谱树",
   "Importez <em>votre arbre</em>": "导入<em>你的家谱树</em>",
   "Choisir le fichier .ged": "选择.ged文件",
   "Cliquez pour en choisir un autre": "点击选择另一个",
-  // Création de l'arbre, où trouver le fichier selon son logiciel
   "Votre arbre est sur": "你的家谱树在",
-  "Parenthèse reprend les personnes, les liens et les dates de votre logiciel.": "Parenthèse 会导入你软件里的人物、关系和日期。",
   "Les photos restent sur {site}, vous les ajouterez ensuite.": "照片留在 {site} 上，之后再添加。",
   "Menu à côté du titre de l’arbre, « Exporter & Restaurer », puis « Exports et sauvegardes ».": "打开家谱树标题旁的菜单，进入导出和备份部分。",
   "Choisissez votre arbre en ligne, au format GEDCOM.": "选择你的在线家谱树，格式选 GEDCOM。",
@@ -83,16 +72,12 @@ export default {
   "FamilySearch n’exporte pas son arbre lui-même. Reliez-le à RootsMagic ou Ancestral Quest.": "FamilySearch 不能直接导出家谱树。请先把它连接到 RootsMagic 或 Ancestral Quest。",
   "Exportez-le en GEDCOM depuis ce logiciel.": "再从该软件导出 GEDCOM。",
   "Arbres familiaux, Exporter, puis GEDCOM.": "家谱树、导出，然后选 GEDCOM。",
-  "Pour les photos, mettez le .ged et leur dossier dans un zip.": "如需照片，把 .ged 和照片文件夹打包成 zip。",
   "Autre logiciel": "其他",
   "Cherchez « Exporter » puis « GEDCOM » dans le menu Fichier ou les réglages de l’arbre.": "在“文件”菜单或家谱树设置里找“导出”，再找“GEDCOM”。",
   "Si vos photos sont dans un dossier, mettez-le dans un zip avec le .ged.": "如果照片在一个文件夹里，把它和 .ged 一起打包成 zip。",
   "Importer mon arbre": "导入我的家谱树",
-  // Import d’un zip (GEDCOM et ses photos)
-  'Ajoute les personnes et les liens du fichier à cet arbre. Un fichier .ged, ou un zip qui contient le .ged et ses photos.': '将文件中的人物和关系添加到这棵家谱树。可以是.ged 文件，或包含.ged和照片的zip压缩包。',
   'Aucun fichier du zip ne correspond à ceux que votre logiciel citait. Choisissez le dossier où il les range.': 'zip中没有与你的软件列出的文件对应的内容。请选择它们保存的文件夹。',
   'Choisir le fichier .ged ou le zip': '选择.ged或zip文件',
-  'Exporté depuis votre logiciel. Un zip avec le .ged et ses photos fait tout en une fois.': '从你的软件导出。一个包含.ged和照片的zip文件可一次性完成全部处理。',
   'Ce zip est protégé par un mot de passe. Refaites-le sans mot de passe, puis réessayez.': '这个zip受密码保护。请重新生成不带密码的版本，然后再试。',
   'Ce zip est trop gros pour être lu ici (plus de 4 Go). Importez le fichier .ged seul, puis ajoutez les photos depuis leur dossier.': '这个zip太大，无法在这里读取（超过4 GB）。请先导入单独的.ged文件，再从其文件夹添加照片。',
   'Ce zip ne contient pas de fichier .ged. Il faut l’export GEDCOM de votre logiciel, avec ses photos à côté.': '这个zip不包含.ged文件。需要从你的软件导出GEDCOM，并把照片放在旁边。',
@@ -104,4 +89,25 @@ export default {
   'Votre zip contient le fichier .ged et les photos ou actes qu’il cite. Parenthèse les a retrouvés, il ne reste qu’à les ajouter. Les portraits vont sur chaque fiche, le reste rejoint les souvenirs.': '你的zip包含.ged文件以及它提到的照片或文件。Parenthèse已经找到它们，现在只差添加。肖像会放到每个人档案中，其余内容会加入回忆。',
   '1 autre fichier, un acte ou une photo de famille': '1个其他文件、证书或家庭照片',
   '{n} autres fichiers, actes ou photos de famille': '{n}个其他文件、证书或家庭照片',
+  "Vous les ajouterez ensuite.": "之后再添加。",
+  "Geneanet donne les médias dans un zip à part, sans lien avec les fiches.": "Geneanet 将媒体单独打包成 zip，与人物资料没有关联。",
+  "Fichier, Exporter, puis GEDCOM.": "文件、导出，然后选择 GEDCOM。",
+  "Arbre, « Gérer arbres », puis « Exporter vers GEDCOM », en incluant les photos.": "家谱、“管理家谱”，然后“导出为 GEDCOM”，并包含照片。",
+  "Ouvrez ce fichier dans Family Tree Builder, le logiciel gratuit de MyHeritage : il télécharge les photos.": "在 MyHeritage 的免费软件 Family Tree Builder 中打开此文件：它会下载照片。",
+  "Exportez-le en GEDCOM, avec le sous-dossier des photos.": "将其导出为 GEDCOM，并附带照片子文件夹。",
+  "Ancestry bloque la copie de ses photos par d’autres services. Enregistrez-les une par une depuis sa galerie, puis ajoutez-les ici.": "Ancestry 禁止其他服务复制其照片。请从其相册逐张保存，然后在这里添加。",
+  "FamilySearch n’exporte pas les photos.": "FamilySearch 不导出照片。",
+  "Mettez le .ged et le dossier des photos dans un zip.": "将 .ged 文件和照片文件夹放入一个 zip。",
+  "Vos photos": "你的照片",
+  "Sans les photos": "不含照片",
+  "Avec les photos": "包含照片",
+  "1 photo est restée sur {site}": "1 张照片留在了 {site}",
+  "{n} photos sont restées sur {site}": "{n} 张照片留在了 {site}",
+  "1 photo est restée en ligne": "1 张照片留在了线上",
+  "{n} photos sont restées en ligne": "{n} 张照片留在了线上",
+  "Rien n’est perdu, elle reste dans votre arbre d’origine.": "什么都没有丢失，它仍在你原来的家谱中。",
+  "Elles concernent 1 personne. Rien n’est perdu, elles restent dans votre arbre d’origine.": "它们涉及 1 个人。什么都没有丢失，它们仍在你原来的家谱中。",
+  "Elles concernent {n} personnes. Rien n’est perdu, elles restent dans votre arbre d’origine.": "它们涉及 {n} 个人。什么都没有丢失，它们仍在你原来的家谱中。",
+  "Comment la récupérer": "如何取回",
+  "Comment les récupérer": "如何取回",
 }

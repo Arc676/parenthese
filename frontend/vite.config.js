@@ -31,6 +31,7 @@ export default defineConfig(({ mode }) => {
     server: { proxy },
     // La famille ouvre souvent l'arbre sur un vieil iPad : Vite 8 relève sa cible par défaut
     build: { target: ['chrome107', 'edge107', 'firefox104', 'safari16'] },
+    worker: { format: 'es' },
     test: {
       environment: 'node',
       include: ['src/**/*.test.{js,jsx}'],

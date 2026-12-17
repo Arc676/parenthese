@@ -11,13 +11,13 @@ import { nameKinship, normalizeSex } from '../../utils/kinship/index.js'
 // Adjacence d'un placement, calculée une fois par placement et par jeu de couples (le survol la redemandait
 // à chaque personne survolée)
 const adjacencyCache = new WeakMap()
-function adjacencyOf(layoutData) {
+function adjacencyOf(layoutData, couples) {
   const cached = adjacencyCache.get(layoutData)
-  if (cached && cached.meta === coupleBarMeta && cached.edges === layoutData.edges) return cached.adj
+  if (cached && cached.meta === couples && cached.edges === layoutData.edges) return cached.adj
   const adj = new Map()
   const ensure = (id) => { if (!adj.has(id)) adj.set(id, []) }
 
-  coupleBarMeta.forEach(({ elkId, p1Key, p2Key }) => {
+  couples.forEach(({ elkId, p1Key, p2Key }) => {
     ensure(p1Key); ensure(p2Key); ensure(elkId)
     adj.get(p1Key).push({ neighbor: elkId, type: 'couple', id: elkId })
     adj.get(elkId).push({ neighbor: p1Key, type: 'couple', id: elkId })
@@ -33,7 +33,7 @@ function adjacencyOf(layoutData) {
       adj.get(tgt).push({ neighbor: src, type: 'filiation', id: edge.id })
     })
   }
-  adjacencyCache.set(layoutData, { meta: coupleBarMeta, edges: layoutData.edges, adj })
+  adjacencyCache.set(layoutData, { meta: couples, edges: layoutData.edges, adj })
   return adj
 }
 
@@ -47,10 +47,10 @@ function personIndexOf(persons) {
 }
 
 // persons : les personnes à jour (sexe modifié sans recalcul du placement) ; à défaut, celles du placement
-export function findPathBFS(fromElkId, toElkId, layoutData, persons = null) {
+export function findPathBFS(fromElkId, toElkId, layoutData, persons = null, couples = coupleBarMeta) {
   if (!layoutData || fromElkId === toElkId) return null
 
-  const adj = adjacencyOf(layoutData)
+  const adj = adjacencyOf(layoutData, couples)
 
   // BFS (file lue par index : shift() recopie la file à chaque pas, quadratique sur un gros arbre)
   const visited = new Set([fromElkId])

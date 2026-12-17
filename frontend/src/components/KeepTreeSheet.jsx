@@ -2,19 +2,15 @@ import { useEffect, useState } from 'react'
 import './AccountScreens.css'
 import PzBusy from './PzBusy.jsx'
 import ProviderButton from './ProviderButton.jsx'
-import { dateLocale, t } from '../i18n/index.js'
+import { t } from '../i18n/index.js'
+import { deletionDayAfter, formatDay } from '../utils/provisionalDeletion.js'
 import { richText, withEmphasis } from '../utils/richText.jsx'
 import { PRIVACY_URL } from '../utils/siteLinks.js'
-
-function formatDay(value) {
-  const date = value ? new Date(value) : null
-  if (!date || Number.isNaN(date.getTime())) return ''
-  return new Intl.DateTimeFormat(dateLocale, { day: 'numeric', month: 'long' }).format(date)
-}
 
 function KeepTreeSheet({
   reason = 'menu',
   lastVisitAt = null,
+  deletionAt = null,
   inApp = false,
   loading = false,
   errorMessage = '',
@@ -36,7 +32,8 @@ function KeepTreeSheet({
 
   const forShare = reason === 'share'
   const blocking = forShare || reason === 'manager'
-  const lastVisit = formatDay(lastVisitAt)
+  const missedDeletion = formatDay(deletionDayAfter(lastVisitAt))
+  const deletion = formatDay(deletionAt)
   const title = forShare
     ? t("Pour l'envoyer, <em>gardez votre arbre</em>")
     : reason === 'manager' ? t('Pour inviter, <em>gardez votre arbre</em>') : t('Gardez <em>votre arbre</em>')
@@ -44,11 +41,11 @@ function KeepTreeSheet({
     ? t('Il faut un compte pour relire ce que la famille ajoute.')
     : reason === 'manager'
       ? t("Il faut un compte pour gérer l'arbre à plusieurs.")
-      : reason === 'return' && lastVisit
-        ? t("Votre dernière visite date du {date}. Sans compte, l'arbre s'efface après 30 jours sans visite.", { date: lastVisit })
+      : reason === 'return' && missedDeletion
+        ? t('Sans compte, votre arbre allait être supprimé le {date}, 30 jours après votre dernière visite.', { date: missedDeletion })
         : inApp
-          ? t("Ouvert dans une application, l'arbre ne suivra pas dans votre navigateur. Sans compte, il s'efface après 30 jours sans visite.")
-          : t('Sans compte, il reste sur cet appareil 30 jours après votre dernière visite.')
+          ? t("Ouvert dans une application, l'arbre ne suivra pas dans votre navigateur. Sans compte, il sera supprimé le {date} si vous ne revenez pas avant.", { date: deletion })
+          : t('Sans compte, votre arbre et ses photos seront supprimés le {date} si vous ne revenez pas avant.', { date: deletion })
   const canSubmit = !loading && email.trim().length > 0 && password.length >= 8
 
   const handleSubmit = (event) => {

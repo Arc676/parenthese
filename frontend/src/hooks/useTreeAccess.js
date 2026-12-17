@@ -3,7 +3,7 @@ import { setMediaToken } from '../utils/mediaToken.js'
 import { setSurnameUppercase } from '../utils/personName.js'
 import { setPortraitShape } from '../utils/portraitCrop.js'
 import { API_BASE_URL } from '../api/client'
-import { fetchTreeGraph, unlockTreeAccess } from '../api/treeApi'
+import { fetchTreeGraph, openTreeWithAsk, unlockTreeAccess } from '../api/treeApi'
 import { loadGraphData, persons as graphPersons, resetToDemoData } from '../data/mockData'
 import { getShareErrorMessage } from '../utils/errorMessages'
 
@@ -44,6 +44,7 @@ export function useTreeAccess() {
     rootPersonId: null,
     accessToken: '',
     surnameUppercase: false,
+    surnameShown: false,
     portraitShape: 'varied',
   })
   const [bootState, setBootState] = useState('loading')
@@ -70,7 +71,7 @@ export function useTreeAccess() {
   }, [treeContext.role])
 
   const openTreeGraph = async (treeId, token, options = {}) => {
-    const graphPayload = await fetchTreeGraph(treeId, token)
+    const graphPayload = await fetchTreeGraph(treeId, token, { asFamily: options.asFamily })
     setMediaToken(graphPayload.mediaToken)
     setSurnameUppercase(graphPayload.surnameUppercase)
     setPortraitShape(graphPayload.portraitShape)
@@ -107,9 +108,12 @@ export function useTreeAccess() {
       rootPersonId: preferredRootPersonId,
       accessToken: token,
       surnameUppercase: graphPayload.surnameUppercase,
+      surnameShown: graphPayload.surnameShown,
       portraitShape: graphPayload.portraitShape,
       // Visuel de l'arbre (photo, icône ou lettre) : l'onglet du navigateur le reprend
       treeVisual: graphPayload.visual,
+      livingPrivacy: graphPayload.livingPrivacy,
+      familyPreview: Boolean(options.asFamily),
     }))
 
     const effectiveRole = normalizeRole(options.role)
@@ -141,6 +145,7 @@ export function useTreeAccess() {
       promptWizard: false,
       relayout: options.relayout !== false,
       avatarCacheBust: options.avatarCacheBust,
+      asFamily: options.asFamily ?? treeContext.familyPreview,
     })
   }
 
@@ -153,12 +158,12 @@ export function useTreeAccess() {
     setAssetRevision((current) => current + 1)
   }, [])
 
-  const handleUnlock = async (treeId, password, options = {}) => {
+  const openShared = async (treeId, requestAccess, options = {}) => {
     setGateLoading(true)
     setGateError('')
 
     try {
-      const access = await unlockTreeAccess(treeId, password, options.userToken || '')
+      const access = await requestAccess(options.userToken || '')
       localStorage.setItem(getTreeTokenStorageKey(treeId), access.token)
       await openTreeGraph(treeId, access.token, {
         treeName: options.treeName ?? treeContext.treeName,
@@ -172,13 +177,16 @@ export function useTreeAccess() {
       return access
     } catch (error) {
       setGateError(getShareErrorMessage(error))
-      // Le lien à clé distingue un mot de passe refusé (401) d'une panne ou d'un « trop de tentatives »
       if (options.rethrow) throw error
       return null
     } finally {
       setGateLoading(false)
     }
   }
+
+  const handleUnlock = (treeId, password, options = {}) => openShared(treeId, (userToken) => unlockTreeAccess(treeId, password, userToken), options)
+
+  const handleOpenAsk = (treeId, askToken, options = {}) => openShared(treeId, (userToken) => openTreeWithAsk(treeId, askToken, userToken), options)
 
   const handleMediaSelect = (media, person) => {
     setSelectedMedia({ media, person })
@@ -214,6 +222,7 @@ export function useTreeAccess() {
       rootPersonId: null,
       accessToken: '',
       surnameUppercase: false,
+      surnameShown: true,
       portraitShape: 'varied',
     })
     setSurnameUppercase(false)
@@ -237,6 +246,7 @@ export function useTreeAccess() {
     openTreeGraph,
     refreshCurrentTreeGraph,
     handleUnlock,
+    handleOpenAsk,
     handleMediaSelect,
     setWizardVisibility,
     handleSkipWizard,

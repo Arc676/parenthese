@@ -166,4 +166,26 @@ describe('search sources', () => {
     })
     expect(response.json()).toEqual({ error: 'source_quota' })
   })
+
+  it('refuses at once when ten searches already wait their turn for matchID', async () => {
+    const app = createApp()
+    await app.ready()
+    prismaMock.treeMembership.findUnique.mockResolvedValue({ treeId: 'tree-1', userId: 'user-1', role: 'owner', tree: { deletedAt: null } })
+    vi.stubGlobal('fetch', vi.fn(() => new Promise<Response>(() => {})))
+    const search = (n: number) => app.inject({
+      method: 'POST', url: '/trees/tree-1/search-sources/deces',
+      headers: { authorization: `Bearer ${userToken(app)}` },
+      payload: { firstName: 'Jean', lastName: 'Dupont' },
+      remoteAddress: `10.9.0.${n}`,
+    })
+
+    void search(1)
+    await vi.waitFor(() => expect(fetch).toHaveBeenCalledTimes(1), { timeout: 5000 })
+    for (let n = 2; n <= 11; n++) void search(n)
+    await new Promise((resolve) => setTimeout(resolve, 50))
+    const refused = await search(12)
+    expect(refused.statusCode).toBe(502)
+    expect(refused.json()).toEqual({ error: 'source_unavailable' })
+    expect(fetch).toHaveBeenCalledTimes(1)
+  })
 })

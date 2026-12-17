@@ -1,26 +1,23 @@
-/* Création d'un arbre, un seul écran (DA terracotta) : la fenêtre vient de pz.css */
-/* Les deux onglets ont la même hauteur : « Retour » et « Créer mon arbre » restent collés en bas, au même endroit,
-   près du pouce, quoi qu'il y ait au-dessus (R20) */
 .pz-modal.tree-wizard-card { display: flex; flex-direction: column; min-height: min(560px, calc(100dvh - 32px)); }
 @media (max-width: 560px) { .pz-modal.tree-wizard-card { min-height: min(640px, 82dvh); } }
 
-.tw-form { flex: 1; display: flex; flex-direction: column; gap: 18px; }
+.tw-form { flex: 1; display: flex; flex-direction: column; gap: var(--pz-space-20); }
 .tw-actions {
   position: sticky;
   bottom: 0;
   margin-top: auto;
-  padding-top: 14px;
+  padding-top: var(--pz-space-16);
   border-top: 1px solid var(--pz-line);
   background: var(--pz-surface);
 }
-.tw-optional { font-weight: 400; color: var(--pz-faint); margin-left: 4px; }
+.tw-optional { font-weight: 400; color: var(--pz-faint); margin-left: var(--pz-space-4); }
 
 .tw-photo-input { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
 .tw-photo {
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding: 12px 14px;
+  gap: var(--pz-space-12);
+  padding: var(--pz-space-12) var(--pz-space-16);
   border: 1.5px dashed var(--pz-a300);
   border-radius: var(--pz-r-m);
   background: var(--pz-a50);
@@ -29,26 +26,22 @@
 }
 @media (hover: hover) and (pointer: fine) { .tw-photo:hover { background: var(--pz-a100); } }
 .tw-photo-input:focus-visible + .tw-photo, .tw-photo:focus-within { outline: 2px solid var(--pz-a500); outline-offset: 2px; }
-.tw-photo-icon { width: 40px; height: 40px; flex: none; display: grid; place-items: center; border-radius: 12px; background: var(--pz-surface); color: var(--pz-a700); }
-.tw-photo-text { display: grid; gap: 2px; min-width: 0; }
-.tw-photo-text strong { font: 500 14px var(--pz-sans); color: var(--pz-ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.tw-photo-text span { font: 400 12.5px var(--pz-sans); color: var(--pz-muted); }
+.tw-photo-icon { width: 40px; height: 40px; flex: none; display: grid; place-items: center; border-radius: var(--pz-radius-card); background: var(--pz-surface); color: var(--pz-a700); }
+.tw-photo-text { display: grid; gap: var(--pz-space-2); min-width: 0; }
+.tw-photo-text strong { font: 500 var(--pz-text-meta) var(--pz-sans); color: var(--pz-ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tw-photo-text span { font: 400 var(--pz-text-meta) var(--pz-sans); color: var(--pz-muted); }
 
-.tw-software { display: flex; flex-wrap: wrap; gap: 6px; }
+.tw-software { display: flex; flex-wrap: wrap; gap: var(--pz-space-8); }
 .tw-chip {
-  min-height: 36px;
-  padding: 0 12px;
+  min-height: var(--pz-button-height-small);
+  padding: 0 var(--pz-space-12);
   border: 1px solid var(--pz-line);
-  border-radius: 999px;
+  border-radius: var(--pz-radius-pill);
   background: var(--pz-surface);
-  font: 500 13px var(--pz-sans);
+  font: 500 var(--pz-text-label) var(--pz-sans);
   color: var(--pz-ink);
   cursor: pointer;
 }
 @media (hover: hover) and (pointer: fine) { .tw-chip:hover { border-color: var(--pz-a300); } }
 .tw-chip.is-active { background: var(--pz-ink); border-color: var(--pz-ink); color: var(--pz-surface); }
 .tw-chip:focus-visible { outline: 2px solid var(--pz-a500); outline-offset: 2px; }
-.tw-guide { display: grid; gap: 6px; padding: 10px 12px; border-radius: var(--pz-r-m); background: var(--pz-a50); font: 400 13px/1.45 var(--pz-sans); color: var(--pz-ink); }
-.tw-guide ol { margin: 0; padding-left: 20px; display: grid; gap: 4px; list-style: decimal; }
-.tw-guide li::marker { color: var(--pz-muted); }
-.tw-guide p { margin: 0; color: var(--pz-muted); }

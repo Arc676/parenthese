@@ -74,8 +74,37 @@ describe.skipIf(!TEST_DB)('dates approchées tapées dans la fiche (vraie base)'
     expect((await call('PATCH', `/trees/${treeId}/persons/${id}`, token, { birthDate: '1921-06-12', birthDatePrecision: null })).status).toBe(200)
     expect(await graphPerson(id)).toMatchObject({ birthDate: '1921-06-12', birthDatePrecision: null, deathDatePrecision: 'month' })
 
-    // Précision refusée si ce n'est ni « about » ni « month »
-    expect((await call('PATCH', `/trees/${treeId}/persons/${id}`, token, { birthDatePrecision: 'between' })).status).toBe(400)
+    expect((await call('PATCH', `/trees/${treeId}/persons/${id}`, token, { birthDatePrecision: 'estimated' })).status).toBe(400)
+  })
+
+  it('enregistre, exporte et relit « après » et « entre » (choix 03)', async () => {
+    const created = await call('POST', `/trees/${treeId}/persons`, token, {
+      firstName: 'Jeanne', lastName: 'Ardent', birthDate: '1890-01-01', birthDatePrecision: 'about',
+    })
+    expect(created.status).toBe(201)
+    const id = created.body.person.id
+    expect((await call('PATCH', `/trees/${treeId}/persons/${id}`, token, { deathDate: '1945-07-14', deathDatePrecision: 'after', deathDateEnd: null })).status).toBe(200)
+    expect((await call('PATCH', `/trees/${treeId}/persons/${id}`, token, { birthDate: '1900-01-01', birthDatePrecision: 'between', birthDateEnd: '1910-01-01' })).status).toBe(200)
+    expect(await graphPerson(id)).toMatchObject({
+      birthDate: '1900-01-01', birthDatePrecision: 'between', birthDateEnd: '1910-01-01',
+      deathDate: '1945-07-14', deathDatePrecision: 'after', deathDateEnd: null,
+    })
+    const life = await call('GET', `/trees/${treeId}/persons/${id}/life`, token)
+    expect(life.body.person).toMatchObject({ birthDatePrecision: 'between', birthDateEnd: '1910-01-01', deathDatePrecision: 'after' })
+
+    const gedcom = String((await call('GET', `/trees/${treeId}/export/gedcom`, token)).body)
+    const jeanne = gedcom.split(/\r?\n(?=0 )/).find((block) => block.includes('Jeanne /Ardent/'))!
+    expect(jeanne).toMatch(/1 BIRT\r?\n2 DATE BET 1900 AND 1910/)
+    expect(jeanne).toMatch(/1 DEAT\r?\n2 DATE AFT 14 JUL 1945/)
+
+    const copy = await call('POST', '/trees', token, { name: 'Dates relues', slug: `dates-relues-${run}`, visitorPassword: 'partage-dates-2', contributorPassword: 'partage-dates-2' })
+    const copyId = copy.body.tree?.id ?? copy.body.id
+    expect((await call('POST', `/trees/${copyId}/import/gedcom`, token, { content: gedcom })).status).toBeLessThan(300)
+    const reread = (await call('GET', `/trees/${copyId}/graph`, token)).body.graph.persons.find((p: { firstName: string }) => p.firstName === 'Jeanne')
+    expect(reread).toMatchObject({ birthDatePrecision: 'between', birthDateEnd: '1910-01-01', deathDate: '1945-07-14', deathDatePrecision: 'after' })
+
+    expect((await call('PATCH', `/trees/${treeId}/persons/${id}`, token, { birthDatePrecision: 'before', birthDateEnd: '1910-01-01' })).status).toBe(200)
+    expect(await graphPerson(id)).toMatchObject({ birthDatePrecision: 'before', birthDateEnd: null })
   })
 
   it('une proposition de la famille garde la précision', async () => {

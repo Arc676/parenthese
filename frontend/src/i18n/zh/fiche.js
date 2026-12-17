@@ -1,6 +1,5 @@
-// Traductions chinoises, clé = texte français exact passé à t().
 export default {
-  // Fiche d'une personne (PersonCard)
+  'Centrer l’arbre sur {name}': '以{name}为中心显示家谱',
   'Modifier': '编辑',
   'Photo': '照片',
   'Vidéo': '视频',
@@ -28,9 +27,6 @@ export default {
   'Souvenirs': '回忆',
   'Infos': '资料',
   'Liens': '关系',
-  'Pas encore de souvenir pour {name}.': '{name}还没有回忆。',
-  'Une photo, une anecdote, sa voix. Vous pouvez ajouter le premier.': '一张照片、一段故事或他的声音。你可以添加第一个。',
-  'Une photo, une anecdote, sa voix.': '一张照片、一段故事或人的声音。',
   'Enregistrement': '录制',
   'Ajouter des souvenirs': '添加回忆',
   'Ajouter ou ranger des souvenirs': '添加或整理回忆',
@@ -104,12 +100,12 @@ export default {
   'Annuler la modification': '撤销修改',
   'Supprimer': '删除',
   'Enregistré': '已保存',
+  'Envoyé': '已发送',
   'Enregistrement en cours': '正在保存',
   'Enregistrer': '保存',
   'Fermer la recherche': '关闭搜索',
   'Aucune personne ne correspond': '没有匹配的人',
 
-  // Ajout et gestion des souvenirs (MediaManagerPanel, useMediaManager)
   'Voix': '语音',
   'Carte': '地图',
   'Doc': '文档',
@@ -137,15 +133,10 @@ export default {
   'Envoi du souvenir': '正在发送回忆',
   'Ajouter ce souvenir': '添加这个回忆',
   'Déjà là · {n}': '已在这里 · {n}',
-  'Déjà là': '已在这里',
-  'Pas encore de souvenir. Le premier que vous ajoutez apparaît en tête de sa fiche.': '还没有回忆。你添加的第一个会显示在档案顶部。',
-  'Pas encore de souvenir. Le vôtre sera le premier.': '还没有回忆。你的会是第一个。',
   'Souvenir {n}': '回忆{n}',
   'Monter': '上移',
   'Descendre': '下移',
-  "Merci, c'est envoyé. Le souvenir apparaîtra dans la fiche quand la personne qui gère l'arbre l'aura accepté.": '谢谢，已发送。这个回忆将会在管理这棵家谱树的人审核后显示在档案中。',
 
-  // Affichage d'un souvenir (MediaViewer, GeoMediaThumbnail)
   'Impossible de visualiser cette carte.': '无法显示这张地图。',
   'Photo non disponible': '照片不可显示',
   'Vidéo non disponible': '视频不可显示',
@@ -163,18 +154,12 @@ export default {
   'Ouvrir le fichier': '打开文件',
   'Carte OpenStreetMap': 'OpenStreetMap地图',
   'Aperçu cartographique du média': '媒体地图预览',
-  '{n} trace(s)': '{n}条轨迹',
-  '{n} point(s)': '{n}个地点',
-  '{n} coordonnee(s)': '{n}个坐标',
-  'Centre : {coords}': '中心：{coords}',
   'Ouvrir dans OpenStreetMap': '在OpenStreetMap中打开',
   'Ouvrir le fichier source': '打开源文件',
   'Citation sans texte': '无文字的引文',
   'Souvenir': '回忆',
   'Fermer le souvenir': '关闭回忆',
-  'Miniature cartographique': '地图缩略图',
 
-  // Ajout d'une personne (AddPersonButton, AddPersonPanel, InlinePersonForm)
   'Ajouter une personne': '添加人物',
   'Enfant': '孩子',
   'Conjoint': '伴侣',
@@ -190,6 +175,7 @@ export default {
   'Dupont': '王',
   'Il faut au moins un prénom.': '至少需要一个名字。',
   "L'enregistrement a échoué. Vos modifications sont gardées, réessayez.": '保存失败。你的修改已保留，请重试。',
+  "L'envoi n'est pas parti. Vos modifications sont gardées, réessayez.": "未能发送。你的修改已保留，请重试。",
   'si différent': '如果不同',
   'Martin': '李',
   'Place dans la famille': '在家族中的位置',
@@ -201,7 +187,6 @@ export default {
   'Jean': '龙',
   'Créer': '创建',
 
-  // Création d'un arbre (TreeCreationWizard)
   'Vous': '你',
   'Famille {name}': '{name}家族',
   'Mon arbre': '我的家谱树',
@@ -219,16 +204,13 @@ export default {
   "Création de l'arbre": '创建家谱树',
   'Créer mon arbre': '创建我的家谱树',
 
-  // Recherche (search/*)
   'Rechercher une personne': '搜索人物',
   'Un prénom, un nom, une ville': '名字、姓氏或城市',
-  'Profession': '职业',
   'Date': '日期',
   'Contenu': '内容',
   "Personne ne s'appelle « {query} » dans cet arbre": '这棵家谱树中没有叫“{query}”的人',
   '{n} autres résultats, précisez la recherche': '{n}个其他结果，请精确搜索',
 
-  // Démo (data/mockData.js) : noms et lieux restent français
   'Menuisier': '木匠',
   'Française': '法国人',
   'Patriarche de la famille': '家族族长',
@@ -258,12 +240,11 @@ export default {
   'Plan du cabinet 1985': '1985年工作室平面图',
   'En rédaction': '在编辑部',
   'Inconnu': '未知人',
-  // Place dans la fratrie (fiche, mode édition)
-  'Place {n} sur {total} parmi les frères et sœurs': '{total}兄弟姐妹中的第{n}位',
+  "Place parmi ses frères et sœurs : {n} sur {total}": "在兄弟姐妹中的位置：第{n}位，共{total}位",
+  "Place parmi les enfants de {parents} : {n} sur {total}": "在{parents}的子女中排第{n}位，共{total}位",
   'Déplacer à gauche': '向左移动',
   'Déplacer à droite': '向右移动',
   "L'ordre n'a pas pu être enregistré. Réessayez.": '顺序无法保存。请重试。',
-  // Visages venus d'Immich (PersonCard, ImmichFacePanel, immichApi)
   'Depuis Immich': '来自Immich',
   'Aperçu indisponible': '预览不可用',
   'Un souvenir à regarder de plus près': '需要更仔细查看的回忆',
@@ -339,11 +320,9 @@ export default {
   'Un portrait est déjà en place. Associer cette personne Immich remplacera le portrait actuel et supprimera son fichier.': '已存在一张肖像。关联这个Immich人物会替换当前肖像，并删除其文件。',
   'Garder le portrait actuel': '保留当前肖像',
   'Remplacer le portrait et associer': '替换肖像并关联',
-  // Onglet Vie (frise de vie)
   '1 source': '1个来源',
   '{n} sources': '{n}个来源',
   'Pas encore de date connue pour {name}.': '{name}还没有已知日期。',
-  'Les dates de naissance, d’union et de décès, et celles de sa famille, apparaîtront ici.': '出生、婚嫁和死亡日期，以及其家人的日期会显示在这里。',
   'Les autres événements n’ont pas pu être chargés.': '其他事件无法加载。',
   'Vie': '人生',
   'Registre des naissances de Limoges, acte n° 412': '利摩日出生登记，编号412',
@@ -431,25 +410,16 @@ export default {
   'de {year} à {end}': '从{year}到{end}',
   'Voir « {title} »': '查看《{title}》',
   'Ajouter un fichier': '添加文件',
-  'Ajoutez ses documents, un acte en PDF ou une photo, et la source. La date et le lieu se changent dans l’onglet Infos.': '添加其文件、PDF文书或照片，以及来源。日期和地点可在“资料”标签页中修改。',
-  'Ce que vous ajoutez apparaîtra dans sa vie quand la personne qui gère l’arbre l’aura accepté.': '你添加的内容会在管理这棵家谱树的人审核后显示在其人生中。',
   'Choisir parmi ses souvenirs': '从他的回忆中选择',
   'Envoyer': '发送',
   'Pour que la famille sache de qui ça vient': '让家人知道它来自谁',
   'Source et note': '来源和备注',
   'Souvenirs de {name}': '{name}的回忆',
-  'Une photo, une vidéo, un enregistrement ou un document, comme un acte en PDF. Ils rejoignent aussi ses souvenirs.': '一张照片、一段视频、一个录音或一个文档，例如PDF文书。它们也会加入他的回忆。',
-  'Merci, c’est envoyé. Le moment apparaîtra dans sa vie quand la personne qui gère l’arbre l’aura accepté.': '谢谢，已发送。这个时刻会在管理这棵家谱树的人审核后显示在其人生中。',
-  // Dates : année seule, décès sans date (issue #77)
-  'Année ou date': '年份或日期',
-  'Une année (1950), une date ({exemple}), un mois (mars 1950) ou « vers 1920 »': '年份（1950）、日期（{exemple}）、月份（1950年3月）或“约1920”',
   'Date inconnue': '日期未知',
   'vide si inconnue': '未知则留空',
-  'La fiche passera en « Décédé(e) », avec cette date et ce lieu.': '资料将标记为“已故”，并记录这个日期和地点。',
   'date inconnue': '日期未知',
   'Prénom inconnu': '未知名字',
   'Je ne connais pas son prénom': '我不知道他的名字',
-  // Recadrage du portrait (PortraitCropModal, menu du badge, App)
   'Recadrer la photo': '裁剪照片',
   'Forme du cadre': '框架形状',
   'Rond': '圆形',
@@ -468,11 +438,9 @@ export default {
   'Impossible d’afficher cette photo.': '无法显示这张照片。',
   'Les photos venues d’Immich ne se recadrent pas pour l’instant.': 'Immich的照片目前不能裁剪。',
 
-  // ─── Ajouter un proche depuis la fiche (1.5.1) ───
   '{name} ({year}) est déjà dans l’arbre.': '{name}（{year}已经在家谱树上了。',
   '{name} est déjà dans l’arbre.': '{name}已经在家谱树上了。',
   'Ouvrir sa fiche': '打开这个人的档案',
-  'Si c’est une autre personne, ajoutez-la quand même.': '如果这是另一个人，也可以继续添加。',
   'comme parent': '作为父母',
   'comme enfant': '作为孩子',
   'comme conjoint·e': '作为伴侣',
@@ -505,4 +473,21 @@ export default {
   "depuis environ {year}": "约{year}起",
   "depuis {date}": "{date}起",
   "depuis le {date}": "{date}起",
+
+  "Seules les personnes qui ont le lien de l’arbre verront {name}. Aucun moteur de recherche ne peut la trouver.": "只有拥有家谱链接的人才能看到{name}。任何搜索引擎都找不到她。",
+  "Seules les personnes qui ont le lien de l’arbre verront {name}. Aucun moteur de recherche ne peut le trouver.": "只有拥有家谱链接的人才能看到{name}。任何搜索引擎都找不到他。",
+  "Seules les personnes qui ont le lien de l’arbre verront {name}. Aucun moteur de recherche ne peut trouver sa fiche.": "只有拥有家谱链接的人才能看到{name}。任何搜索引擎都找不到这份资料。",
+  "Qui voit l’arbre ?": "谁能看到家谱？",
+  "avant le {date}": "{date}之前",
+  "après le {date}": "{date}之后",
+  "entre le {date} et le {end}": "{date}至{end}之间",
+  "v. {year}": "约{year}",
+  "av. {year}": "{year}前",
+  "ap. {year}": "{year}后",
+  "au moins {age} ans": "至少{age}岁",
+  "au plus {age} ans": "至多{age}岁",
+  "au moins {age} ans au décès": "去世时至少{age}岁",
+  "au plus {age} ans au décès": "去世时至多{age}岁",
+  "Une année (1950), une date ({exemple}), un mois (mars 1950), « vers 1920 », « après 1945 » ou « entre 1900 et 1910 »": "年份（1950）、日期（{exemple}）、月份（1950年3月）、“约1920”、“1945年后”或“从1900到1910”",
+  '{exemple} ou après 1945': '{exemple} 或 1945年后',
 }

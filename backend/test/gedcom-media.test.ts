@@ -1,18 +1,21 @@
 import { describe, expect, it } from 'vitest'
 
-import { indexGedcomRecords, localMediaPath, mediaRefsForPerson, photoPathForPerson, plainNoteText } from '../src/lib/gedcom-photos'
+import { citedMediaForPerson, indexGedcomRecords, localMediaPath, photoPathForPerson, plainNoteText, webPhotoSite } from '../src/lib/gedcom-photos'
 import { parseGedcom } from '../src/routes/gedcom'
 
-// Pour chaque personne : son portrait et ses souvenirs, tels que l'import les renvoie
-function mediaOf(text: string) {
+function citedOf(text: string) {
   const roots = parseGedcom(text)
   const records = indexGedcomRecords(roots)
-  const out: Record<string, { portrait: string | null; media: ReturnType<typeof mediaRefsForPerson> }> = {}
+  const out: Record<string, { portrait: string | null; cited: ReturnType<typeof citedMediaForPerson> }> = {}
   for (const indi of roots.filter((n) => n.tag === 'INDI' && n.xref)) {
     const portrait = photoPathForPerson(indi, records.obje)
-    out[indi.xref!] = { portrait, media: mediaRefsForPerson(indi, records, portrait) }
+    out[indi.xref!] = { portrait, cited: citedMediaForPerson(indi, records, portrait) }
   }
   return out
+}
+
+function mediaOf(text: string) {
+  return Object.fromEntries(Object.entries(citedOf(text)).map(([xref, { portrait, cited }]) => [xref, { portrait, media: cited.files }]))
 }
 
 describe('souvenirs cités par un GEDCOM', () => {
@@ -138,7 +141,7 @@ describe('souvenirs cités par un GEDCOM', () => {
     })
   })
 
-  it('Ancestry, MyHeritage : les adresses web ne sont pas des fichiers de l\u2019ordinateur', () => {
+  it('Ancestry, MyHeritage : les adresses web ne deviennent pas des souvenirs, elles sont compt\u00e9es', () => {
     const text = [
       '0 @I1@ INDI',
       '1 OBJE',
@@ -147,8 +150,40 @@ describe('souvenirs cités par un GEDCOM', () => {
       '1 OBJE',
       '2 FORM url',
       '2 FILE www.exemple.org/acte',
+      '1 OBJE',
+      '2 FILE C:\\Photos\\acte.pdf',
     ].join('\n')
-    expect(mediaOf(text).I1.media).toEqual([])
+    const { portrait, cited } = citedOf(text).I1
+    expect(portrait).toBeNull()
+    expect(cited.files.map((m) => m.file)).toEqual(['C:\\Photos\\acte.pdf'])
+    expect(cited.webAddresses).toEqual(['https://mediasvc.ancestry.com/v2/image/namespaces/1093/media/abc.jpg', 'www.exemple.org/acte'])
+  })
+
+  it('MyHeritage : portrait et souvenirs en adresse web, une adresse cit\u00e9e deux fois compte une fois', () => {
+    const text = [
+      '0 HEAD',
+      '1 SOUR MYHERITAGE',
+      '0 @I1@ INDI',
+      '1 OBJE @M1@',
+      '1 BIRT',
+      '2 OBJE @M1@',
+      '1 OBJE',
+      '2 FILE https://sites-cf.mhcache.com/t/1/2/3/photo-2.jpg',
+      '3 FORM jpg',
+      '0 @M1@ OBJE',
+      '1 FILE https://www.myheritage.com/photos/1/portrait.jpg',
+      '2 FORM jpg',
+      '1 _PRIM Y',
+      '0 @I2@ INDI',
+      '1 OBJE',
+      '2 FILE C:\\Photos\\marie.jpg',
+    ].join('\n')
+    const out = citedOf(text)
+    expect(out.I1.portrait).toBeNull()
+    expect(out.I1.cited.files).toEqual([])
+    expect(new Set(out.I1.cited.webAddresses)).toEqual(new Set(['https://www.myheritage.com/photos/1/portrait.jpg', 'https://sites-cf.mhcache.com/t/1/2/3/photo-2.jpg']))
+    expect(out.I1.cited.webAddresses).toHaveLength(2)
+    expect(out.I2.cited.webAddresses).toEqual([])
   })
 
   it('GEDCOM 7 : chemin en file://, type MIME et titre sous FILE', () => {
@@ -208,6 +243,16 @@ describe('souvenirs cités par un GEDCOM', () => {
       '1 FILE C:\\medias\\acte.pdf',
     ].join('\n')
     expect(mediaOf(text).I1.media.map((m) => m.file)).toEqual(['C:\\medias\\acte.pdf'])
+  })
+})
+
+describe('webPhotoSite', () => {
+  it('reconnaît le site par le domaine des adresses, sinon par le logiciel', () => {
+    expect(webPhotoSite(['https://sites-cf.mhcache.com/a.jpg', 'https://www.myheritage.fr/b.jpg', 'https://www.ancestry.com/c'], 'autre')).toBe('myheritage')
+    expect(webPhotoSite(['https://photos.geneanet.org/a.jpg'], 'inconnu')).toBe('geneanet')
+    expect(webPhotoSite(['www.exemple.org/acte'], 'ancestry')).toBe('ancestry')
+    expect(webPhotoSite(['https://exemple.org/a.jpg'], 'heredis')).toBeNull()
+    expect(webPhotoSite([], 'inconnu')).toBeNull()
   })
 })
 

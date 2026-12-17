@@ -16,6 +16,7 @@ import {
 import { t } from '../i18n/index.js'
 import PzBusy from './PzBusy.jsx'
 import './ImmichFacePanel.css'
+import { Badge } from '../ui'
 
 // Nombre de miniatures chargées en même temps : une liste peut compter beaucoup de visages.
 const MAX_PARALLEL_THUMBNAILS = 3
@@ -243,7 +244,7 @@ const ImmichFacePanel = ({ person, treeId, token, onClose, onImmichChange }) => 
   )
 
   return createPortal(
-    <div className="pz-overlay immich-modal-overlay" onClick={handleOverlayClick}>
+    <div className="pz-overlay" onClick={handleOverlayClick}>
       <div className="pz-modal immich-modal-card" role="dialog" aria-modal="true" aria-labelledby="immichFaceTitle">
         <div className="pz-modal-head">
           <p className="pz-eyebrow">{t('Reconnaissance des visages')}</p>
@@ -286,29 +287,31 @@ const ImmichFacePanel = ({ person, treeId, token, onClose, onImmichChange }) => 
             {filteredPeople.length === 0 ? (
               <p className="immich-empty">{people.length === 0 ? t('Aucune personne dans Immich.') : t('Aucune personne trouvée.')}</p>
             ) : (
-              <div className="immich-list" role="listbox" aria-label={t('Personnes Immich')}>
-                {filteredPeople.map((immichPerson) => {
-                  const isSelected = selected?.id === immichPerson.id
-                  const isLinked = linkedId === immichPerson.id
-                  return (
-                    <button
-                      key={immichPerson.id}
-                      type="button"
-                      role="option"
-                      aria-selected={isSelected}
-                      className={`immich-person ${isSelected ? 'is-active' : ''} ${isLinked ? 'is-linked' : ''}`}
-                      onClick={() => handleSelect(immichPerson)}
-                    >
-                      <FaceThumb
-                        immichPersonId={immichPerson.id}
-                        hasThumbnail={immichPerson.hasThumbnail}
-                        request={requestThumbnail}
-                      />
-                      <span className="immich-person-name">{immichPerson.name || t('Sans nom')}</span>
-                      {isLinked && <span className="pz-tag pz-tag--accent immich-person-tag">{t('Associée')}</span>}
-                    </button>
-                  )
-                })}
+              <div className="immich-cadre">
+                <div className="immich-list" role="listbox" aria-label={t('Personnes Immich')}>
+                  {filteredPeople.map((immichPerson) => {
+                    const isSelected = selected?.id === immichPerson.id
+                    const isLinked = linkedId === immichPerson.id
+                    return (
+                      <button
+                        key={immichPerson.id}
+                        type="button"
+                        role="option"
+                        aria-selected={isSelected}
+                        className={`immich-person ${isSelected ? 'is-active' : ''} ${isLinked ? 'is-linked' : ''}`}
+                        onClick={() => handleSelect(immichPerson)}
+                      >
+                        <FaceThumb
+                          immichPersonId={immichPerson.id}
+                          hasThumbnail={immichPerson.hasThumbnail}
+                          request={requestThumbnail}
+                        />
+                        <span className="immich-person-name">{immichPerson.name || t('Sans nom')}</span>
+                        {isLinked && <Badge tone="accent" className="immich-person-tag">{t('Associée')}</Badge>}
+                      </button>
+                    )
+                  })}
+                </div>
               </div>
             )}
 

@@ -1,4 +1,5 @@
 import { Prisma, type PrismaClient } from '../generated/prisma/client.js'
+import { avatarThumbnailPath } from './photo-thumbnail.js'
 
 type Db = PrismaClient | Prisma.TransactionClient
 
@@ -103,6 +104,7 @@ export async function softDeletePersonCascade(
 
   const filePaths = [
     person.avatarPath,
+    person.avatarPath ? avatarThumbnailPath(person.avatarPath) : null,
     ...medias.flatMap((media) => [media.filePath, media.thumbPath]),
   ].filter((value): value is string => Boolean(value) && !/^https?:\/\//.test(value as string))
 
@@ -132,4 +134,42 @@ export async function softDeleteUnionCascade(
   })
 
   return { links: deletedLinks.count }
+}
+
+const DELETED_KEPT_MS = 30 * 24 * 60 * 60 * 1000
+
+// Une personne supprimée reste une ligne (des liens, unions et propositions anciennes la citent par son id), mais
+// passé 30 jours ce qu'elle disait d'elle est vidé, comme celui de ses évènements et unions supprimés
+export async function scrubDeletedEntities(db: PrismaClient, now = new Date()): Promise<{ persons: number; lifeEvents: number; unions: number }> {
+  const deletedAt = { lt: new Date(now.getTime() - DELETED_KEPT_MS) }
+  const persons = await db.person.updateMany({
+    where: {
+      deletedAt,
+      OR: [
+        { firstName: { not: '' } }, { lastName: { not: '' } }, { birthName: { not: null } }, { nickname: { not: null } },
+        { birthDate: { not: null } }, { deathDate: { not: null } }, { birthPlace: { not: null } }, { deathPlace: { not: null } },
+        { profession: { not: null } }, { region: { not: null } }, { nationality: { not: null } }, { notes: { not: null } },
+      ],
+    },
+    data: {
+      firstName: '', lastName: '', birthName: null, nickname: null, birthDate: null, birthDateEnd: null, birthDatePrecision: null,
+      deathDate: null, deathDateEnd: null, deathDatePrecision: null, birthPlace: null, deathPlace: null, profession: null,
+      region: null, nationality: null, notes: null, sex: null,
+    },
+  })
+  const lifeEvents = await db.lifeEvent.updateMany({
+    where: {
+      deletedAt,
+      OR: [
+        { label: { not: null } }, { date: { not: null } }, { dateText: { not: null } }, { place: { not: null } },
+        { description: { not: null } }, { notes: { not: null } }, { sources: { not: null } },
+      ],
+    },
+    data: { label: null, date: null, dateEnd: null, datePrecision: null, dateText: null, place: null, description: null, notes: null, sources: null },
+  })
+  const unions = await db.union.updateMany({
+    where: { deletedAt, OR: [{ startDate: { not: null } }, { endDate: { not: null } }, { endReason: { not: null } }, { startPlace: { not: null } }] },
+    data: { startDate: null, endDate: null, startDatePrecision: null, endDatePrecision: null, endReason: null, startPlace: null },
+  })
+  return { persons: persons.count, lifeEvents: lifeEvents.count, unions: unions.count }
 }

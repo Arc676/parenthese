@@ -18,8 +18,9 @@ import {
 } from '../lib/immich.js'
 import { computeBlurhash } from '../lib/blurhash.js'
 import { decryptImmichApiKey, encryptImmichApiKey } from '../lib/immich-secret.js'
+import { removeAvatarFiles } from '../lib/photo-thumbnail.js'
 import { IMAGE_MIME_TYPES, InvalidMediaError, isImmichAvatarPath, removeStoredFile, sniffMimeType } from '../lib/media-files.js'
-import { exceedsStorageQuota, getStorageRoot, prepareUploadedFile } from './media.js'
+import { getStorageRoot, prepareUploadedFile, storageRefusal } from './media.js'
 
 // Reconnaissance des visages : associer une personne de l'arbre à une personne Immich, dont la
 // vignette devient son portrait. Chaque arbre porte sa propre connexion Immich : une adresse
@@ -514,8 +515,9 @@ export const immichRoutes: FastifyPluginAsync = async (app) => {
       throw error
     }
 
-    if (await exceedsStorageQuota(app, treeId, prepared.buffer.length, false)) {
-      return reply.code(413).send({ error: 'storage_quota_exceeded' })
+    const refused = await storageRefusal(app, treeId, prepared.buffer.length, false)
+    if (refused) {
+      return reply.code(refused.status).send({ error: refused.error })
     }
 
     const relativePath = buildAvatarRelativePath(treeId, personId, prepared.extension)
@@ -566,7 +568,7 @@ export const immichRoutes: FastifyPluginAsync = async (app) => {
     // L'ancien portrait ne reste pas sur le disque. Un échec du nettoyage n'invalide pas
     // l'association, qui a déjà réussi : il est journalisé, rien de plus.
     if (person.avatarPath && person.avatarPath !== relativePath) {
-      await removeStoredFile(storageRoot, person.avatarPath).catch((cleanupError) => {
+      await removeAvatarFiles(storageRoot, person.avatarPath).catch((cleanupError) => {
         request.log.error(
           { err: cleanupError, oldAvatar: person.avatarPath },
           'Ancien portrait non supprimé après une association Immich',
@@ -647,7 +649,7 @@ export const immichRoutes: FastifyPluginAsync = async (app) => {
     ])
 
     if (avatarFromImmich) {
-      await removeStoredFile(getStorageRoot(), person.avatarPath).catch((cleanupError) => {
+      await removeAvatarFiles(getStorageRoot(), person.avatarPath).catch((cleanupError) => {
         request.log.error(
           { err: cleanupError, avatarPath: person.avatarPath },
           'Portrait Immich non supprimé après un désassignement (base à jour)',

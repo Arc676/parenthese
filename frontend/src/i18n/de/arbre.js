@@ -1,31 +1,30 @@
-// Traductions anglaises, clé = texte français exact passé à t().
 export default {
+  "Afficher :": "Anzeigen:",
+  "Ascendants et descendants": "Vorfahren und Nachkommen",
+  "La famille": "Die Familie",
+  "Tout l’arbre ({n})": "Der ganze Stammbaum ({n})",
+  'Revenir à moi': 'Zurück zu mir',
+  'Au centre de l’arbre': 'In der Mitte des Stammbaums',
+  'votre {kin}': '{kin}',
   "Famille {name}": "Familie {name}",
   "{n} personnes": "{n} Personen",
   "Famille": "Familie",
-  "Familles": "Familien",
-  "Affichage": "Anzeige",
+  "Ce que la famille voit": "Was die Familie sieht",
   "Noms en capitales": "Nachnamen in Großbuchstaben",
   "Nom sous le prénom": "Nachname unter dem Vornamen",
-  "Belles-familles en onglets": "Angeheiratete Familien in Tabs",
   "Portraits": "Porträts",
   "Variés": "Gemischt",
   "Ronds": "Rund",
   "Carrés": "Eckig",
-  // Arbre sur canvas (components/galaxy/renderers.js)
   "Voir les parents": "Eltern anzeigen",
   "Voir {firstName}": "{firstName} anzeigen",
   "Voir l’enfant": "Kind anzeigen",
   "Inconnu": "Unbekannt",
-  // Le lien de parenté affiché au survol se nomme langue par langue dans utils/kinship/
-  // Ajouter un proche
   "Conjoint": "Partner/-in",
   "Frère·Sœur": "Geschwister",
   "Lien": "Verbindung",
-  // Contrôles
   "Zoomer": "Vergrößern",
   "En cours": "Wird geladen",
-  // Annotations
   "Sélection": "Auswahl",
   "Texte": "Text",
   "Sticker": "Sticker",
@@ -45,4 +44,8 @@ export default {
   "Grand": "Groß",
   "Très grand": "Sehr groß",
   "Stabilo": "Textmarker",
+  "Revenir au début": "Zurück zum Anfang",
+  "1 personne affichée": "1 Person angezeigt",
+  "{n} personnes affichées": "{n} Personen angezeigt",
+  "Touchez une personne pour corriger sa fiche, ou dessinez sur l'arbre.": "Tippen Sie auf eine Person, um ihre Angaben zu korrigieren, oder zeichnen Sie auf den Baum.",
 }

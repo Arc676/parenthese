@@ -1,5 +1,3 @@
-// Traductions chinoises, clé = texte français exact passé à t().
-// Panneau « Chercher quelqu'un » (components/SearchSourcesPanel.jsx, data/searchLinks.js) et son entrée de menu
 export default {
   'Chercher': '搜索',
   "Quelqu'un ailleurs": '别的人',
@@ -7,8 +5,6 @@ export default {
   "Chercher <em>quelqu'un</em>": '搜索<em>某人</em>',
   'Né(e) vers': '出生大约在',
   'année': '年',
-  'Où chercher': '在哪里搜索',
-  "Ce serveur n'interroge aucune source : aucun nom ne quitte l'instance. Les liens plus bas ouvrent les sites dans votre navigateur.": '这个服务器不会查询任何来源：没有名字会离开本实例。下面的链接会在你的浏览器中打开网站。',
   'Décès en France depuis 1970': '法国自1970年以来的死亡记录',
   "Fichier de l'INSEE, par matchID. Date et lieu de décès, rien avant 1970. Une femme se cherche sous son nom de naissance.": '来自INSEE的记录，通过matchID。包含死亡日期和地点，1970年之前没有数据。女性会按原姓搜索。',
   "Envoie le nom, le prénom et l'année de naissance à matchid.io": '把姓氏、名字和出生年份发送到matchid.io',
@@ -61,7 +57,6 @@ export default {
   "L'ajout n'a pas marché. Réessayez.": '添加失败。请重试。',
   'Seuls les champs vides sont remplis. La personne passe « à vérifier », et la source va dans sa note.': '只有空白字段会被填写。该人物会变成“待核对”，来源会放入备注中。',
   'Chercher aussi sur': '另用这些来源搜索',
-  "Ces sites s'ouvrent dans votre navigateur, avec le nom déjà tapé quand ils le permettent. Rien ne passe par Parenthèse.": '这些网站会在你的浏览器中打开，并在可能时自动填入已输入的姓名。没有任何内容经过Parenthèse。',
   'France': '法国',
   'Belgique, Pays-Bas': '比利时、荷兰',
   'Ailleurs': '其他地区',
@@ -78,7 +73,6 @@ export default {
   'Arbre mondial tenu par ses membres': '由成员维护的全球家谱',
   'Angleterre et pays de Galles': '英国和威尔士',
   'Registres du monde entier, compte gratuit': '全球登记簿，免费账号',
-  // Lien de parenté au milieu d'une phrase (« Marie Dupont, enfant de Jean Dupont »)
   'parent de': '的父母',
   'enfant de': '的孩子',
   'conjoint·e de': '的伴侣',

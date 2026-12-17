@@ -20,9 +20,12 @@ import { createHmac } from 'node:crypto'
 import { reserveTreeUnlockAttempt, serializePasswordCheck } from '../lib/unlock-guard.js'
 import type { MembershipRole } from '../types/auth.js'
 import { findParentChildValidationError, findUnionValidationError } from '../utils/relationship-guards.js'
-import { personPrecisionResets, typedDatePrecisionSchema, unionDatePrecisionSchema, unionEndReasonSchema, unionPrecisionResets } from '../lib/date-precision.js'
+import { createdPrecisions, personPrecisionResets, typedDateEndSchema, typedDatePrecisionSchema, unionDatePrecisionSchema, unionEndReasonSchema, unionPrecisionResets } from '../lib/date-precision.js'
 import { sexSchema } from '../lib/person-sex.js'
-import { ContributionRouteError, resolveSubmissionContext } from './contributions.js'
+import { FAMILY_VIEWS } from '../lib/family-view.js'
+import { ASK_TOKEN_PATTERN, MAX_ASK_ABOUT, MAX_ASK_NAME, askSummary, countTreePersons, createAsk, findValidAsk, listTreeAsks, markAskSent, renewAsk } from '../lib/family-asks.js'
+import { ContributionRouteError, resolveSubmissionContext, submissionLabel } from './contributions.js'
+import { rateLimitKey } from '../lib/rate-limit-key.js'
 
 const MAX_TREES_PER_ACCOUNT = 10
 
@@ -55,6 +58,28 @@ const unlockSchema = z.object({
   password: z.string().min(1).max(128),
 })
 
+const personIdSchema = z.string().min(1).max(64)
+
+const createAskSchema = z.object({
+  to: personIdSchema.optional(),
+  name: z.string().trim().min(1).max(MAX_ASK_NAME).optional(),
+  about: z.array(personIdSchema).min(1).max(MAX_ASK_ABOUT),
+  from: personIdSchema.nullable().optional(),
+}).refine((ask) => Boolean(ask.to) !== Boolean(ask.name), { message: 'to_or_name' })
+
+const askTokenSchema = z.object({
+  token: z.string().regex(ASK_TOKEN_PATTERN),
+})
+
+const askParamSchema = z.object({
+  id: z.string().min(1),
+  askId: z.string().min(1).max(64),
+})
+
+const forwardAskSchema = askTokenSchema.extend({
+  about: z.array(personIdSchema).min(1).max(MAX_ASK_ABOUT),
+})
+
 const linkAccessSchema = z.object({
   accessToken: z.string().min(1),
 })
@@ -79,7 +104,9 @@ const patchTreeSettingsSchema = z
     memberContributionPolicy: z.enum(['direct', 'pending']).optional(),
     contributorPolicy: z.enum(['direct', 'pending']).optional(),
     surnameUppercase: z.boolean().optional(),
+    surnameShown: z.boolean().optional(),
     portraitShape: z.enum(PORTRAIT_SHAPES).optional(),
+    livingDiscreet: z.boolean().optional(),
   })
   .refine((value) => Object.keys(value).length > 0, {
     message: 'at_least_one_setting_required',
@@ -96,6 +123,8 @@ const createPersonSchema = z.object({
   deathDate: z.string().regex(isoDateRegex).optional().nullable(),
   birthDatePrecision: typedDatePrecisionSchema,
   deathDatePrecision: typedDatePrecisionSchema,
+  birthDateEnd: typedDateEndSchema,
+  deathDateEnd: typedDateEndSchema,
   isDeceased: z.boolean().optional(),
   toVerify: z.boolean().optional(),
   birthPlace: z.string().max(200).optional().nullable(),
@@ -117,6 +146,8 @@ const patchPersonSchema = z
     deathDate: z.string().regex(isoDateRegex).optional().nullable(),
     birthDatePrecision: typedDatePrecisionSchema,
     deathDatePrecision: typedDatePrecisionSchema,
+    birthDateEnd: typedDateEndSchema,
+    deathDateEnd: typedDateEndSchema,
     isDeceased: z.boolean().optional(),
     // « À vérifier » : la famille n'est pas sûre de cette personne (retour d'Anaïs, 23/10)
     toVerify: z.boolean().optional(),
@@ -127,6 +158,7 @@ const patchPersonSchema = z
     nationality: z.string().max(120).optional().nullable(),
     sex: sexSchema,
     notes: z.string().max(2000).optional().nullable(),
+    familyView: z.enum(FAMILY_VIEWS).optional(),
   })
   .refine((value) => Object.keys(value).length > 0, {
     message: 'at_least_one_field_required',
@@ -302,6 +334,18 @@ async function attachShareAccess(app: FastifyInstance, treeId: string, userId: s
     })
     return true
   })
+}
+
+async function grantShareAccess(app: FastifyInstance, request: FastifyRequest, treeId: string, accessVersion: number, askId?: string): Promise<string | null> {
+  const role = 'contributor' as const
+  const token = app.jwt.sign(
+    { kind: 'tree_access', sub: `tree:${treeId}:${role}`, treeId, role, accessVersion, ...(askId ? { askId } : {}) },
+    { expiresIn: env.JWT_TREE_ACCESS_EXPIRES_IN },
+  )
+  if (request.actor?.kind === 'user' && !(await attachShareAccess(app, treeId, request.actor.userId, accessVersion))) {
+    return null
+  }
+  return token
 }
 
 async function getMembership(app: FastifyInstance, userId: string, treeId: string) {
@@ -552,7 +596,7 @@ export const treeRoutes: FastifyPluginAsync = async (app) => {
         max: 10,
         timeWindow: '1 hour',
         hook: 'preHandler',
-        keyGenerator: (request) => (request.actor?.kind === 'user' ? `user:${request.actor.userId}` : request.ip),
+        keyGenerator: (request) => (request.actor?.kind === 'user' ? `user:${request.actor.userId}` : rateLimitKey(request.ip)),
       },
     },
   }, async (request, reply) => {
@@ -936,35 +980,175 @@ export const treeRoutes: FastifyPluginAsync = async (app) => {
       }
       releaseAttempt()
 
-      const role = 'contributor' as const
-
-      const token = app.jwt.sign(
-        {
-          kind: 'tree_access',
-          sub: `tree:${params.data.id}:${role}`,
-          treeId: params.data.id,
-          role,
-          accessVersion: accessConfig.updatedAt.getTime(),
-        },
-        {
-          expiresIn: env.JWT_TREE_ACCESS_EXPIRES_IN,
-        },
-      )
-
-      if (request.actor && request.actor.kind === 'user') {
-        const attached = await attachShareAccess(app, params.data.id, request.actor.userId, accessConfig.updatedAt.getTime())
-        if (!attached) {
-          return reply.code(409).send({ error: 'access_changed' })
-        }
+      const token = await grantShareAccess(app, request, params.data.id, accessConfig.updatedAt.getTime())
+      if (!token) {
+        return reply.code(409).send({ error: 'access_changed' })
       }
 
       return reply.send({
         token,
         treeId: params.data.id,
-        role,
+        role: 'contributor',
       })
     },
   )
+
+  app.post('/trees/:id/access/ask', { config: { rateLimit: { max: 10, timeWindow: '1 minute' } } }, async (request, reply) => {
+    const params = treeIdParamSchema.safeParse(request.params)
+    const payload = askTokenSchema.safeParse(request.body)
+    if (!params.success || !payload.success) {
+      return reply.code(404).send({ error: 'ask_invalid' })
+    }
+
+    const ask = await findValidAsk(app, params.data.id, payload.data.token)
+    if (!ask) {
+      return reply.code(404).send({ error: 'ask_invalid' })
+    }
+
+    const token = await grantShareAccess(app, request, params.data.id, ask.accessVersion.getTime(), ask.id)
+    if (!token) {
+      return reply.code(409).send({ error: 'access_changed' })
+    }
+
+    return reply.send({ token, treeId: params.data.id, role: 'contributor', ask: await askSummary(app, ask) })
+  })
+
+  app.get('/trees/:id/asks', async (request, reply) => {
+    const user = requireUser(request, reply)
+    if (!user) {
+      return
+    }
+
+    const params = treeIdParamSchema.safeParse(request.params)
+    if (!params.success) {
+      return reply.code(400).send({ error: 'invalid_tree_id' })
+    }
+
+    if (!hasActiveAdminMembership(await getAdminMembership(app, user.userId, params.data.id))) {
+      return reply.code(403).send({ error: 'forbidden' })
+    }
+
+    return reply.send({ asks: await listTreeAsks(app, params.data.id) })
+  })
+
+  app.post('/trees/:id/asks/:askId/sent', { config: { rateLimit: { max: 60, timeWindow: '1 minute' } } }, async (request, reply) => {
+    const user = requireUser(request, reply)
+    if (!user) {
+      return
+    }
+
+    const params = askParamSchema.safeParse(request.params)
+    if (!params.success) {
+      return reply.code(400).send({ error: 'invalid_params' })
+    }
+
+    if (!hasActiveAdminMembership(await getAdminMembership(app, user.userId, params.data.id))) {
+      return reply.code(403).send({ error: 'forbidden' })
+    }
+
+    if (!(await markAskSent(app, params.data.id, params.data.askId))) {
+      return reply.code(404).send({ error: 'ask_not_found' })
+    }
+    return reply.code(204).send()
+  })
+
+  app.post('/trees/:id/asks/:askId/renew', { config: { rateLimit: { max: 30, timeWindow: '1 minute' } } }, async (request, reply) => {
+    const user = requireUser(request, reply)
+    if (!user) {
+      return
+    }
+
+    const params = askParamSchema.safeParse(request.params)
+    if (!params.success) {
+      return reply.code(400).send({ error: 'invalid_params' })
+    }
+
+    if (!hasActiveAdminMembership(await getAdminMembership(app, user.userId, params.data.id))) {
+      return reply.code(403).send({ error: 'forbidden' })
+    }
+
+    const token = await renewAsk(app, params.data.id, params.data.askId)
+    if (!token) {
+      return reply.code(404).send({ error: 'ask_not_found' })
+    }
+    return reply.send({ token })
+  })
+
+  app.post('/trees/:id/asks', { config: { rateLimit: { max: 60, timeWindow: '1 minute' } } }, async (request, reply) => {
+    const user = requireUser(request, reply)
+    if (!user) {
+      return
+    }
+
+    const params = treeIdParamSchema.safeParse(request.params)
+    if (!params.success) {
+      return reply.code(400).send({ error: 'invalid_tree_id' })
+    }
+
+    const payload = createAskSchema.safeParse(request.body)
+    if (!payload.success) {
+      return reply.code(400).send({ error: 'invalid_payload', details: payload.error.flatten() })
+    }
+
+    const membership = await getAdminMembership(app, user.userId, params.data.id)
+    if (!hasActiveAdminMembership(membership)) {
+      return reply.code(403).send({ error: 'forbidden' })
+    }
+
+    const about = [...new Set(payload.data.about)]
+    const from = payload.data.from ?? null
+    const to = payload.data.to ?? null
+    const people = [...new Set([...(to ? [to] : []), ...about, ...(from ? [from] : [])])]
+    if ((await countTreePersons(app, params.data.id, people)) !== people.length) {
+      return reply.code(400).send({ error: 'invalid_person_reference' })
+    }
+
+    const access = await app.prisma.treeAccessPasswords.findUnique({ where: { treeId: params.data.id }, select: { updatedAt: true } })
+    if (!access) {
+      return reply.code(404).send({ error: 'tree_not_found' })
+    }
+
+    const { id, token } = await createAsk(app, {
+      treeId: params.data.id,
+      recipientPersonId: to,
+      recipientName: payload.data.name ?? null,
+      askerPersonId: from,
+      aboutPersonIds: about,
+      accessVersion: access.updatedAt,
+      createdByUserId: user.userId,
+    })
+    return reply.code(201).send({ id, token })
+  })
+
+  app.post('/trees/:id/asks/forward', { config: { rateLimit: { max: 20, timeWindow: '1 minute' } } }, async (request, reply) => {
+    const params = treeIdParamSchema.safeParse(request.params)
+    const payload = forwardAskSchema.safeParse(request.body)
+    if (!params.success || !payload.success) {
+      return reply.code(400).send({ error: 'invalid_payload' })
+    }
+
+    const parent = await findValidAsk(app, params.data.id, payload.data.token)
+    if (!parent) {
+      return reply.code(404).send({ error: 'ask_invalid' })
+    }
+
+    const about = [...new Set(payload.data.about)]
+    if (!about.every((id) => parent.aboutPersonIds.includes(id))) {
+      return reply.code(403).send({ error: 'forbidden' })
+    }
+
+    const { token } = await createAsk(app, {
+      treeId: params.data.id,
+      recipientPersonId: null,
+      recipientName: null,
+      askerPersonId: parent.askerPersonId,
+      aboutPersonIds: about,
+      accessVersion: parent.accessVersion,
+      createdByUserId: null,
+      parentAskId: parent.parentAskId ?? parent.id,
+    })
+    return reply.code(201).send({ token })
+  })
 
   // Rattache au compte connecté un accès partagé déjà ouvert : le jeton d'arbre (obtenu par mot de passe)
   // tient lieu de preuve, on ne redemande pas le mot de passe. Même effet que l'unlock avec un compte.
@@ -1252,13 +1436,19 @@ export const treeRoutes: FastifyPluginAsync = async (app) => {
         visitorPolicy: 'read_only',
         contributorPolicy: payload.data.contributorPolicy ?? 'pending',
         surnameUppercase: payload.data.surnameUppercase ?? false,
+        surnameShown: payload.data.surnameShown ?? true,
         portraitShape: payload.data.portraitShape ?? 'varied',
+        livingDiscreet: payload.data.livingDiscreet ?? false,
+        livingAskedAt: payload.data.livingDiscreet === undefined ? null : new Date(),
       },
       update: {
         memberContributionPolicy: payload.data.memberContributionPolicy,
         contributorPolicy: payload.data.contributorPolicy,
         surnameUppercase: payload.data.surnameUppercase,
+        surnameShown: payload.data.surnameShown,
         portraitShape: payload.data.portraitShape,
+        livingDiscreet: payload.data.livingDiscreet,
+        livingAskedAt: payload.data.livingDiscreet === undefined ? undefined : new Date(),
       },
     })
 
@@ -1315,8 +1505,7 @@ export const treeRoutes: FastifyPluginAsync = async (app) => {
         nickname: toTrimmedStringOrNull(payload.data.nickname),
         birthDate: toDateOrNull(payload.data.birthDate),
         deathDate: toDateOrNull(payload.data.deathDate),
-        birthDatePrecision: payload.data.birthDate ? payload.data.birthDatePrecision ?? null : null,
-        deathDatePrecision: payload.data.deathDate ? payload.data.deathDatePrecision ?? null : null,
+        ...createdPrecisions(payload.data),
         // Une date de décès dit déjà que la personne est décédée : le drapeau ne sert que sans date
         isDeceased: !payload.data.deathDate && Boolean(payload.data.isDeceased),
         toVerify: Boolean(payload.data.toVerify),
@@ -1387,6 +1576,7 @@ export const treeRoutes: FastifyPluginAsync = async (app) => {
       nationality?: string | null
       sex?: string | null
       notes?: string | null
+      familyView?: string
       updatedBy?: string
     } = {}
 
@@ -1452,6 +1642,10 @@ export const treeRoutes: FastifyPluginAsync = async (app) => {
 
     if (payload.data.notes !== undefined) {
       data.notes = payload.data.notes
+    }
+
+    if (payload.data.familyView !== undefined) {
+      data.familyView = payload.data.familyView
     }
 
     data.updatedBy = user.userId
@@ -2187,7 +2381,8 @@ export const treeRoutes: FastifyPluginAsync = async (app) => {
           data: {
             treeId: params.data.id,
             submittedByUserId: contribution.submittedByUserId,
-            submittedByLabel: payload.data.submittedByLabel?.trim() || contribution.submittedByLabel,
+            submittedByLabel: submissionLabel(contribution, payload.data.submittedByLabel),
+            askId: contribution.askId,
             mode: contribution.mode,
             status: contribution.autoStatus,
             title: `Moment pour ${person.firstName || person.lastName}`.slice(0, 120),

@@ -1,13 +1,13 @@
 .sticker-picker {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: var(--pz-space-8);
 }
 
 .sticker-picker__label {
-  font-size: 14px;
+  font-size: var(--pz-text-label);
   font-weight: 450;
-  color: #6B645D;
+  color: var(--pz-muted);
   text-transform: uppercase;
   letter-spacing: 0.5px;
 }
@@ -15,66 +15,55 @@
 .sticker-picker__grid {
   display: grid;
   grid-template-columns: repeat(5, 1fr);
-  gap: 4px;
+  gap: var(--pz-space-4);
 }
 
 .sticker-picker__btn {
-  width: 36px;
-  height: 36px;
+  width: var(--pz-button-height-small);
+  height: var(--pz-button-height-small);
   display: flex;
   align-items: center;
   justify-content: center;
   border: 1.5px solid transparent;
-  border-radius: 8px;
+  border-radius: var(--pz-radius-control);
   background: transparent;
-  font-size: 20px;
+  font-size: var(--pz-text-heading);
   cursor: pointer;
   transition: all 0.2s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .sticker-picker__btn:hover {
-  background: rgba(147, 64, 42, 0.06);
+  background: color-mix(in srgb, var(--pz-a700) 6%, transparent);
   transform: scale(1.1) translateY(-1px);
-  box-shadow: 0 3px 8px rgba(42, 38, 34, 0.12);
 }
 
 .sticker-picker__btn--active {
-  border-color: rgba(147, 64, 42, 0.3);
-  background: rgba(255, 255, 255, 0.95);
+  border-color: color-mix(in srgb, var(--pz-a700) 30%, transparent);
+  background: color-mix(in srgb, var(--pz-surface) 95%, transparent);
   transform: scale(1.2) translateY(-6px);
-  box-shadow:
-    0 8px 20px rgba(42, 38, 34, 0.2),
-    0 2px 6px rgba(42, 38, 34, 0.1);
   animation: stickerGrab 0.35s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 @keyframes stickerGrab {
   0% {
     transform: scale(1) translateY(0);
-    box-shadow: 0 1px 2px rgba(42, 38, 34, 0.08);
   }
   50% {
     transform: scale(1.28) translateY(-10px);
-    box-shadow:
-      0 14px 28px rgba(42, 38, 34, 0.22),
-      0 4px 8px rgba(42, 38, 34, 0.1);
   }
   100% {
     transform: scale(1.2) translateY(-6px);
-    box-shadow:
-      0 8px 20px rgba(42, 38, 34, 0.2),
-      0 2px 6px rgba(42, 38, 34, 0.1);
   }
 }
 
 .sticker-picker__preview {
   display: flex;
   align-items: center;
-  gap: 8px;
-  padding: 8px 12px;
-  border-radius: 10px;
-  background: rgba(147, 64, 42, 0.08);
-  border: 1px solid rgba(147, 64, 42, 0.15);
+  gap: var(--pz-space-8);
+  padding: var(--pz-space-8) var(--pz-space-12);
+  border-radius: var(--pz-radius-control);
+  background: color-mix(in srgb, var(--pz-a700) 8%, transparent);
+  border: 1px solid color-mix(in srgb, var(--pz-a700) 15%, transparent);
   animation: previewSlideIn 0.3s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
@@ -90,7 +79,7 @@
 }
 
 .sticker-picker__preview-emoji {
-  font-size: 28px;
+  font-size: var(--pz-text-title);
   line-height: 1;
   animation: previewEmojiBounce 0.5s cubic-bezier(0.22, 1, 0.36, 1);
 }
@@ -102,7 +91,7 @@
 }
 
 .sticker-picker__preview-hint {
-  font-size: 14px;
-  color: #6B645D;
+  font-size: var(--pz-text-meta);
+  color: var(--pz-muted);
   font-style: italic;
 }

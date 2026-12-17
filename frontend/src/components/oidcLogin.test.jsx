@@ -45,11 +45,12 @@ describe('écran de connexion avec un fournisseur OIDC', () => {
     expect(getAccountDeletionErrorMessage({ status: 403 }, { password: 'x' })).toBe('Mot de passe incorrect.')
   })
 
-  it('un compte à mot de passe : le message dit comment relier le fournisseur', () => {
-    const message = getAccountErrorMessage({ payload: { error: 'oidc_email_taken' } }, 'Google')
-    expect(message).toContain('mot de passe')
-    // La typographie française met des espaces insécables dans les guillemets
-    expect(message.replace(/\s/g, ' ')).toContain('« Se connecter aussi avec Google »')
+  it('une adresse déjà reliée à un autre compte du fournisseur : le message le nomme', () => {
+    expect(getAccountErrorMessage({ payload: { error: 'oidc_email_taken' } }, 'Google')).toBe('Cette adresse a déjà un compte, relié à un autre compte Google.')
+  })
+
+  it('un mauvais mot de passe le dit sans parler de session', () => {
+    expect(getAccountErrorMessage({ status: 401, payload: { error: 'invalid_credentials' } })).toBe('Email ou mot de passe incorrect.')
   })
 
   it('chaque refus au retour du fournisseur a sa phrase', () => {

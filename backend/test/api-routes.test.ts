@@ -423,19 +423,19 @@ describe('Graph routes', () => {
     expect(body.graph.persons[0].firstName).toBe('Alice')
     expect(body.graph.unions).toHaveLength(0)
     expect(body.graph.filiations).toHaveLength(0)
-    expect(body.display).toEqual({ surnameUppercase: false, portraitShape: 'varied' })
+    expect(body.display).toEqual({ surnameUppercase: false, surnameShown: false, portraitShape: 'varied' })
     await app.close()
   })
 
-  it('envoie le réglage des noms en capitales avec le graphe, à tous ceux qui l ouvrent', async () => {
+  it('envoie les réglages des noms avec le graphe, à tous ceux qui l ouvrent', async () => {
     const app = createApp()
     const token = await createUserToken(app)
-    prismaMock.treeSettings.findUnique.mockResolvedValue({ surnameUppercase: true, portraitShape: 'polaroid' })
+    prismaMock.treeSettings.findUnique.mockResolvedValue({ surnameUppercase: true, surnameShown: true, portraitShape: 'polaroid' })
 
     const response = await app.inject({ method: 'GET', url: '/trees/tree-1/graph', headers: { authorization: `Bearer ${token}` } })
 
     expect(response.statusCode).toBe(200)
-    expect(response.json().display).toEqual({ surnameUppercase: true, portraitShape: 'polaroid' })
+    expect(response.json().display).toEqual({ surnameUppercase: true, surnameShown: true, portraitShape: 'polaroid' })
     await app.close()
   })
 
@@ -446,7 +446,7 @@ describe('Graph routes', () => {
 
     const response = await app.inject({ method: 'GET', url: '/trees/tree-1/graph', headers: { authorization: `Bearer ${token}` } })
 
-    expect(response.json().display).toEqual({ surnameUppercase: false, portraitShape: 'varied' })
+    expect(response.json().display).toEqual({ surnameUppercase: false, surnameShown: false, portraitShape: 'varied' })
     await app.close()
   })
 
@@ -802,7 +802,7 @@ describe('Moments de l’onglet Vie', () => {
 describe('Écritures en plusieurs temps : tout passe par une transaction', () => {
   // Le client de la transaction est un autre objet que app.prisma : une écriture faite hors transaction se voit
   const txClient = () => ({
-    annotation: { create: vi.fn().mockResolvedValue({ id: 'a' }), updateMany: vi.fn().mockResolvedValue({ count: 1 }) },
+    annotation: { create: vi.fn().mockResolvedValue({ id: 'a' }), updateMany: vi.fn().mockResolvedValue({ count: 1 }), findMany: vi.fn().mockResolvedValue([]) },
     mediaItem: { updateMany: vi.fn().mockResolvedValue({ count: 1 }), findMany: vi.fn().mockResolvedValue([]), update: vi.fn() },
     lifeEvent: { create: vi.fn().mockResolvedValue({ id: 'e-1', status: 'approved' }), update: vi.fn(), updateMany: vi.fn().mockResolvedValue({ count: 1 }) },
     contributionSession: { create: vi.fn() },
@@ -934,6 +934,41 @@ describe('Import GEDCOM', () => {
   })
 })
 
+describe('Import GEDCOM, fiches « ? » laissées par Geneanet', () => {
+  it('une fiche sans nom ni date n est pas créée, un « ? » compte comme inconnu, ses liens tombent avec elle', async () => {
+    const app = createApp()
+    const auth = { authorization: `Bearer ${await createUserToken(app)}` }
+    prismaMock.person.findMany.mockResolvedValue([])
+    prismaMock.union.findMany.mockResolvedValue([])
+    prismaMock.parentChildLink.findMany.mockResolvedValue([])
+    prismaMock.parentChildLink.findFirst.mockResolvedValue(null)
+    prismaMock.person.create.mockClear()
+    prismaMock.parentChildLink.create.mockClear()
+    prismaMock.person.create.mockImplementation(async ({ data }: { data: { firstName: string; lastName: string } }) => ({ id: `p-${data.firstName || '_'}-${data.lastName || '_'}` }))
+    prismaMock.union.create.mockImplementation(async () => ({ id: 'u-1' }))
+
+    const content = [
+      '0 HEAD',
+      '0 @I1@ INDI', '1 NAME Jean /Martin/',
+      '0 @I2@ INDI', '1 NAME ? /?/',
+      '0 @I3@ INDI', '1 NAME ? /?/', '1 SEX F',
+      '0 @I4@ INDI',
+      '0 @I5@ INDI', '1 NAME ? /Durand/',
+      '0 @I6@ INDI', '1 NAME ? /?/', '1 BIRT', '2 DATE 1850',
+      '0 @F1@ FAM', '1 HUSB @I2@', '1 WIFE @I3@', '1 CHIL @I1@',
+      '0 TRLR',
+    ].join('\n')
+    const response = await app.inject({ method: 'POST', url: '/trees/tree-1/import/gedcom', headers: auth, payload: { content } })
+
+    expect(response.statusCode).toBe(200)
+    expect(response.json()).toMatchObject({ personsCreated: 3, personsSkipped: 3, unionsCreated: 0, linksCreated: 0 })
+    const created = prismaMock.person.create.mock.calls.map((call: [{ data: { firstName: string; lastName: string } }]) => [call[0].data.firstName, call[0].data.lastName])
+    expect(created).toEqual([['Jean', 'Martin'], ['', 'Durand'], ['', '']])
+    expect(prismaMock.parentChildLink.create).not.toHaveBeenCalled()
+    await app.close()
+  })
+})
+
 describe('Import GEDCOM, noms de famille en capitales', () => {
   const importer = async (content: string, existing: Array<Record<string, unknown>> = []) => {
     const app = createApp()
@@ -947,16 +982,17 @@ describe('Import GEDCOM, noms de famille en capitales', () => {
     await app.close()
   }
   const gedcom = (names: string[]) => ['0 HEAD', ...names.flatMap((name, i) => [`0 @I${i + 1}@ INDI`, `1 NAME ${name}`]), '0 TRLR'].join('\n')
-  const capitalsOn = expect.objectContaining({ where: { treeId: 'tree-1' }, create: expect.objectContaining({ surnameUppercase: true }), update: { surnameUppercase: true } })
+  const capitalsOn = expect.objectContaining({ where: { treeId: 'tree-1' }, create: expect.objectContaining({ surnameUppercase: true, surnameShown: true }), update: { surnameShown: true, surnameUppercase: true } })
+  const namesOnly = expect.objectContaining({ where: { treeId: 'tree-1' }, create: { treeId: 'tree-1', surnameShown: true }, update: { surnameShown: true } })
 
   it('arbre vide et quatre noms sur cinq en capitales : le réglage s allume', async () => {
     await importer(gedcom(['Jean /MARTIN/', 'Marie /DURAND/', 'Paul /MARTIN/', 'Rose /LEFÈVRE/', 'Luc /Martin/']))
     expect(prismaMock.treeSettings.upsert).toHaveBeenCalledWith(capitalsOn)
   })
 
-  it('moins de 80 % en capitales : rien ne change', async () => {
+  it('arbre vide et moins de 80 % en capitales : les noms s affichent, sans capitales', async () => {
     await importer(gedcom(['Jean /MARTIN/', 'Marie /DURAND/', 'Paul /MARTIN/', 'Rose /Lefèvre/', 'Luc /Martin/']))
-    expect(prismaMock.treeSettings.upsert).not.toHaveBeenCalled()
+    expect(prismaMock.treeSettings.upsert).toHaveBeenCalledWith(namesOnly)
   })
 
   it('un arbre qui a déjà des personnes garde son réglage, même avec un fichier tout en capitales', async () => {
@@ -992,6 +1028,38 @@ describe('Import GEDCOM : décès présumé après 110 ans (live du 22/11)', () 
     expect(byName.Paul).toMatchObject({ isDeceased: false })
     // Un décès daté reste une date, sans le drapeau « date inconnue »
     expect(byName.Louise).toMatchObject({ isDeceased: false, deathDate: new Date('1950-01-01T00:00:00.000Z') })
+    await app.close()
+  })
+})
+
+describe('imports GEDCOM simultanés', () => {
+  it('un seul import à la fois pour les comptes provisoires, une place reste aux vrais comptes', async () => {
+    const app = createApp()
+    await app.ready()
+    const sign = (userId: string, email: string | null) => (app as any).jwt.sign({ kind: 'user', sub: userId, jti: randomUUID(), userId, email }, { expiresIn: '1h' })
+    prismaMock.person.findMany.mockResolvedValue([])
+    prismaMock.union.findMany.mockResolvedValue([])
+    prismaMock.parentChildLink.findMany.mockResolvedValue([])
+    prismaMock.person.create.mockImplementation(async () => ({ id: `p-${randomUUID()}` }))
+    const content = ['0 HEAD', '0 @I1@ INDI', '1 NAME Jean /Martin/', '0 TRLR'].join('\n')
+    const importAs = (token: string) => app.inject({ method: 'POST', url: '/trees/tree-1/import/gedcom', headers: { authorization: `Bearer ${token}` }, payload: { content } })
+
+    let release = () => {}
+    const original = prismaMock.$transaction.getMockImplementation()
+    prismaMock.$transaction.mockImplementationOnce(async (callback: (client: unknown) => Promise<unknown>) => {
+      await new Promise<void>((resolve) => { release = resolve })
+      return callback(prismaMock)
+    })
+    const first = importAs(sign('provisoire-1', null))
+    await vi.waitFor(() => expect(prismaMock.$transaction).toHaveBeenCalled())
+
+    expect((await importAs(sign('provisoire-2', null))).json()).toEqual({ error: 'gedcom_import_busy' })
+    if (original) prismaMock.$transaction.mockImplementation(original)
+    expect((await importAs(sign('user-1', 'anais@example.com'))).statusCode).toBe(200)
+
+    release()
+    expect((await first).statusCode).toBe(200)
+    expect((await importAs(sign('provisoire-2', null))).statusCode).toBe(200)
     await app.close()
   })
 })

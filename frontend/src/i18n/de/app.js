@@ -1,5 +1,6 @@
 // Traductions anglaises, clé = texte français exact passé à t().
 export default {
+  'Merci, c’est envoyé': 'Danke, ist abgeschickt',
   // App.jsx : récapitulatif des modifications
   "Nouvelle personne": "Neue Person",
   "Personne": "Person",
@@ -13,13 +14,10 @@ export default {
   // App.jsx : ajout de personnes et contributions
   "Ajoutez d'abord un parent à {name} pour pouvoir lui rattacher un frère ou une sœur.": "Füge {name} zuerst einen Elternteil hinzu, damit du Geschwister verbinden kannst.",
   "Ajoutez d'abord un parent à cette personne pour pouvoir lui rattacher un frère ou une sœur.": "Füge dieser Person zuerst einen Elternteil hinzu, damit du Geschwister verbinden kannst.",
-  "{name} est sur l'arbre, en brouillon. Envoyez quand vous avez fini.": "{name} ist als Entwurf im Stammbaum. Schick es ab, wenn du fertig bist.",
   "Erreur lors de l'ajout de la personne": "Die Person konnte nicht hinzugefügt werden",
-  "Aucune modification à soumettre.": "Keine Änderungen zum Absenden.",
   "Contribution de {name} · {date}": "Beitrag von {name} · {date}",
   "Contribution de la famille · {date}": "Beitrag der Familie · {date}",
   "Erreur lors de l'envoi des contributions": "Deine Beiträge konnten nicht gesendet werden",
-  "Merci, c'est envoyé ! C'est en pointillés sur l'arbre jusqu'à la relecture.": "Danke, ist abgeschickt! Bis zur Prüfung erscheint es gestrichelt im Stammbaum.",
   // App.jsx : mot de passe de partage
   "Session invalide.": "Ungültige Sitzung.",
   "C'est bien lui. Rien ne change pour la famille.": "Das ist es. Für die Familie ändert sich nichts.",
@@ -43,15 +41,11 @@ export default {
   "un arbre pour votre famille, gratuit": "ein Stammbaum für deine Familie, kostenlos",
   // Plusieurs prénoms dans le champ Prénom
   "et": "und",
-  "{names} sont sur l'arbre, en brouillon. Envoyez quand vous avez fini.": "{names} sind als Entwurf im Stammbaum. Schick es ab, wenn du fertig bist.",
-  "Lien ajouté à la contribution": "Verbindung zu deinem Beitrag hinzugefügt",
   "Lien familial ajouté": "Familienverbindung hinzugefügt",
   "Lien modifié (démo locale)": "Verbindung geändert (lokale Demo)",
   "Lien modifié": "Verbindung geändert",
-  "Modification ajoutée à la contribution": "Änderung zum Beitrag hinzugefügt",
   "Relation introuvable pour suppression": "Die zu löschende Beziehung wurde nicht gefunden",
   "Lien familial supprimé (démo locale)": "Familienverbindung gelöscht (lokale Demo)",
-  "Suppression de lien ajoutée à la contribution": "Löschen der Verbindung zum Beitrag hinzugefügt",
   "Lien familial supprimé": "Familienverbindung gelöscht",
   // App.jsx : accès à l'arbre
   "Cet arbre n'existe pas.": "Diesen Stammbaum gibt es nicht.",
@@ -67,7 +61,6 @@ export default {
   "L'application a rencontré un problème. Vous pouvez essayer de recharger ou revenir à l'écran précédent.": "Die App hatte ein Problem. Du kannst versuchen, die Seite neu zu laden oder zum vorherigen Bildschirm zurückzugehen.",
   "Réessayer": "Noch einmal versuchen",
   "Recharger la page": "Seite neu laden",
-  "Ouverture de l'arbre": "Stammbaum wird geöffnet",
   "Arbre prêt": "Stammbaum bereit",
   // utils/mediaUpload.js
   "Saisissez le texte de la citation.": "Gib den Text des Zitats ein.",
@@ -94,6 +87,8 @@ export default {
   "Le format de fichier ne correspond pas au type de média choisi.": "Das Dateiformat passt nicht zur gewählten Medienart.",
   "Ajoutez le texte de la citation.": "Füge den Text des Zitats hinzu.",
   "L'arbre n'a plus de place pour de nouveaux souvenirs. Son propriétaire peut en supprimer.": "In diesem Stammbaum ist kein Platz mehr für neue Erinnerungen. Der Eigentümer kann welche löschen.",
+  "Parenthèse manque de place pour le moment. Réessayez plus tard.": "Parenthèse hat gerade zu wenig Speicherplatz. Versuch es später noch einmal.",
+  "Un arbre pas encore gardé a peu de place pour les souvenirs. Gardez votre arbre pour en ajouter d’autres.": "Ein noch nicht behaltener Stammbaum hat wenig Platz für Erinnerungen. Behalte deinen Stammbaum, um weitere hinzuzufügen.",
   "Nom d'arbre invalide : entre 2 et 120 caractères.": "Ungültiger Name des Stammbaums: 2 bis 120 Zeichen.",
   "Mots de passe invalides : entre 8 et 128 caractères.": "Ungültige Passwörter: 8 bis 128 Zeichen.",
   "Erreur formulaire : {error}": "Fehler im Formular: {error}",

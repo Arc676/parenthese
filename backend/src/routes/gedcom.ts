@@ -4,7 +4,7 @@ import { z } from 'zod'
 import { UPLOAD_BODY_LIMIT } from '../config/env.js'
 import { parseGedcomDate } from '../lib/gedcom-dates.js'
 import { adoptedFamilies, cleanGedcomPlace, FAMILY_EVENT_TYPES, familyExtras, PERSON_EVENT_TYPES, personExtras } from '../lib/gedcom-events.js'
-import { indexGedcomRecords, mediaRefsForPerson, noteText, photoPathForPerson } from '../lib/gedcom-photos.js'
+import { citedMediaForPerson, indexGedcomRecords, noteText, photoPathForPerson, webPhotoSite } from '../lib/gedcom-photos.js'
 import { gedcomSoftware } from '../lib/gedcom-software.js'
 import type { GedcomRecords } from '../lib/gedcom-photos.js'
 import type { MembershipRole } from '../types/auth.js'
@@ -38,8 +38,15 @@ const MAX_IMPORTED_MEDIA_REFS = 20_000
 
 class GedcomTooLargeError extends Error {}
 
-// Un import à la fois sur toute l'instance : chacun tient une connexion de la base pendant sa transaction
-let importInProgress = false
+// Chaque import tient une connexion de la base pendant sa transaction : deux à la fois sur l'instance, dont un
+// seul pour tous les comptes provisoires, ouverts sans inscription. Un vrai compte trouve toujours une place.
+const MAX_CONCURRENT_IMPORTS = 2
+let importsRunning = 0
+let provisionalImportRunning = false
+
+function importSlotTaken(provisional: boolean): boolean {
+  return importsRunning >= MAX_CONCURRENT_IMPORTS || (provisional && provisionalImportRunning)
+}
 
 function clip(value: string | null, max: number): string | null {
   if (value === null) return null
@@ -256,6 +263,10 @@ function pushDivorce(lines: string[], union: { endDate: Date | null; endDatePrec
 export function gedcomNameValue(firstName: string, lastName: string): string {
   const given = firstName ? `${oneLine(firstName)} ` : ''
   return `${given}/${oneLine(lastName).replace(/\//g, '')}/`
+}
+
+export function knownNamePart(value: string): string {
+  return /^[\s?.]*$/.test(value) ? '' : value
 }
 
 // « Jean /Dupont/ » : lu par indexOf, l'ancienne expression régulière était quadratique sur les espaces
@@ -604,7 +615,8 @@ export const gedcomRoutes: FastifyPluginAsync = async (app) => {
       return reply.code(403).send({ error: 'forbidden' })
     }
 
-    if (importInProgress) {
+    const provisional = !actor.email
+    if (importSlotTaken(provisional)) {
       return reply.code(429).send({ error: 'gedcom_import_busy' })
     }
 
@@ -630,9 +642,9 @@ export const gedcomRoutes: FastifyPluginAsync = async (app) => {
     const records = indexGedcomRecords(roots)
     const objeByXref = records.obje
     const photoRefs: Array<{ personId: string; file: string }> = []
-    // Les autres fichiers cités (actes, registres, photos de famille) : des souvenirs pour les personnes
-    // créées par cet import. Une personne déjà dans l'arbre n'en reçoit pas, un second import ne double rien.
     const mediaRefs: Array<{ personId: string; file: string; caption: string | null; source: string | null }> = []
+    const webPhotoAddresses = new Set<string>()
+    let webPhotoPersons = 0
 
     // Ce que l'arbre contient déjà : un second import du même fichier complète l'arbre sans rien doubler.
     // Chaque personne existante ne sert qu'une fois, deux fiches identiques du fichier restent deux personnes.
@@ -672,6 +684,7 @@ export const gedcomRoutes: FastifyPluginAsync = async (app) => {
 
     let personsCreated = 0
     let personsReused = 0
+    let personsSkipped = 0
     let unionsCreated = 0
     let linksCreated = 0
     let eventsCreated = 0
@@ -689,7 +702,11 @@ export const gedcomRoutes: FastifyPluginAsync = async (app) => {
       }),
     )
 
-    importInProgress = true
+    if (importSlotTaken(provisional)) {
+      return reply.code(429).send({ error: 'gedcom_import_busy' })
+    }
+    importsRunning++
+    if (provisional) provisionalImportRunning = true
     try {
     await app.prisma.$transaction(async (tx) => {
       for (const indi of indiNodes) {
@@ -710,11 +727,14 @@ export const gedcomRoutes: FastifyPluginAsync = async (app) => {
 
         const profession = clip(findChild(indi, 'OCCU')?.value ?? null, 200)
 
-        // Prénom absent du fichier : chaîne vide, comme un prénom inconnu dans l'arbre
-        const personFirstName = (firstName || '').slice(0, 120)
-        const personLastName = (lastName || '').slice(0, 120)
+        const personFirstName = knownNamePart(firstName || '').slice(0, 120)
+        const personLastName = knownNamePart(lastName || '').slice(0, 120)
         const birthDate = isoDateToDbDate(birthDateIso)
         const deathDate = isoDateToDbDate(deathDateIso)
+        if (!personFirstName && !personLastName && !birthDate && !deathDate) {
+          personsSkipped++
+          continue
+        }
         const photoPath = photoPathForPerson(indi, objeByXref)
 
         const existing = reusablePersons.get(personKey(personFirstName, personLastName, birthDate, deathDate))?.shift()
@@ -728,6 +748,8 @@ export const gedcomRoutes: FastifyPluginAsync = async (app) => {
 
         const notes = clip(personNotes(indi, records), 2000)
         const { events, ...extras } = personExtras(indi, records)
+        // « 1 DEAT Y » ou un décès sans date : décédé(e), date inconnue ; sans DEAT, née il y a plus de 110 ans aussi
+        const isDeceased = !deathDate && (Boolean(deatNode) || presumedDeceased(birthDate))
         const person = await tx.person.create({
           data: {
             treeId,
@@ -736,8 +758,7 @@ export const gedcomRoutes: FastifyPluginAsync = async (app) => {
             sex,
             birthDate,
             deathDate,
-            // « 1 DEAT Y » ou un décès sans date : décédé(e), date inconnue ; sans DEAT, née il y a plus de 110 ans aussi
-            isDeceased: !deathDate && (Boolean(deatNode) || presumedDeceased(birthDate)),
+            isDeceased,
             birthPlace,
             profession,
             notes,
@@ -754,10 +775,14 @@ export const gedcomRoutes: FastifyPluginAsync = async (app) => {
         xrefToPersonId.set(indi.xref!, person.id)
         personsCreated++
         if (photoPath) photoRefs.push({ personId: person.id, file: photoPath })
-        const personMedia = mediaRefs.length < MAX_IMPORTED_MEDIA_REFS ? mediaRefsForPerson(indi, records, photoPath) : []
-        for (const ref of personMedia) {
+        const cited = citedMediaForPerson(indi, records, photoPath)
+        for (const ref of cited.files) {
           if (mediaRefs.length >= MAX_IMPORTED_MEDIA_REFS) break
           mediaRefs.push({ personId: person.id, ...ref })
+        }
+        if (cited.webAddresses.length) {
+          webPhotoPersons++
+          for (const address of cited.webAddresses) webPhotoAddresses.add(address)
         }
       }
 
@@ -838,11 +863,12 @@ export const gedcomRoutes: FastifyPluginAsync = async (app) => {
         }
       }
 
-      if (surnamesInCapitals && personsCreated > 0) {
+      if (existingPersons.length === 0 && personsCreated > 0) {
+        const display = { surnameShown: true, ...(surnamesInCapitals ? { surnameUppercase: true } : {}) }
         await tx.treeSettings.upsert({
           where: { treeId },
-          create: { treeId, surnameUppercase: true },
-          update: { surnameUppercase: true },
+          create: { treeId, ...display },
+          update: display,
         })
       }
 
@@ -854,16 +880,17 @@ export const gedcomRoutes: FastifyPluginAsync = async (app) => {
           action: 'gedcom_imported',
           entityType: 'tree',
           entityId: treeId,
-          payloadJson: { personsCreated, personsReused, unionsCreated, linksCreated, eventsCreated, relationsSkipped, photoRefs: photoRefs.length, mediaRefs: mediaRefs.length, surnameUppercase: surnamesInCapitals && personsCreated > 0 },
+          payloadJson: { personsCreated, personsReused, personsSkipped, unionsCreated, linksCreated, eventsCreated, relationsSkipped, photoRefs: photoRefs.length, mediaRefs: mediaRefs.length, webPhotos: webPhotoAddresses.size, webPhotoPersons, surnameUppercase: surnamesInCapitals && personsCreated > 0 },
         },
       })
     }, { timeout: 60000 })
     } finally {
-      importInProgress = false
+      importsRunning--
+      if (provisional) provisionalImportRunning = false
     }
 
-    // photoRefs : chemin de la photo que le logiciel d'origine associait à chaque personne ; mediaRefs : les
-    // autres fichiers cités, avec leur titre et leur source (rien n'est gardé en base)
-    return reply.send({ personsCreated, personsReused, unionsCreated, linksCreated, eventsCreated, relationsSkipped, photoRefs, mediaRefs, software: gedcomSoftware(roots) })
+    const software = gedcomSoftware(roots)
+    const webPhotos = { count: webPhotoAddresses.size, persons: webPhotoPersons, site: webPhotoSite(webPhotoAddresses, software) }
+    return reply.send({ personsCreated, personsReused, personsSkipped, unionsCreated, linksCreated, eventsCreated, relationsSkipped, photoRefs, mediaRefs, webPhotos, software })
   })
 }

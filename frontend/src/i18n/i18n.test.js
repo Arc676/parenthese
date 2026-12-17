@@ -2,7 +2,7 @@ import { readdirSync, readFileSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
-import { FALLBACK_LOCALE, LANGUAGES, frenchTypography, pickLocale, t, translate } from './index.js'
+import { FALLBACK_LOCALE, LANGUAGES, frenchElision, frenchTypography, pickLocale, t, translate } from './index.js'
 
 const SRC = fileURLToPath(new URL('..', import.meta.url))
 
@@ -86,5 +86,17 @@ describe('i18n', () => {
     } finally {
       delete LANGUAGES.xx
     }
+  })
+})
+
+describe('élision du français', () => {
+  it('élide « de » et « que » devant une voyelle ou un h, et seulement là', () => {
+    expect(t('Décès de {name}', { name: 'Odette' })).toBe('Décès d’Odette')
+    expect(t('Décès de {name}', { name: 'Robert' })).toBe('Décès de Robert')
+    expect(t('Naissance de {name}', { name: 'Hélène' })).toBe('Naissance d’Hélène')
+    expect(frenchElision('Plus que {name}', { name: 'Anne' })).toBe('Plus qu’{name}')
+    expect(frenchElision('Une photo de <em>{name}</em> ?', { name: 'Odette' })).toBe('Une photo d’<em>{name}</em> ?')
+    expect(frenchElision('Monde {name}', { name: 'Odette' })).toBe('Monde {name}')
+    expect(frenchElision('de {year} à {end}', { year: 1990, end: 2000 })).toBe('de {year} à {end}')
   })
 })

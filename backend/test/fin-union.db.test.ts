@@ -108,4 +108,18 @@ describe.skipIf(!TEST_DB)('fin d’une union (vraie base)', () => {
     expect(review.status).toBe(200)
     expect(await graphUnion()).toMatchObject({ endDate: '2010-01-01', endReason: 'separation' })
   })
+  it('la fin d’une union reste cachée à la famille quand un des deux est discret', async () => {
+    const end = { endDate: '2010-01-01', endDatePrecision: 'about', endReason: 'separation' }
+    expect((await call('PATCH', `/trees/${treeId}/unions/${unionId}`, token, end)).status).toBe(200)
+    expect((await call('PATCH', `/trees/${treeId}/persons/${louis}`, token, { deathDate: '2020-01-01' })).status).toBe(200)
+    expect((await call('PATCH', `/trees/${treeId}/settings`, token, { livingDiscreet: true })).status).toBe(200)
+    const share = (await call('POST', `/trees/${treeId}/access/unlock`, undefined, { password: 'partage-unions-1' })).body.token
+    const hidden = { startDate: null, endDate: null, endDatePrecision: null, endReason: null }
+    const graph = (await call('GET', `/trees/${treeId}/graph`, share)).body.graph
+    expect(graph.unions.find((u: { id: string }) => u.id === unionId)).toMatchObject(hidden)
+    const life = await call('GET', `/trees/${treeId}/persons/${louis}/life`, share)
+    expect(life.status).toBe(200)
+    expect(life.body.unions[0]).toMatchObject(hidden)
+    expect(await graphUnion()).toMatchObject(end)
+  })
 })

@@ -13,6 +13,7 @@ import { isUserSessionValid } from './lib/user-session.js'
 import { registerIdempotency } from './lib/idempotency.js'
 import { startBlurhashFiller } from './lib/blurhash.js'
 import { startProvisionalPurge } from './lib/provisional-account.js'
+import { purgeAskDrafts } from './lib/family-asks.js'
 import { authRoutes } from './routes/auth.js'
 import { contributionRoutes } from './routes/contributions.js'
 import { graphRoutes } from './routes/graph.js'
@@ -21,17 +22,21 @@ import { managerRoutes } from './routes/managers.js'
 import { searchSourceRoutes } from './routes/search-sources.js'
 import { getStorageRoot, mediaRoutes } from './routes/media.js'
 import { oidcRoutes } from './routes/oidc.js'
+import { passwordResetRoutes } from './routes/password-reset.js'
 import { publicRoutes } from './routes/public.js'
 import { annotationRoutes } from './routes/annotations.js'
 import { gedcomRoutes } from './routes/gedcom.js'
 import { treeRoutes } from './routes/trees.js'
 import { visitRoutes } from './routes/visits.js'
 import type { AnyJwtPayload } from './types/auth.js'
+import { rateLimitKey } from './lib/rate-limit-key.js'
 
 // Les adresses des médias portent un jeton (<img src> n'envoie pas d'en-tête), le retour OIDC un code
-// d'autorisation : jamais dans les journaux
+// d'autorisation, une invitation à co-gérer son jeton dans le chemin : jamais dans les journaux
 export function redactUrl(url: string | undefined): string | undefined {
-  return url?.replace(/([?&](?:token|code)=)[^&#]*/g, '$1[masqué]')
+  return url
+    ?.replace(/([?&](?:token|code)=)[^&#]*/g, '$1[masqué]')
+    .replace(/^(\/(?:api\/)?invitations\/)[^/?#]+/, '$1[masqué]')
 }
 
 export function createApp() {
@@ -70,10 +75,10 @@ export function createApp() {
   })
   // Aperçus flous des photos et portraits qui n'en ont pas encore (lib/blurhash.ts) ; pas pendant les tests
   if (env.NODE_ENV !== 'test') app.addHook('onReady', async () => startBlurhashFiller(app, getStorageRoot()))
-  // Arbres provisoires de plus de 30 jours, jamais gardés : effacés avec leur compte (#251)
   if (env.NODE_ENV !== 'test') {
     let stopPurge: (() => void) | null = null
     app.addHook('onReady', async () => { stopPurge = startProvisionalPurge(prisma, app.log) })
+    app.addHook('onReady', async () => { app.log.info({ count: await purgeAskDrafts(prisma) }, 'ask_drafts_purged') })
     app.addHook('onClose', async () => { stopPurge?.() })
   }
   app.decorateRequest('actor', null)
@@ -90,6 +95,7 @@ export function createApp() {
 
   app.register(rateLimit, {
     global: false,
+    keyGenerator: (request) => rateLimitKey(request.ip),
   })
 
   app.register(jwt, {
@@ -153,6 +159,7 @@ export function createApp() {
           treeId: payload.treeId,
           role: payload.role,
           accessVersion: payload.accessVersion,
+          ...(payload.askId ? { askId: payload.askId } : {}),
         }
       }
     } catch {
@@ -167,6 +174,7 @@ export function createApp() {
 
   app.register(authRoutes, { prefix: '/auth' })
   app.register(oidcRoutes, { prefix: '/auth/oidc' })
+  app.register(passwordResetRoutes, { prefix: '/auth/password' })
   app.register(publicRoutes)
   app.register(treeRoutes)
   app.register(mediaRoutes)

@@ -96,7 +96,6 @@ export default function TreeVisualField({ treeId, authToken, treeName, value, im
         <TreeMark base="ts-tree-mark" name={treeName} icon={shownIcon} image={shownImage} />
         <div className="ts-visual-meta">
           <strong>{treeName || t('Votre arbre')}</strong>
-          <span>{t('Comme dans vos menus et sur la page de la famille')}</span>
         </div>
       </div>
 

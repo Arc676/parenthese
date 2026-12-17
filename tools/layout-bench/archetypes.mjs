@@ -216,4 +216,24 @@ export const archetypes = [
       filiations: [L('GA', 'uA'), L('GB', 'uB'), L('GC', 'uC'), L('GD', 'uD'), L('F', 'uAB'), L('M', 'uCD'), L('Kid', 'uFM')],
     },
   },
+  {
+    slug: 'belle-famille-arriere-petit-fils',
+    note: "A, au bout de sa fratrie, a un fils B qui épouse Bw : la mère de Bw se pose sur la rangée de A. A va au bout de sa fratrie de ce côté-là, sa sœur Sa de l'autre (arbre réel, 07/12).",
+    reference: 'G3',
+    graph: {
+      persons: ids(['Ai', 'Sa', 'A', 'B', 'Bw', 'BwM', 'C', 'Ct', 'D1', 'E1', 'E2', 'F1', 'F2', 'G1', 'G2', 'G3']),
+      unions: [U('uB', 'B', 'Bw')],
+      filiations: [D('A', 'Ai', 1), D('Sa', 'Ai', 2), D('B', 'A'), D('Bw', 'BwM'), L('C', 'uB', 1), L('Ct', 'uB', 2), D('D1', 'C'), D('E1', 'D1', 1), D('E2', 'D1', 2), D('F1', 'E1', 1), D('F2', 'E1', 2), D('G1', 'E2', 1), D('G2', 'E2', 2), D('G3', 'E2', 3)],
+    },
+  },
+  {
+    slug: 'sablier-fratrie-conjoint',
+    note: "Les deux parents de Kid ont leurs familles : la famille du père (AGM2) remonte jusqu'à la rangée de GFp, dont la sœur Tante reste à côté de lui, AGM2 au-delà (arbre réel, 07/12).",
+    reference: 'Kid',
+    graph: {
+      persons: ids(['Kid', 'M', 'F', 'GF', 'GM2', 'AGM2', 'GFm', 'GFp', 'AA', 'Tante', 'BB', 'CC']),
+      unions: [U('uGF', 'GFm', 'GFp')],
+      filiations: [D('Kid', 'M'), D('Kid', 'F'), D('M', 'GF'), D('F', 'GM2'), D('GM2', 'AGM2'), L('GF', 'uGF'), D('GFp', 'AA', 1), D('Tante', 'AA', 2), D('GFm', 'BB'), D('BB', 'CC')],
+    },
+  },
 ]

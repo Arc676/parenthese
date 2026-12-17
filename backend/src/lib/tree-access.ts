@@ -43,7 +43,7 @@ export function signMediaToken(app: FastifyInstance, treeId: string, actor: NonN
     kind: 'media',
     sub: `media:${treeId}`,
     treeId,
-    ...(actor.kind === 'user' ? { userId: actor.userId } : { accessVersion: actor.accessVersion }),
+    ...(actor.kind === 'user' ? { userId: actor.userId } : { accessVersion: actor.accessVersion, ...(actor.askId ? { askId: actor.askId } : {}) }),
   }
   return app.jwt.sign(payload, { expiresIn: MEDIA_TOKEN_TTL })
 }

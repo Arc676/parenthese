@@ -72,7 +72,7 @@ describe.skipIf(!TEST_DB)('miniature d’une vidéo YouTube, vraie base', () => 
     const tree = await call('POST', '/trees', owner.token, { name: 'Arbre de démo', slug: `miniature-${run}`, visitorPassword: 'partage-demo-1', contributorPassword: 'partage-demo-1' })
     expect(tree.status).toBe(201)
     treeId = tree.body.tree?.id ?? tree.body.id
-    const person = await call('POST', `/trees/${treeId}/persons`, owner.token, { firstName: 'Odette', lastName: 'Duval' })
+    const person = await call('POST', `/trees/${treeId}/persons`, owner.token, { firstName: 'Odette', lastName: 'Duval', isDeceased: true })
     expect(person.status).toBe(201)
     personId = person.body.person?.id ?? person.body.id
     member = await account('membre')
@@ -139,12 +139,12 @@ describe.skipIf(!TEST_DB)('miniature d’une vidéo YouTube, vraie base', () => 
     expect((await stored(mediaId))?.thumbPath).toBeTruthy()
   })
 
-  it("pas de miniature pour une photo, et rien n'est demandé à YouTube", async () => {
+  it("une photo a sa miniature, faite sur place : rien n'est demandé à YouTube", async () => {
     const sent = await call('POST', `/trees/${treeId}/persons/${personId}/media`, owner.token, {
       type: 'photo', fileName: 'photo.png', mimeType: 'image/png', sizeBytes: Buffer.from(PIXEL, 'base64').length, dataBase64: PIXEL,
     })
     expect(sent.status).toBe(201)
-    expect((await thumbnail(sent.body.media.id, owner.token)).status).toBe(404)
+    expect((await thumbnail(sent.body.media.id, owner.token)).status).toBe(200)
     expect(fetchMock).not.toHaveBeenCalled()
   })
 

@@ -1,0 +1,963 @@
+{
+  "date": "2026-12-07",
+  "commit": "e1673de",
+  "scope": "frontend/src (*.css, *.js, *.jsx; tests and the generated tokens.css and tokens.js excluded)",
+  "summary": {
+    "files": 301,
+    "cssFiles": 52,
+    "cssLines": 4870,
+    "tokens": 148,
+    "tokenUses": 3492,
+    "total": {
+      "color": 0,
+      "fontSize": 0,
+      "radius": 0,
+      "spacing": 0,
+      "shadow": 0
+    },
+    "distinct": {
+      "color": 0,
+      "fontSize": 0,
+      "radius": 0,
+      "spacing": 0,
+      "shadow": 0
+    },
+    "colorsInCss": 0,
+    "colorsInJs": 0,
+    "distinctColorsInCss": 0,
+    "colorGroups": 0,
+    "colorsMatchingToken": 0
+  },
+  "tokens": [
+    {
+      "name": "--pz-fondu-haut",
+      "value": "1",
+      "file": "frontend/src/styles/defilement.css",
+      "color": null
+    },
+    {
+      "name": "--pz-fondu-bas",
+      "value": "1",
+      "file": "frontend/src/styles/defilement.css",
+      "color": null
+    },
+    {
+      "name": "--pz-apercu-colle",
+      "value": "1",
+      "file": "frontend/src/styles/defilement.css",
+      "color": null
+    },
+    {
+      "name": "--pz-fondu-y",
+      "value": "-8px",
+      "file": "frontend/src/styles/defilement.css",
+      "color": null
+    },
+    {
+      "name": "--pz-fondu-y-bas",
+      "value": "-10px",
+      "file": "frontend/src/styles/defilement.css",
+      "color": null
+    },
+    {
+      "name": "--pz-fondu-x",
+      "value": "8px",
+      "file": "frontend/src/styles/defilement.css",
+      "color": null
+    },
+    {
+      "name": "--pz-fondu-fond",
+      "value": "radial-gradient(circle at 50% 0%, var(--pz-a50), transparent 60%) fixed, var(--pz-bg)",
+      "file": "frontend/src/styles/defilement.css",
+      "color": null
+    },
+    {
+      "name": "--pz-bg",
+      "value": "#fbfaf7",
+      "file": "frontend/src/styles/tokens.css",
+      "color": "#fbfaf7"
+    },
+    {
+      "name": "--pz-surface",
+      "value": "#ffffff",
+      "file": "frontend/src/styles/tokens.css",
+      "color": "#ffffff"
+    },
+    {
+      "name": "--pz-sunken",
+      "value": "#f2eee8",
+      "file": "frontend/src/styles/tokens.css",
+      "color": "#f2eee8"
+    },
+    {
+      "name": "--pz-glass",
+      "value": "rgba(255, 255, 255, .92)",
+      "file": "frontend/src/styles/tokens.css",
+      "color": "#ffffffeb"
+    },
+    {
+      "name": "--pz-scrim",
+      "value": "rgba(42, 38, 34, .4)",
+      "file": "frontend/src/styles/tokens.css",
+      "color": "#2a262266"
+    },
+    {
+      "name": "--pz-ink",
+      "value": "#2a2622",
+      "file": "frontend/src/styles/tokens.css",
+      "color": "#2a2622"
+    },
+    {
+      "name": "--pz-ink-2",
+      "value": "#4f4841",
+      "file": "frontend/src/styles/tokens.css",
+      "color": "#4f4841"
+    },
+    {
+      "name": "--pz-muted",
+      "value": "#6b645d",
+      "file": "frontend/src/styles/tokens.css",
+      "color": "#6b645d"
+    },
+    {
+      "name": "--pz-faint",
+      "value": "#9a948d",
+      "file": "frontend/src/styles/tokens.css",
+      "color": "#9a948d"
+    },
+    {
+      "name": "--pz-ink-hover",
+      "value": "#3d3731",
+      "file": "frontend/src/styles/tokens.css",
+      "color": "#3d3731"
+    },
+    {
+      "name": "--pz-line",
+      "value": "#ebe6df",
+      "file": "frontend/src/styles/tokens.css",
+      "color": "#ebe6df"
+    },
+    {
+      "name": "--pz-line-soft",
+      "value": "#f2eee8",
+      "file": "frontend/src/styles/tokens.css",
+      "color": "#f2eee8"
+    },
+    {
+      "name": "--pz-line-strong",
+      "value": "#d6cec3",
+      "file": "frontend/src/styles/tokens.css",
+      "color": "#d6cec3"
+    },
+    {
+      "name": "--pz-a50",
+      "value": "#fcf3ef",
+      "file": "frontend/src/styles/tokens.css",
+      "color": "#fcf3ef"
+    },
+    {
+      "name": "--pz-a100",
+      "value": "#f8e4db",
+      "file": "frontend/src/styles/tokens.css",
+      "color": "#f8e4db"
+    },
+    {
+      "name": "--pz-a200",
+      "value": "#f4d6c9",
+      "file": "frontend/src/styles/tokens.css",
+      "color": "#f4d6c9"
+    },
+    {
+      "name": "--pz-a300",
+      "value": "#edb6a4",
+      "file": "frontend/src/styles/tokens.css",
+      "color": "#edb6a4"
+    },
+    {
+      "name": "--pz-a500",
+      "value": "#d2694a",
+      "file": "frontend/src/styles/tokens.css",
+      "color": "#d2694a"
+    },
+    {
+      "name": "--pz-a700",
+      "value": "#93402a",
+      "file": "frontend/src/styles/tokens.css",
+      "color": "#93402a"
+    },
+    {
+      "name": "--pz-a800",
+      "value": "#7a3421",
+      "file": "frontend/src/styles/tokens.css",
+      "color": "#7a3421"
+    },
+    {
+      "name": "--pz-danger",
+      "value": "#b3261e",
+      "file": "frontend/src/styles/tokens.css",
+      "color": "#b3261e"
+    },
+    {
+      "name": "--pz-danger-bg",
+      "value": "#fbeae8",
+      "file": "frontend/src/styles/tokens.css",
+      "color": "#fbeae8"
+    },
+    {
+      "name": "--pz-danger-strong",
+      "value": "#93201a",
+      "file": "frontend/src/styles/tokens.css",
+      "color": "#93201a"
+    },
+    {
+      "name": "--pz-danger-border",
+      "value": "#f1c9c4",
+      "file": "frontend/src/styles/tokens.css",
+      "color": "#f1c9c4"
+    },
+    {
+      "name": "--pz-success",
+      "value": "#2f6e3a",
+      "file": "frontend/src/styles/tokens.css",
+      "color": "#2f6e3a"
+    },
+    {
+      "name": "--pz-success-bg",
+      "value": "#e6f2e4",
+      "file": "frontend/src/styles/tokens.css",
+      "color": "#e6f2e4"
+    },
+    {
+      "name": "--pz-success-border",
+      "value": "#b9d8b2",
+      "file": "frontend/src/styles/tokens.css",
+      "color": "#b9d8b2"
+    },
+    {
+      "name": "--pz-success-border-soft",
+      "value": "#cfe3cb",
+      "file": "frontend/src/styles/tokens.css",
+      "color": "#cfe3cb"
+    },
+    {
+      "name": "--pz-success-mark",
+      "value": "#7fae74",
+      "file": "frontend/src/styles/tokens.css",
+      "color": "#7fae74"
+    },
+    {
+      "name": "--pz-warning",
+      "value": "#7a5600",
+      "file": "frontend/src/styles/tokens.css",
+      "color": "#7a5600"
+    },
+    {
+      "name": "--pz-warning-bg",
+      "value": "#fff1d6",
+      "file": "frontend/src/styles/tokens.css",
+      "color": "#fff1d6"
+    },
+    {
+      "name": "--pz-warning-border",
+      "value": "#ecd29a",
+      "file": "frontend/src/styles/tokens.css",
+      "color": "#ecd29a"
+    },
+    {
+      "name": "--pz-warning-mark",
+      "value": "#e0b25a",
+      "file": "frontend/src/styles/tokens.css",
+      "color": "#e0b25a"
+    },
+    {
+      "name": "--pz-media-badge-bg",
+      "value": "rgba(42, 38, 34, .75)",
+      "file": "frontend/src/styles/tokens.css",
+      "color": "#2a2622bf"
+    },
+    {
+      "name": "--pz-link",
+      "value": "#93402a",
+      "file": "frontend/src/styles/tokens.css",
+      "color": "#93402a"
+    },
+    {
+      "name": "--pz-focus",
+      "value": "#d2694a",
+      "file": "frontend/src/styles/tokens.css",
+      "color": "#d2694a"
+    },
+    {
+      "name": "--pz-tree-thread",
+      "value": "#e3a590",
+      "file": "frontend/src/styles/tokens.css",
+      "color": "#e3a590"
+    },
+    {
+      "name": "--pz-tree-knot",
+      "value": "#d2694a",
+      "file": "frontend/src/styles/tokens.css",
+      "color": "#d2694a"
+    },
+    {
+      "name": "--pz-tree-empty",
+      "value": "#d6cec3",
+      "file": "frontend/src/styles/tokens.css",
+      "color": "#d6cec3"
+    },
+    {
+      "name": "--pz-birthday",
+      "value": "#b4532f",
+      "file": "frontend/src/styles/tokens.css",
+      "color": "#b4532f"
+    },
+    {
+      "name": "--pz-serif",
+      "value": "'Newsreader', 'Georgia', 'Times New Roman', serif",
+      "file": "frontend/src/styles/tokens.css",
+      "color": null
+    },
+    {
+      "name": "--pz-sans",
+      "value": "'DM Sans', system-ui, -apple-system, sans-serif",
+      "file": "frontend/src/styles/tokens.css",
+      "color": null
+    },
+    {
+      "name": "--pz-ease",
+      "value": "cubic-bezier(.23, 1, .32, 1)",
+      "file": "frontend/src/styles/tokens.css",
+      "color": null
+    },
+    {
+      "name": "--pz-ease-drawer",
+      "value": "cubic-bezier(.32, .72, 0, 1)",
+      "file": "frontend/src/styles/tokens.css",
+      "color": null
+    },
+    {
+      "name": "--pz-text-badge",
+      "value": ".75rem",
+      "file": "frontend/src/styles/tokens.css",
+      "color": null
+    },
+    {
+      "name": "--pz-text-meta",
+      "value": ".875rem",
+      "file": "frontend/src/styles/tokens.css",
+      "color": null
+    },
+    {
+      "name": "--pz-text-label",
+      "value": ".875rem",
+      "file": "frontend/src/styles/tokens.css",
+      "color": null
+    },
+    {
+      "name": "--pz-text-body",
+      "value": "1rem",
+      "file": "frontend/src/styles/tokens.css",
+      "color": null
+    },
+    {
+      "name": "--pz-text-button",
+      "value": "1rem",
+      "file": "frontend/src/styles/tokens.css",
+      "color": null
+    },
+    {
+      "name": "--pz-text-name",
+      "value": "1.125rem",
+      "file": "frontend/src/styles/tokens.css",
+      "color": null
+    },
+    {
+      "name": "--pz-text-heading",
+      "value": "1.25rem",
+      "file": "frontend/src/styles/tokens.css",
+      "color": null
+    },
+    {
+      "name": "--pz-text-title-compact",
+      "value": "1.5rem",
+      "file": "frontend/src/styles/tokens.css",
+      "color": null
+    },
+    {
+      "name": "--pz-text-title",
+      "value": "1.875rem",
+      "file": "frontend/src/styles/tokens.css",
+      "color": null
+    },
+    {
+      "name": "--pz-font-size-display",
+      "value": "2.25rem",
+      "file": "frontend/src/styles/tokens.css",
+      "color": null
+    },
+    {
+      "name": "--pz-font-size-title-fluid",
+      "value": "clamp(var(--pz-text-title-compact), 6vw, var(--pz-text-title))",
+      "file": "frontend/src/styles/tokens.css",
+      "color": null
+    },
+    {
+      "name": "--pz-font-size-display-fluid",
+      "value": "clamp(var(--pz-text-title), 7vw, var(--pz-font-size-display))",
+      "file": "frontend/src/styles/tokens.css",
+      "color": null
+    },
+    {
+      "name": "--pz-space-2",
+      "value": "2px",
+      "file": "frontend/src/styles/tokens.css",
+      "color": null
+    },
+    {
+      "name": "--pz-space-4",
+      "value": "4px",
+      "file": "frontend/src/styles/tokens.css",
+      "color": null
+    },
+    {
+      "name": "--pz-space-8",
+      "value": "8px",
+      "file": "frontend/src/styles/tokens.css",
+      "color": null
+    },
+    {
+      "name": "--pz-space-12",
+      "value": "12px",
+      "file": "frontend/src/styles/tokens.css",
+      "color": null
+    },
+    {
+      "name": "--pz-space-16",
+      "value": "16px",
+      "file": "frontend/src/styles/tokens.css",
+      "color": null
+    },
+    {
+      "name": "--pz-space-20",
+      "value": "20px",
+      "file": "frontend/src/styles/tokens.css",
+      "color": null
+    },
+    {
+      "name": "--pz-space-24",
+      "value": "24px",
+      "file": "frontend/src/styles/tokens.css",
+      "color": null
+    },
+    {
+      "name": "--pz-space-32",
+      "value": "32px",
+      "file": "frontend/src/styles/tokens.css",
+      "color": null
+    },
+    {
+      "name": "--pz-space-40",
+      "value": "40px",
+      "file": "frontend/src/styles/tokens.css",
+      "color": null
+    },
+    {
+      "name": "--pz-space-48",
+      "value": "48px",
+      "file": "frontend/src/styles/tokens.css",
+      "color": null
+    },
+    {
+      "name": "--pz-space-64",
+      "value": "64px",
+      "file": "frontend/src/styles/tokens.css",
+      "color": null
+    },
+    {
+      "name": "--pz-radius-sheet",
+      "value": "22px",
+      "file": "frontend/src/styles/tokens.css",
+      "color": null
+    },
+    {
+      "name": "--pz-radius-card",
+      "value": "14px",
+      "file": "frontend/src/styles/tokens.css",
+      "color": null
+    },
+    {
+      "name": "--pz-radius-control",
+      "value": "10px",
+      "file": "frontend/src/styles/tokens.css",
+      "color": null
+    },
+    {
+      "name": "--pz-radius-inner",
+      "value": "4px",
+      "file": "frontend/src/styles/tokens.css",
+      "color": null
+    },
+    {
+      "name": "--pz-radius-pill",
+      "value": "999px",
+      "file": "frontend/src/styles/tokens.css",
+      "color": null
+    },
+    {
+      "name": "--pz-radius-round",
+      "value": "50%",
+      "file": "frontend/src/styles/tokens.css",
+      "color": null
+    },
+    {
+      "name": "--pz-radius-portrait",
+      "value": "24%",
+      "file": "frontend/src/styles/tokens.css",
+      "color": null
+    },
+    {
+      "name": "--pz-r-s",
+      "value": "10px",
+      "file": "frontend/src/styles/tokens.css",
+      "color": null
+    },
+    {
+      "name": "--pz-r-m",
+      "value": "14px",
+      "file": "frontend/src/styles/tokens.css",
+      "color": null
+    },
+    {
+      "name": "--pz-r-l",
+      "value": "22px",
+      "file": "frontend/src/styles/tokens.css",
+      "color": null
+    },
+    {
+      "name": "--pz-ring-focus",
+      "value": "0 0 0 3px #f8e4db",
+      "file": "frontend/src/styles/tokens.css",
+      "color": null
+    },
+    {
+      "name": "--pz-ring-selected",
+      "value": "0 0 0 2px #edb6a4",
+      "file": "frontend/src/styles/tokens.css",
+      "color": null
+    },
+    {
+      "name": "--pz-ring-chosen",
+      "value": "0 0 0 2px #d2694a",
+      "file": "frontend/src/styles/tokens.css",
+      "color": null
+    },
+    {
+      "name": "--pz-ring-error",
+      "value": "0 0 0 3px #fbeae8",
+      "file": "frontend/src/styles/tokens.css",
+      "color": null
+    },
+    {
+      "name": "--pz-ring-line",
+      "value": "0 0 0 1px #ebe6df",
+      "file": "frontend/src/styles/tokens.css",
+      "color": null
+    },
+    {
+      "name": "--pz-ring-image",
+      "value": "0 0 0 1px rgba(42, 38, 34, .06)",
+      "file": "frontend/src/styles/tokens.css",
+      "color": null
+    },
+    {
+      "name": "--pz-ring-accent",
+      "value": "0 0 0 1px #edb6a4",
+      "file": "frontend/src/styles/tokens.css",
+      "color": null
+    },
+    {
+      "name": "--pz-ring-accent-soft",
+      "value": "0 0 0 1px #f4d6c9",
+      "file": "frontend/src/styles/tokens.css",
+      "color": null
+    },
+    {
+      "name": "--pz-ring-success",
+      "value": "0 0 0 1px #cfe3cb",
+      "file": "frontend/src/styles/tokens.css",
+      "color": null
+    },
+    {
+      "name": "--pz-ring-warning",
+      "value": "0 0 0 1px #ecd29a",
+      "file": "frontend/src/styles/tokens.css",
+      "color": null
+    },
+    {
+      "name": "--pz-ring-danger",
+      "value": "0 0 0 1px #f1c9c4",
+      "file": "frontend/src/styles/tokens.css",
+      "color": null
+    },
+    {
+      "name": "--pz-ring-inset-line",
+      "value": "inset 0 0 0 1px #ebe6df",
+      "file": "frontend/src/styles/tokens.css",
+      "color": null
+    },
+    {
+      "name": "--pz-ring-inset-accent",
+      "value": "inset 0 0 0 1px #edb6a4",
+      "file": "frontend/src/styles/tokens.css",
+      "color": null
+    },
+    {
+      "name": "--pz-ring-inset-accent-soft",
+      "value": "inset 0 0 0 1px #f8e4db",
+      "file": "frontend/src/styles/tokens.css",
+      "color": null
+    },
+    {
+      "name": "--pz-ring-inset-chosen",
+      "value": "inset 0 0 0 2px #d2694a",
+      "file": "frontend/src/styles/tokens.css",
+      "color": null
+    },
+    {
+      "name": "--pz-shadow",
+      "value": "0 1px 2px rgba(42, 38, 34, .05), 0 8px 24px rgba(42, 38, 34, .07)",
+      "file": "frontend/src/styles/tokens.css",
+      "color": null
+    },
+    {
+      "name": "--pz-shadow-lg",
+      "value": "0 30px 80px rgba(42, 38, 34, .22), 0 2px 6px rgba(42, 38, 34, .06)",
+      "file": "frontend/src/styles/tokens.css",
+      "color": null
+    },
+    {
+      "name": "--pz-z-index-modal",
+      "value": "2000",
+      "file": "frontend/src/styles/tokens.css",
+      "color": null
+    },
+    {
+      "name": "--pz-z-index-modal-nested",
+      "value": "2400",
+      "file": "frontend/src/styles/tokens.css",
+      "color": null
+    },
+    {
+      "name": "--pz-button-height",
+      "value": "46px",
+      "file": "frontend/src/styles/tokens.css",
+      "color": null
+    },
+    {
+      "name": "--pz-button-height-small",
+      "value": "36px",
+      "file": "frontend/src/styles/tokens.css",
+      "color": null
+    },
+    {
+      "name": "--pz-button-radius",
+      "value": "999px",
+      "file": "frontend/src/styles/tokens.css",
+      "color": null
+    },
+    {
+      "name": "--pz-button-height-large",
+      "value": "54px",
+      "file": "frontend/src/styles/tokens.css",
+      "color": null
+    },
+    {
+      "name": "--pz-field-height",
+      "value": "46px",
+      "file": "frontend/src/styles/tokens.css",
+      "color": null
+    },
+    {
+      "name": "--pz-field-radius",
+      "value": "10px",
+      "file": "frontend/src/styles/tokens.css",
+      "color": null
+    },
+    {
+      "name": "--pz-field-icon-inset",
+      "value": "38px",
+      "file": "frontend/src/styles/tokens.css",
+      "color": null
+    },
+    {
+      "name": "--pz-sheet-radius-docked",
+      "value": "26px",
+      "file": "frontend/src/styles/tokens.css",
+      "color": null
+    },
+    {
+      "name": "--pz-sheet-underlay",
+      "value": "0 40px 0 #ffffff",
+      "file": "frontend/src/styles/tokens.css",
+      "color": null
+    },
+    {
+      "name": "--pz-modal-border",
+      "value": "1px solid #ebe6df",
+      "file": "frontend/src/styles/tokens.css",
+      "color": null
+    },
+    {
+      "name": "--pz-settings-width",
+      "value": "880px",
+      "file": "frontend/src/styles/tokens.css",
+      "color": null
+    },
+    {
+      "name": "--pz-settings-height",
+      "value": "720px",
+      "file": "frontend/src/styles/tokens.css",
+      "color": null
+    },
+    {
+      "name": "--pz-control-height-compact",
+      "value": "40px",
+      "file": "frontend/src/styles/tokens.css",
+      "color": null
+    },
+    {
+      "name": "--pz-control-hit-target",
+      "value": "44px",
+      "file": "frontend/src/styles/tokens.css",
+      "color": null
+    },
+    {
+      "name": "--pz-row-height",
+      "value": "58px",
+      "file": "frontend/src/styles/tokens.css",
+      "color": null
+    },
+    {
+      "name": "--pz-scrollbar-gutter",
+      "value": "10px",
+      "file": "frontend/src/styles/tokens.css",
+      "color": null
+    },
+    {
+      "name": "--pz-scrollbar-thickness",
+      "value": "2px",
+      "file": "frontend/src/styles/tokens.css",
+      "color": null
+    },
+    {
+      "name": "--pz-scrollbar-inset",
+      "value": "10px",
+      "file": "frontend/src/styles/tokens.css",
+      "color": null
+    },
+    {
+      "name": "--pz-scrollbar-thumb-length",
+      "value": "52px",
+      "file": "frontend/src/styles/tokens.css",
+      "color": null
+    },
+    {
+      "name": "--pz-scrollbar-thumb",
+      "value": "#edb6a4",
+      "file": "frontend/src/styles/tokens.css",
+      "color": "#edb6a4"
+    },
+    {
+      "name": "--pz-scrollbar-thumb-hover",
+      "value": "#d2694a",
+      "file": "frontend/src/styles/tokens.css",
+      "color": "#d2694a"
+    },
+    {
+      "name": "--pz-person-card-width",
+      "value": "400px",
+      "file": "frontend/src/styles/tokens.css",
+      "color": null
+    },
+    {
+      "name": "--pz-person-card-clearance",
+      "value": "424px",
+      "file": "frontend/src/styles/tokens.css",
+      "color": null
+    },
+    {
+      "name": "--pz-navbar-clearance",
+      "value": "88px",
+      "file": "frontend/src/styles/tokens.css",
+      "color": null
+    },
+    {
+      "name": "--pz-navbar-clearance-compact",
+      "value": "78px",
+      "file": "frontend/src/styles/tokens.css",
+      "color": null
+    },
+    {
+      "name": "--pz-topbar-clearance-compact",
+      "value": "68px",
+      "file": "frontend/src/styles/tokens.css",
+      "color": null
+    },
+    {
+      "name": "--pz-annot-terracotta",
+      "value": "#93402a",
+      "file": "frontend/src/styles/tokens.css",
+      "color": "#93402a"
+    },
+    {
+      "name": "--pz-annot-ink",
+      "value": "#2a2622",
+      "file": "frontend/src/styles/tokens.css",
+      "color": "#2a2622"
+    },
+    {
+      "name": "--pz-annot-red",
+      "value": "#c0392b",
+      "file": "frontend/src/styles/tokens.css",
+      "color": "#c0392b"
+    },
+    {
+      "name": "--pz-annot-blue",
+      "value": "#2980b9",
+      "file": "frontend/src/styles/tokens.css",
+      "color": "#2980b9"
+    },
+    {
+      "name": "--pz-annot-green",
+      "value": "#27ae60",
+      "file": "frontend/src/styles/tokens.css",
+      "color": "#27ae60"
+    },
+    {
+      "name": "--pz-annot-amber",
+      "value": "#f39c12",
+      "file": "frontend/src/styles/tokens.css",
+      "color": "#f39c12"
+    },
+    {
+      "name": "--pz-annot-violet",
+      "value": "#8e44ad",
+      "file": "frontend/src/styles/tokens.css",
+      "color": "#8e44ad"
+    },
+    {
+      "name": "--pz-annot-navy",
+      "value": "#2c3e50",
+      "file": "frontend/src/styles/tokens.css",
+      "color": "#2c3e50"
+    },
+    {
+      "name": "--pz-annot-text-size",
+      "value": "18",
+      "file": "frontend/src/styles/tokens.css",
+      "color": null
+    },
+    {
+      "name": "--pz-annot-sticker-size",
+      "value": "40",
+      "file": "frontend/src/styles/tokens.css",
+      "color": null
+    },
+    {
+      "name": "--pz-tree-canvas-unknown-border",
+      "value": "#a2a09d",
+      "file": "frontend/src/styles/tokens.css",
+      "color": "#a2a09d"
+    },
+    {
+      "name": "--pz-tree-canvas-unknown-mark",
+      "value": "#c0bebb",
+      "file": "frontend/src/styles/tokens.css",
+      "color": "#c0bebb"
+    },
+    {
+      "name": "--pz-face-marker-ring",
+      "value": "0 0 0 1px rgba(42, 38, 34, .18)",
+      "file": "frontend/src/styles/tokens.css",
+      "color": null
+    },
+    {
+      "name": "--pz-face-marker-ring-hot",
+      "value": "0 0 0 1px rgba(42, 38, 34, .25), 0 0 0 4px rgba(255, 255, 255, .25)",
+      "file": "frontend/src/styles/tokens.css",
+      "color": null
+    },
+    {
+      "name": "--pz-face-marker-ring-active",
+      "value": "0 0 0 3px rgba(210, 105, 74, .35)",
+      "file": "frontend/src/styles/tokens.css",
+      "color": null
+    },
+    {
+      "name": "--pz-portrait-crop-mask",
+      "value": "0 0 0 999px rgba(42, 38, 34, .55), inset 0 0 0 1px rgba(255, 255, 255, .75)",
+      "file": "frontend/src/styles/tokens.css",
+      "color": null
+    },
+    {
+      "name": "--pz-portrait-crop-mask-polaroid",
+      "value": "0 0 0 7px #ffffff, 0 0 0 999px rgba(42, 38, 34, .55)",
+      "file": "frontend/src/styles/tokens.css",
+      "color": null
+    },
+    {
+      "name": "--pz-media-viewer-stage",
+      "value": "#191817",
+      "file": "frontend/src/styles/tokens.css",
+      "color": "#191817"
+    },
+    {
+      "name": "--pz-media-viewer-vignette",
+      "value": "inset 0 0 40px rgba(42, 38, 34, .2)",
+      "file": "frontend/src/styles/tokens.css",
+      "color": null
+    }
+  ],
+  "colorGroups": [],
+  "fontSizes": [],
+  "radii": [],
+  "spacing": [],
+  "shadows": [],
+  "perFile": [],
+  "occurrences": [],
+  "exceptions": [
+    {
+      "kind": "color",
+      "raw": "#EA4335",
+      "value": "#ea4335",
+      "file": "frontend/src/components/ProviderButton.jsx",
+      "line": 10,
+      "reason": "Google logo: its colours are set by Google's brand guidelines, not by the art direction."
+    },
+    {
+      "kind": "color",
+      "raw": "#4285F4",
+      "value": "#4285f4",
+      "file": "frontend/src/components/ProviderButton.jsx",
+      "line": 11,
+      "reason": "Google logo: its colours are set by Google's brand guidelines, not by the art direction."
+    },
+    {
+      "kind": "color",
+      "raw": "#FBBC05",
+      "value": "#fbbc05",
+      "file": "frontend/src/components/ProviderButton.jsx",
+      "line": 12,
+      "reason": "Google logo: its colours are set by Google's brand guidelines, not by the art direction."
+    },
+    {
+      "kind": "color",
+      "raw": "#34A853",
+      "value": "#34a853",
+      "file": "frontend/src/components/ProviderButton.jsx",
+      "line": 13,
+      "reason": "Google logo: its colours are set by Google's brand guidelines, not by the art direction."
+    }
+  ],
+  "unusedExceptions": []
+}

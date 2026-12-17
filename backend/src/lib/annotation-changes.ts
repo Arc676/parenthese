@@ -1,3 +1,6 @@
+import { readdir } from 'node:fs/promises'
+import path from 'node:path'
+
 import { Prisma, type PrismaClient } from '../generated/prisma/client.js'
 import { z } from 'zod'
 
@@ -172,6 +175,23 @@ async function photosInPendingProposals(db: Db, treeId: string, excludeSessionId
     if (photoId) cited.add(photoId)
   }
   return cited
+}
+
+// Photos des annotations supprimées que plus rien ne cite (annotation vivante, proposition en attente) : leurs
+// fichiers, chemins relatifs au stockage, à effacer une fois la transaction validée
+export async function releaseDeletedAnnotationPhotos(db: Db, storageRoot: string, treeId: string, annotationIds: string[]): Promise<string[]> {
+  if (annotationIds.length === 0) return []
+  const deleted = await db.annotation.findMany({ where: { treeId, id: { in: annotationIds }, type: 'photo' }, select: { content: true } })
+  const photoIds = new Set(deleted.map((annotation) => annotationPhotoId(annotation, treeId)).filter((id): id is string => Boolean(id)))
+  if (photoIds.size === 0) return []
+  const live = await db.annotation.findMany({ where: { treeId, deletedAt: null, type: 'photo' }, select: { content: true } })
+  for (const annotation of live) photoIds.delete(annotationPhotoId(annotation, treeId) ?? '')
+  for (const photoId of await photosInPendingProposals(db, treeId)) photoIds.delete(photoId)
+  if (photoIds.size === 0) return []
+  const names = await readdir(path.resolve(storageRoot, treeId, 'annotation-photos')).catch(() => [] as string[])
+  return names
+    .filter((name) => photoIds.has(name.slice(0, name.lastIndexOf('.'))))
+    .map((name) => path.posix.join(treeId, 'annotation-photos', name))
 }
 
 // Photos d'une famille refusées pendant une relecture : effacées si leur ligne d'attente existe encore (une

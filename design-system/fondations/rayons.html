@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="fr" data-lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Parenthèse · &lt;span lang=&quot;en&quot;&gt;Radii&lt;/span&gt;&lt;span lang=&quot;fr&quot;&gt;Rayons&lt;/span&gt;</title>
+<link rel="stylesheet" href="../../frontend/src/assets/fonts/fonts.css">
+<style>
+:root { --bg:#fbfaf7; --surface:#fff; --ink:#2a2622; --ink2:#4f4841; --muted:#6b645d; --faint:#9a948d; --line:#ebe6df; --soft:#f2eee8;
+  --a50:#fcf3ef; --a100:#f8e4db; --a300:#edb6a4; --a500:#d2694a; --a700:#93402a; --ok:#2f6e3a; --okbg:#e6f2e4; --ko:#b3261e; --kobg:#fbeae8;
+  --serif:'Newsreader', Georgia, serif; --sans:'DM Sans', system-ui, sans-serif; }
+* { box-sizing:border-box; }
+html[data-lang="en"] [lang="fr"], html[data-lang="fr"] [lang="en"] { display:none; }
+body { margin:0; background:var(--bg); color:var(--ink); font:400 15px/1.5 var(--sans); }
+main { max-width:1240px; margin:0 auto; padding:40px 24px 96px; }
+header.top { display:flex; justify-content:space-between; gap:24px; align-items:flex-start; flex-wrap:wrap; }
+h1 { font:400 38px/1.1 var(--serif); margin:0 0 6px; letter-spacing:-.01em; }
+h2 { font:400 26px/1.2 var(--serif); margin:52px 0 6px; }
+h3 { font:500 13px/1.3 var(--sans); letter-spacing:.08em; text-transform:uppercase; color:var(--muted); margin:28px 0 10px; }
+p { margin:0; }
+.lede { color:var(--ink2); max-width:72ch; }
+.note { color:var(--muted); font-size:13px; margin-top:6px; max-width:80ch; }
+code { font:12px/1.3 ui-monospace, Consolas, monospace; }
+small { color:var(--muted); }
+.langs button { font:500 13px var(--sans); border:1px solid var(--line); background:var(--surface); color:var(--ink2); padding:6px 12px; border-radius:999px; cursor:pointer; }
+html[data-lang="en"] .langs [data-l="en"], html[data-lang="fr"] .langs [data-l="fr"] { background:var(--ink); color:#fff; border-color:var(--ink); }
+.reco { margin-top:24px; border:1px solid var(--a300); background:var(--a50); border-radius:14px; padding:16px 18px; display:grid; gap:6px; }
+.reco b { font-weight:500; color:var(--a700); }
+.cand { border-top:1px solid var(--line); margin-top:48px; padding-top:8px; }
+.cand h2 { display:flex; gap:12px; align-items:baseline; flex-wrap:wrap; }
+.cand h2 .id { font:500 13px var(--sans); color:#fff; background:var(--ink); border-radius:999px; padding:3px 10px; }
+.cand h2 .rec { font:500 12px var(--sans); color:var(--a700); background:var(--a100); border-radius:999px; padding:3px 10px; }
+.cols { display:grid; grid-template-columns:repeat(auto-fit, minmax(320px, 1fr)); gap:20px; align-items:start; }
+.panel { background:var(--surface); border:1px solid var(--line); border-radius:14px; padding:18px; }
+.bars { list-style:none; margin:16px 0 0; padding:0; display:grid; gap:4px; }
+.bars li { display:grid; grid-template-columns:minmax(110px, 220px) 1fr 40px; gap:12px; align-items:center; }
+.bar { height:8px; background:var(--soft); border-radius:99px; overflow:hidden; }
+.bar i { display:block; height:100%; background:var(--a700); border-radius:99px; }
+.bars b { text-align:right; font-weight:500; font-size:13px; }
+table { border-collapse:collapse; width:100%; font-size:13px; }
+th, td { text-align:left; padding:5px 8px; border-bottom:1px solid var(--soft); vertical-align:middle; }
+th { font-weight:500; color:var(--muted); }
+td.n, th.n { text-align:right; }
+.same { color:var(--ok); }
+.moved { color:var(--a700); }
+a { color:var(--a700); text-underline-offset:3px; }
+.retour { color:var(--ink2); }
+.pill { display:inline-block; font:500 11px/1 var(--sans); padding:4px 7px; border-radius:999px; }
+.pass { background:var(--okbg); color:var(--ok); }
+.fail { background:var(--kobg); color:var(--ko); }
+.sw { display:inline-block; width:18px; height:18px; border-radius:5px; vertical-align:middle; box-shadow:inset 0 0 0 1px rgba(42,38,34,.12);
+  background:repeating-conic-gradient(#e9e5df 0 25%, #fff 0 50%) 0 0/8px 8px; overflow:hidden; flex:none; }
+.sw > i { display:block; width:100%; height:100%; }
+.seul .hors-seul { display:none !important; }
+.seul main { padding-top:20px; }
+.seul .cand { border:0; margin-top:0; }
+@media (max-width:640px) { main { padding:24px 14px 64px; } h1 { font-size:30px; } .bars li { grid-template-columns:minmax(80px,1fr) 1fr 36px; } }
+
+  .rb { display:grid; gap:18px; max-width:420px; }
+  .rb-card { background:var(--surface); border:1px solid var(--line); padding:20px; display:grid; gap:14px; }
+  .rb-head { display:flex; gap:10px; align-items:center; }
+  .rb-port { width:52px; height:52px; background:linear-gradient(160deg,#a9c6de,#6f9a6b); flex:none; }
+  .rb-port.sq { background:linear-gradient(160deg,#e3c4b4,#9a6a5f); }
+  .rb-t { font:400 24px/1.1 var(--serif); } .rb-t em { font-weight:300; }
+  .rb-tag { display:inline-block; margin-top:6px; border:1px solid var(--line); border-radius:999px; padding:3px 9px; font-size:12px; color:var(--ink2); }
+  .rb-field { border:1px solid var(--line); padding:11px 14px; color:var(--muted); font-size:15px; }
+  .rb-thumbs { display:flex; gap:8px; align-items:center; } .rb-thumbs span { width:64px; height:48px; }
+  .rb-thumbs .rb-check { width:20px; height:20px; background:var(--a700); }
+  .rb-menu { border:1px solid var(--line); padding:4px; display:grid; gap:2px; } .rb-menu span { padding:8px 12px; font-size:14px; } .rb-menu span:first-child { background:var(--soft); }
+  .rb-btn { justify-self:start; background:var(--ink); color:#fff; border-radius:999px; padding:12px 20px; font-weight:500; }
+  .rb-sheet { background:var(--surface); border:1px solid var(--line); border-bottom:0; padding:22px 20px 40px; color:var(--ink2); }
+  .rscale { display:flex; gap:14px; flex-wrap:wrap; margin-top:12px; }
+  .rscale div { display:grid; justify-items:center; gap:4px; font-size:12px; color:var(--muted); }
+  .rscale i { width:56px; height:40px; background:var(--a100); border:1.5px solid var(--a700); }
+  
+</style>
+</head>
+<body>
+<main>
+<header class="top hors-seul">
+  <div>
+    <p class="note"><a class="retour" href="index.html"><span lang="en">Foundations</span><span lang="fr">Fondations</span></a> · rayons.html</p>
+    <h1><span lang="en">Radii</span><span lang="fr">Rayons</span></h1>
+    <p class="lede"><span lang="en">24 radii are written by hand. Which short scale replaces them?</span><span lang="fr">24 rayons sont écrits à la main. Quelle échelle courte les remplace ?</span></p>
+  </div>
+  <div class="langs"><button data-l="fr">Français</button> <button data-l="en">English</button></div>
+</header>
+
+  <section class="reco hors-seul">
+    <p><b><span lang="en">Recommendation</span><span lang="fr">Recommandation</span> : A, <span lang="en">Today’s radii</span><span lang="fr">Les rayons d’aujourd’hui</span></b> (4 · 10 · 14 · 22 · 26 px, <span lang="en">plus pill and round</span><span lang="fr">plus la pilule et le rond</span>).</p>
+    <p><span lang="en">Keeps the three radius tokens the art direction already uses (10, 14, 22), plus 4 for small marks and 26 for sheets. Cards, fields and windows do not move.</span><span lang="fr">Garde les trois rayons que la DA utilise déjà (10, 14, 22), plus 4 pour les petites marques et 26 pour les feuilles. Cartes, champs et fenêtres ne bougent pas.</span></p>
+    <p><span lang="en">It replaces <b>196</b> of the 201 hard-coded radii: 98 pixel values (35 unchanged, at most 14 px), 52 pills and 46 circles. The 5 other percentages shape the portraits of the tree: they become one portrait token.</span><span lang="fr">Elle remplace <b>196</b> des 201 rayons écrits en dur : 98 valeurs en pixels (35 inchangées, 14 px d'écart au plus), 52 pilules et 46 ronds. Les 5 autres pourcentages dessinent les portraits de l'arbre : ils deviennent un token de portrait.</span></p>
+  </section>
+  <section class="hors-seul">
+    <h2><span lang="en">Today: 24 values</span><span lang="fr">Aujourd'hui : 24 valeurs</span></h2>
+    <ul class="bars"><li><span style="display:flex;gap:10px;align-items:center"><i style="width:40px;height:28px;background:var(--a100);border:1.5px solid var(--a700);border-radius:1px;flex:none"></i><code>1px</code></span><span class="bar"><i style="width:3.8461538461538463%"></i></span><b>2</b></li><li><span style="display:flex;gap:10px;align-items:center"><i style="width:40px;height:28px;background:var(--a100);border:1.5px solid var(--a700);border-radius:2px;flex:none"></i><code>2px</code></span><span class="bar"><i style="width:11.538461538461538%"></i></span><b>6</b></li><li><span style="display:flex;gap:10px;align-items:center"><i style="width:40px;height:28px;background:var(--a100);border:1.5px solid var(--a700);border-radius:3px;flex:none"></i><code>3px</code></span><span class="bar"><i style="width:11.538461538461538%"></i></span><b>6</b></li><li><span style="display:flex;gap:10px;align-items:center"><i style="width:40px;height:28px;background:var(--a100);border:1.5px solid var(--a700);border-radius:4px;flex:none"></i><code>4px</code></span><span class="bar"><i style="width:13.461538461538462%"></i></span><b>7</b></li><li><span style="display:flex;gap:10px;align-items:center"><i style="width:40px;height:28px;background:var(--a100);border:1.5px solid var(--a700);border-radius:5px;flex:none"></i><code>5px</code></span><span class="bar"><i style="width:2%"></i></span><b>1</b></li><li><span style="display:flex;gap:10px;align-items:center"><i style="width:40px;height:28px;background:var(--a100);border:1.5px solid var(--a700);border-radius:6px;flex:none"></i><code>6px</code></span><span class="bar"><i style="width:15.384615384615385%"></i></span><b>8</b></li><li><span style="display:flex;gap:10px;align-items:center"><i style="width:40px;height:28px;background:var(--a100);border:1.5px solid var(--a700);border-radius:8px;flex:none"></i><code>8px</code></span><span class="bar"><i style="width:23.076923076923077%"></i></span><b>12</b></li><li><span style="display:flex;gap:10px;align-items:center"><i style="width:40px;height:28px;background:var(--a100);border:1.5px solid var(--a700);border-radius:9px;flex:none"></i><code>9px</code></span><span class="bar"><i style="width:2%"></i></span><b>1</b></li><li><span style="display:flex;gap:10px;align-items:center"><i style="width:40px;height:28px;background:var(--a100);border:1.5px solid var(--a700);border-radius:10px;flex:none"></i><code>10px</code></span><span class="bar"><i style="width:34.61538461538461%"></i></span><b>18</b></li><li><span style="display:flex;gap:10px;align-items:center"><i style="width:40px;height:28px;background:var(--a100);border:1.5px solid var(--a700);border-radius:11px;flex:none"></i><code>11px</code></span><span class="bar"><i style="width:2%"></i></span><b>1</b></li><li><span style="display:flex;gap:10px;align-items:center"><i style="width:40px;height:28px;background:var(--a100);border:1.5px solid var(--a700);border-radius:12px;flex:none"></i><code>12px</code></span><span class="bar"><i style="width:19.230769230769234%"></i></span><b>10</b></li><li><span style="display:flex;gap:10px;align-items:center"><i style="width:40px;height:28px;background:var(--a100);border:1.5px solid var(--a700);border-radius:14px;flex:none"></i><code>14px</code></span><span class="bar"><i style="width:3.8461538461538463%"></i></span><b>2</b></li><li><span style="display:flex;gap:10px;align-items:center"><i style="width:40px;height:28px;background:var(--a100);border:1.5px solid var(--a700);border-radius:16px;flex:none"></i><code>16px</code></span><span class="bar"><i style="width:9.615384615384617%"></i></span><b>5</b></li><li><span style="display:flex;gap:10px;align-items:center"><i style="width:40px;height:28px;background:var(--a100);border:1.5px solid var(--a700);border-radius:18px;flex:none"></i><code>18px</code></span><span class="bar"><i style="width:5.769230769230769%"></i></span><b>3</b></li><li><span style="display:flex;gap:10px;align-items:center"><i style="width:40px;height:28px;background:var(--a100);border:1.5px solid var(--a700);border-radius:20px;flex:none"></i><code>20px</code></span><span class="bar"><i style="width:5.769230769230769%"></i></span><b>3</b></li><li><span style="display:flex;gap:10px;align-items:center"><i style="width:40px;height:28px;background:var(--a100);border:1.5px solid var(--a700);border-radius:22%;flex:none"></i><code>22%</code></span><span class="bar"><i style="width:2%"></i></span><b>1</b></li><li><span style="display:flex;gap:10px;align-items:center"><i style="width:40px;height:28px;background:var(--a100);border:1.5px solid var(--a700);border-radius:24%;flex:none"></i><code>24%</code></span><span class="bar"><i style="width:5.769230769230769%"></i></span><b>3</b></li><li><span style="display:flex;gap:10px;align-items:center"><i style="width:40px;height:28px;background:var(--a100);border:1.5px solid var(--a700);border-radius:24px;flex:none"></i><code>24px</code></span><span class="bar"><i style="width:3.8461538461538463%"></i></span><b>2</b></li><li><span style="display:flex;gap:10px;align-items:center"><i style="width:40px;height:28px;background:var(--a100);border:1.5px solid var(--a700);border-radius:26px;flex:none"></i><code>26px</code></span><span class="bar"><i style="width:15.384615384615385%"></i></span><b>8</b></li><li><span style="display:flex;gap:10px;align-items:center"><i style="width:40px;height:28px;background:var(--a100);border:1.5px solid var(--a700);border-radius:34px;flex:none"></i><code>34px</code></span><span class="bar"><i style="width:2%"></i></span><b>1</b></li><li><span style="display:flex;gap:10px;align-items:center"><i style="width:40px;height:28px;background:var(--a100);border:1.5px solid var(--a700);border-radius:38%;flex:none"></i><code>38%</code></span><span class="bar"><i style="width:2%"></i></span><b>1</b></li><li><span style="display:flex;gap:10px;align-items:center"><i style="width:40px;height:28px;background:var(--a100);border:1.5px solid var(--a700);border-radius:40px;flex:none"></i><code>40px</code></span><span class="bar"><i style="width:3.8461538461538463%"></i></span><b>2</b></li><li><span style="display:flex;gap:10px;align-items:center"><i style="width:40px;height:28px;background:var(--a100);border:1.5px solid var(--a700);border-radius:50%;flex:none"></i><code>50%</code></span><span class="bar"><i style="width:88.46153846153845%"></i></span><b>46</b></li><li><span style="display:flex;gap:10px;align-items:center"><i style="width:40px;height:28px;background:var(--a100);border:1.5px solid var(--a700);border-radius:999px;flex:none"></i><code>999px</code></span><span class="bar"><i style="width:100%"></i></span><b>52</b></li></ul>
+  </section>
+  <section class="cand" data-cand="A">
+    <h2><span class="id">A</span> <span lang="en">Today’s radii</span><span lang="fr">Les rayons d’aujourd’hui</span> <small>4 · 10 · 14 · 22 · 26 px + <span lang="en">pill, round</span><span lang="fr">pilule, rond</span></small><span class="rec"><span lang="en">recommended</span><span lang="fr">recommandée</span></span></h2>
+    <p class="lede"><span lang="en">Keeps the three radius tokens the art direction already uses (10, 14, 22), plus 4 for small marks and 26 for sheets. Cards, fields and windows do not move.</span><span lang="fr">Garde les trois rayons que la DA utilise déjà (10, 14, 22), plus 4 pour les petites marques et 26 pour les feuilles. Cartes, champs et fenêtres ne bougent pas.</span></p>
+    <div class="rscale"><div><i style="border-radius:4px"></i><code>--pz-radius-xs</code>4 px</div><div><i style="border-radius:10px"></i><code>--pz-radius-s</code>10 px</div><div><i style="border-radius:14px"></i><code>--pz-radius-m</code>14 px</div><div><i style="border-radius:22px"></i><code>--pz-radius-l</code>22 px</div><div><i style="border-radius:26px"></i><code>--pz-radius-xl</code>26 px</div><div><i style="border-radius:999px"></i><code>--pz-radius-pill</code>999 px</div><div><i style="border-radius:50%;width:40px"></i><code>--pz-radius-round</code>50 %</div></div>
+    <div class="cols" style="margin-top:18px">
+      <div><h3><span lang="en">Button, field, card, menu, sheet, portrait</span><span lang="fr">Bouton, champ, carte, menu, feuille, portrait</span></h3><div class="rb">
+    <div class="rb-card" style="border-radius:22px">
+      <div class="rb-head"><span class="rb-port" style="border-radius:50%"></span><span class="rb-port sq" style="border-radius:24%"></span><div><p class="rb-t">Odette <em>Moreau</em></p><span class="rb-tag"><span lang="en">Teacher</span><span lang="fr">Institutrice</span></span></div></div>
+      <span class="rb-field" style="border-radius:10px"><span lang="en">Birth name</span><span lang="fr">Nom de naissance</span></span>
+      <div class="rb-thumbs"><span style="background:#a9c6de;border-radius:10px"></span><span style="background:#d8c3a5;border-radius:10px"></span><span style="background:#b9c9a8;border-radius:10px"></span><span class="rb-check" style="border-radius:4px"></span></div>
+      <div class="rb-menu" style="border-radius:14px"><span style="border-radius:10px"><span lang="en">Edit</span><span lang="fr">Modifier</span></span><span style="border-radius:10px"><span lang="en">Share</span><span lang="fr">Partager</span></span></div>
+      <span class="rb-btn"><span lang="en">Add a memory</span><span lang="fr">Ajouter un souvenir</span></span>
+    </div>
+    <div class="rb-sheet" style="border-radius:26px 26px 0 0"><span lang="en">A sheet, on a phone</span><span lang="fr">Une feuille, au téléphone</span></div>
+  </div></div>
+      <div class="hors-seul"><h3><span lang="en">Today, for comparison</span><span lang="fr">Aujourd'hui, pour comparer</span></h3><div class="rb">
+    <div class="rb-card" style="border-radius:22px">
+      <div class="rb-head"><span class="rb-port" style="border-radius:50%"></span><span class="rb-port sq" style="border-radius:24%"></span><div><p class="rb-t">Odette <em>Moreau</em></p><span class="rb-tag"><span lang="en">Teacher</span><span lang="fr">Institutrice</span></span></div></div>
+      <span class="rb-field" style="border-radius:10px"><span lang="en">Birth name</span><span lang="fr">Nom de naissance</span></span>
+      <div class="rb-thumbs"><span style="background:#a9c6de;border-radius:8px"></span><span style="background:#d8c3a5;border-radius:8px"></span><span style="background:#b9c9a8;border-radius:8px"></span><span class="rb-check" style="border-radius:4px"></span></div>
+      <div class="rb-menu" style="border-radius:14px"><span style="border-radius:10px"><span lang="en">Edit</span><span lang="fr">Modifier</span></span><span style="border-radius:10px"><span lang="en">Share</span><span lang="fr">Partager</span></span></div>
+      <span class="rb-btn"><span lang="en">Add a memory</span><span lang="fr">Ajouter un souvenir</span></span>
+    </div>
+    <div class="rb-sheet" style="border-radius:26px 26px 0 0"><span lang="en">A sheet, on a phone</span><span lang="fr">Une feuille, au téléphone</span></div>
+  </div></div>
+      <div class="hors-seul"><h3><span lang="en">Where each value goes</span><span lang="fr">Où va chaque valeur</span></h3><table><thead><tr><th><span lang="en">Today</span><span lang="fr">Aujourd'hui</span></th><th class="n"><span lang="en">uses</span><span lang="fr">usages</span></th><th><span lang="en">Becomes</span><span lang="fr">Devient</span></th><th class="n">Δ</th></tr></thead><tbody><tr><td><code>1px</code></td><td class="n">2</td><td>→ <code>--pz-radius-xs</code> <small>4px</small></td><td class="n moved">+3</td></tr><tr><td><code>2px</code></td><td class="n">6</td><td>→ <code>--pz-radius-xs</code> <small>4px</small></td><td class="n moved">+2</td></tr><tr><td><code>3px</code></td><td class="n">6</td><td>→ <code>--pz-radius-xs</code> <small>4px</small></td><td class="n moved">+1</td></tr><tr><td><code>4px</code></td><td class="n">7</td><td>→ <code>--pz-radius-xs</code> <small>4px</small></td><td class="n same">=</td></tr><tr><td><code>5px</code></td><td class="n">1</td><td>→ <code>--pz-radius-xs</code> <small>4px</small></td><td class="n moved">-1</td></tr><tr><td><code>6px</code></td><td class="n">8</td><td>→ <code>--pz-radius-xs</code> <small>4px</small></td><td class="n moved">-2</td></tr><tr><td><code>8px</code></td><td class="n">12</td><td>→ <code>--pz-radius-s</code> <small>10px</small></td><td class="n moved">+2</td></tr><tr><td><code>9px</code></td><td class="n">1</td><td>→ <code>--pz-radius-s</code> <small>10px</small></td><td class="n moved">+1</td></tr><tr><td><code>10px</code></td><td class="n">18</td><td>→ <code>--pz-radius-s</code> <small>10px</small></td><td class="n same">=</td></tr><tr><td><code>11px</code></td><td class="n">1</td><td>→ <code>--pz-radius-s</code> <small>10px</small></td><td class="n moved">-1</td></tr><tr><td><code>12px</code></td><td class="n">10</td><td>→ <code>--pz-radius-m</code> <small>14px</small></td><td class="n moved">+2</td></tr><tr><td><code>14px</code></td><td class="n">2</td><td>→ <code>--pz-radius-m</code> <small>14px</small></td><td class="n same">=</td></tr><tr><td><code>16px</code></td><td class="n">5</td><td>→ <code>--pz-radius-m</code> <small>14px</small></td><td class="n moved">-2</td></tr><tr><td><code>18px</code></td><td class="n">3</td><td>→ <code>--pz-radius-l</code> <small>22px</small></td><td class="n moved">+4</td></tr><tr><td><code>20px</code></td><td class="n">3</td><td>→ <code>--pz-radius-l</code> <small>22px</small></td><td class="n moved">+2</td></tr><tr><td><code>24px</code></td><td class="n">2</td><td>→ <code>--pz-radius-xl</code> <small>26px</small></td><td class="n moved">+2</td></tr><tr><td><code>26px</code></td><td class="n">8</td><td>→ <code>--pz-radius-xl</code> <small>26px</small></td><td class="n same">=</td></tr><tr><td><code>34px</code></td><td class="n">1</td><td>→ <code>--pz-radius-xl</code> <small>26px</small></td><td class="n moved">-8</td></tr><tr><td><code>40px</code></td><td class="n">2</td><td>→ <code>--pz-radius-xl</code> <small>26px</small></td><td class="n moved">-14</td></tr></tbody></table></div>
+    </div>
+  </section><section class="cand" data-cand="B">
+    <h2><span class="id">B</span> <span lang="en">Regular scale</span><span lang="fr">Échelle régulière</span> <small>4 · 8 · 12 · 20 · 28 px + <span lang="en">pill, round</span><span lang="fr">pilule, rond</span></small></h2>
+    <p class="lede"><span lang="en">A cleaner progression. Fields lose 2 px of roundness, cards 2 px, sheets gain 2 px: a quieter, slightly sharper look.</span><span lang="fr">Une progression plus régulière. Les champs perdent 2 px d’arrondi, les cartes 2 px, les feuilles en gagnent 2 : un ensemble un peu plus net.</span></p>
+    <div class="rscale"><div><i style="border-radius:4px"></i><code>--pz-radius-xs</code>4 px</div><div><i style="border-radius:8px"></i><code>--pz-radius-s</code>8 px</div><div><i style="border-radius:12px"></i><code>--pz-radius-m</code>12 px</div><div><i style="border-radius:20px"></i><code>--pz-radius-l</code>20 px</div><div><i style="border-radius:28px"></i><code>--pz-radius-xl</code>28 px</div><div><i style="border-radius:999px"></i><code>--pz-radius-pill</code>999 px</div><div><i style="border-radius:50%;width:40px"></i><code>--pz-radius-round</code>50 %</div></div>
+    <div class="cols" style="margin-top:18px">
+      <div><h3><span lang="en">Button, field, card, menu, sheet, portrait</span><span lang="fr">Bouton, champ, carte, menu, feuille, portrait</span></h3><div class="rb">
+    <div class="rb-card" style="border-radius:20px">
+      <div class="rb-head"><span class="rb-port" style="border-radius:50%"></span><span class="rb-port sq" style="border-radius:24%"></span><div><p class="rb-t">Odette <em>Moreau</em></p><span class="rb-tag"><span lang="en">Teacher</span><span lang="fr">Institutrice</span></span></div></div>
+      <span class="rb-field" style="border-radius:12px"><span lang="en">Birth name</span><span lang="fr">Nom de naissance</span></span>
+      <div class="rb-thumbs"><span style="background:#a9c6de;border-radius:8px"></span><span style="background:#d8c3a5;border-radius:8px"></span><span style="background:#b9c9a8;border-radius:8px"></span><span class="rb-check" style="border-radius:4px"></span></div>
+      <div class="rb-menu" style="border-radius:12px"><span style="border-radius:12px"><span lang="en">Edit</span><span lang="fr">Modifier</span></span><span style="border-radius:12px"><span lang="en">Share</span><span lang="fr">Partager</span></span></div>
+      <span class="rb-btn"><span lang="en">Add a memory</span><span lang="fr">Ajouter un souvenir</span></span>
+    </div>
+    <div class="rb-sheet" style="border-radius:28px 28px 0 0"><span lang="en">A sheet, on a phone</span><span lang="fr">Une feuille, au téléphone</span></div>
+  </div></div>
+      <div class="hors-seul"><h3><span lang="en">Today, for comparison</span><span lang="fr">Aujourd'hui, pour comparer</span></h3><div class="rb">
+    <div class="rb-card" style="border-radius:22px">
+      <div class="rb-head"><span class="rb-port" style="border-radius:50%"></span><span class="rb-port sq" style="border-radius:24%"></span><div><p class="rb-t">Odette <em>Moreau</em></p><span class="rb-tag"><span lang="en">Teacher</span><span lang="fr">Institutrice</span></span></div></div>
+      <span class="rb-field" style="border-radius:10px"><span lang="en">Birth name</span><span lang="fr">Nom de naissance</span></span>
+      <div class="rb-thumbs"><span style="background:#a9c6de;border-radius:8px"></span><span style="background:#d8c3a5;border-radius:8px"></span><span style="background:#b9c9a8;border-radius:8px"></span><span class="rb-check" style="border-radius:4px"></span></div>
+      <div class="rb-menu" style="border-radius:14px"><span style="border-radius:10px"><span lang="en">Edit</span><span lang="fr">Modifier</span></span><span style="border-radius:10px"><span lang="en">Share</span><span lang="fr">Partager</span></span></div>
+      <span class="rb-btn"><span lang="en">Add a memory</span><span lang="fr">Ajouter un souvenir</span></span>
+    </div>
+    <div class="rb-sheet" style="border-radius:26px 26px 0 0"><span lang="en">A sheet, on a phone</span><span lang="fr">Une feuille, au téléphone</span></div>
+  </div></div>
+      <div class="hors-seul"><h3><span lang="en">Where each value goes</span><span lang="fr">Où va chaque valeur</span></h3><table><thead><tr><th><span lang="en">Today</span><span lang="fr">Aujourd'hui</span></th><th class="n"><span lang="en">uses</span><span lang="fr">usages</span></th><th><span lang="en">Becomes</span><span lang="fr">Devient</span></th><th class="n">Δ</th></tr></thead><tbody><tr><td><code>1px</code></td><td class="n">2</td><td>→ <code>--pz-radius-xs</code> <small>4px</small></td><td class="n moved">+3</td></tr><tr><td><code>2px</code></td><td class="n">6</td><td>→ <code>--pz-radius-xs</code> <small>4px</small></td><td class="n moved">+2</td></tr><tr><td><code>3px</code></td><td class="n">6</td><td>→ <code>--pz-radius-xs</code> <small>4px</small></td><td class="n moved">+1</td></tr><tr><td><code>4px</code></td><td class="n">7</td><td>→ <code>--pz-radius-xs</code> <small>4px</small></td><td class="n same">=</td></tr><tr><td><code>5px</code></td><td class="n">1</td><td>→ <code>--pz-radius-xs</code> <small>4px</small></td><td class="n moved">-1</td></tr><tr><td><code>6px</code></td><td class="n">8</td><td>→ <code>--pz-radius-s</code> <small>8px</small></td><td class="n moved">+2</td></tr><tr><td><code>8px</code></td><td class="n">12</td><td>→ <code>--pz-radius-s</code> <small>8px</small></td><td class="n same">=</td></tr><tr><td><code>9px</code></td><td class="n">1</td><td>→ <code>--pz-radius-s</code> <small>8px</small></td><td class="n moved">-1</td></tr><tr><td><code>10px</code></td><td class="n">18</td><td>→ <code>--pz-radius-m</code> <small>12px</small></td><td class="n moved">+2</td></tr><tr><td><code>11px</code></td><td class="n">1</td><td>→ <code>--pz-radius-m</code> <small>12px</small></td><td class="n moved">+1</td></tr><tr><td><code>12px</code></td><td class="n">10</td><td>→ <code>--pz-radius-m</code> <small>12px</small></td><td class="n same">=</td></tr><tr><td><code>14px</code></td><td class="n">2</td><td>→ <code>--pz-radius-m</code> <small>12px</small></td><td class="n moved">-2</td></tr><tr><td><code>16px</code></td><td class="n">5</td><td>→ <code>--pz-radius-l</code> <small>20px</small></td><td class="n moved">+4</td></tr><tr><td><code>18px</code></td><td class="n">3</td><td>→ <code>--pz-radius-l</code> <small>20px</small></td><td class="n moved">+2</td></tr><tr><td><code>20px</code></td><td class="n">3</td><td>→ <code>--pz-radius-l</code> <small>20px</small></td><td class="n same">=</td></tr><tr><td><code>24px</code></td><td class="n">2</td><td>→ <code>--pz-radius-xl</code> <small>28px</small></td><td class="n moved">+4</td></tr><tr><td><code>26px</code></td><td class="n">8</td><td>→ <code>--pz-radius-xl</code> <small>28px</small></td><td class="n moved">+2</td></tr><tr><td><code>34px</code></td><td class="n">1</td><td>→ <code>--pz-radius-xl</code> <small>28px</small></td><td class="n moved">-6</td></tr><tr><td><code>40px</code></td><td class="n">2</td><td>→ <code>--pz-radius-xl</code> <small>28px</small></td><td class="n moved">-12</td></tr></tbody></table></div>
+    </div>
+  </section>
+</main>
+<script>
+const root = document.documentElement
+const q = new URLSearchParams(location.search)
+const lang = q.get('lang') || localStorage.getItem('pz-fondations-lang') || (navigator.language.startsWith('fr') ? 'fr' : 'en')
+root.dataset.lang = root.lang = lang
+document.querySelectorAll('.langs button').forEach((b) => b.addEventListener('click', () => {
+  root.dataset.lang = root.lang = b.dataset.l
+  localStorage.setItem('pz-fondations-lang', b.dataset.l)
+}))
+const seul = q.get('seul')
+if (seul) {
+  document.body.classList.add('seul')
+  document.querySelectorAll('[data-cand]').forEach((el) => { if (el.dataset.cand !== seul) el.remove() })
+}
+</script>
+</body>
+</html>

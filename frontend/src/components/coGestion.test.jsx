@@ -1,10 +1,11 @@
 import { renderToStaticMarkup } from 'react-dom/server'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import PersonCard from './PersonCard.jsx'
 import AdminPanel from './AdminPanel.jsx'
 
-// Co-gestion (issue #145) et « Modifier » de la fiche : ce que chaque rôle voit. Les droits eux-mêmes sont tenus
-// par le serveur (backend/test/co-gestion.db.test.ts) ; ici, l'interface ne propose pas ce qui serait refusé.
+vi.mock('react-dom', async (importOriginal) => ({ ...(await importOriginal()), createPortal: (node) => node }))
+vi.stubGlobal('document', { body: null })
+
 const noop = () => {}
 const person = { id: 'p1', firstName: 'Marie', lastName: 'Martin', isAlive: true }
 
@@ -20,7 +21,7 @@ describe('fiche, « Modifier » d’un clic', () => {
 })
 
 describe('co-gestionnaire dans les menus', () => {
-  it('le panneau a un onglet Gestion', () => {
+  it('le panneau a une rubrique Gestion', () => {
     const html = renderToStaticMarkup(<AdminPanel visible treeId="t1" authToken="x" isAdmin onClose={noop} />)
     expect(html).toContain('Gestion')
   })

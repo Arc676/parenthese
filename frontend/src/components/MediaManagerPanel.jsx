@@ -23,13 +23,10 @@ const MEDIA_TYPES = [
   { value: 'geojson', label: t('Carte'), Icon: MapPin },
   { value: 'gpx', label: t('Trace GPX'), Icon: Route },
 ]
-// La famille garde l'essentiel ; carte et trace GPX restent au propriétaire
 const FAMILY_TYPES = ['photo', 'video', 'audio', 'citation', 'document']
 const TYPE_NAMES = { photo: t('Photo'), video: t('Vidéo'), audio: t('Voix'), citation: t('Citation'), document: t('Document'), geojson: t('Carte'), gpx: t('Trace GPX') }
 const TYPE_SHORT = { video: t('Vidéo'), audio: t('Voix'), citation: '«', document: t('Doc') }
 
-// Aperçu de la photo choisie : qui est dessus se dit sur la photo, comme dans la visionneuse (MediaViewer) :
-// on ajoute la personne, puis on touche son visage, et le point y reste
 function PhotoPeople({ src, people, getPerson, allPersons, onChange }) {
   const [activeId, setActiveId] = useState(null)
   const place = (event) => {
@@ -68,7 +65,6 @@ const MediaManagerPanel = ({
   medias,
   loading,
   errorMessage,
-  notice = '',
   canManage = true,
   treeId,
   token,
@@ -83,12 +79,10 @@ const MediaManagerPanel = ({
   const [caption, setCaption] = useState('')
   const [source, setSource] = useState('')
   const [file, setFile] = useState(null)
-  // Qui est sur la photo choisie, dit sur son aperçu
   const [people, setPeople] = useState([])
   const [preview, setPreview] = useState('')
   const [immichConfigured, setImmichConfigured] = useState(false)
   const [pickingImmich, setPickingImmich] = useState(false)
-  // Souvenirs choisis dans Immich : un souvenir par fichier, envoyés l'un après l'autre à l'enregistrement
   const [immichFiles, setImmichFiles] = useState([])
   const [sending, setSending] = useState(false)
   const fileInput = useRef(null)
@@ -103,19 +97,16 @@ const MediaManagerPanel = ({
   useEffect(() => { if (!visible) { setPickingImmich(false); setImmichConfigured(false); setImmichFiles([]) } }, [visible])
   const [mediaType, setMediaType] = useState('photo')
   const [citationText, setCitationText] = useState('')
-  const [videoMode, setVideoMode] = useState('file') // 'file' | 'youtube'
+  const [videoMode, setVideoMode] = useState('file')
   const [youtubeUrl, setYoutubeUrl] = useState('')
   const [contributorName, setContributorName] = useState(() => readContributorName())
-  // Le prénom donné à l'accueil signe l'envoi : le champ n'apparaît que s'il manque à l'ouverture
   const [askName, setAskName] = useState(() => !readContributorName())
-  // Le panneau est monté dès le départ : relire le prénom à chaque ouverture (il a pu être donné entre-temps)
   useEffect(() => {
     if (!visible) return
     const known = readContributorName()
     setContributorName((current) => current || known)
     setAskName(!known)
   }, [visible])
-  // Aperçu de la photo choisie, libéré quand elle change ou que la feuille se ferme
   useEffect(() => {
     if (!file || mediaType !== 'photo') { setPreview(''); return undefined }
     const url = URL.createObjectURL(file)
@@ -161,7 +152,6 @@ const MediaManagerPanel = ({
     }
 
     if (immichFiles.length > 0) {
-      // Un souvenir par fichier Immich, titré par son nom de fichier ; on s'arrête à la première erreur
       setSending(true)
       let left = immichFiles
       for (const item of immichFiles) {
@@ -212,7 +202,6 @@ const MediaManagerPanel = ({
     setYoutubeUrl('')
   }
 
-  // Le bouton dit ce qui manque : le prénom, quand le champ est là et vide
   const submitLabel = !canManage && askName && !contributorName.trim() && (immichFiles.length > 0 || file || citationText.trim())
     ? t('Il manque votre prénom')
     : immichFiles.length > 1 ? t('Ajouter ces {n} souvenirs', { n: immichFiles.length }) : t('Ajouter ce souvenir')
@@ -233,7 +222,6 @@ const MediaManagerPanel = ({
     setYoutubeUrl('')
   }
 
-  // Un souvenir choisi dans Immich s'ajoute à la liste ; la galerie reste ouverte pour en cocher d'autres
   const addImmichFile = (picked) => {
     setFile(null)
     if (fileInput.current) fileInput.current.value = ''
@@ -243,7 +231,7 @@ const MediaManagerPanel = ({
   }
 
   return (
-    <div className="pz-overlay media-manager-modal-overlay" onClick={handleOverlayClick}>
+    <div className="pz-overlay" onClick={handleOverlayClick}>
       <div className="pz-modal pz-modal--wide media-manager-modal-card" role="dialog" aria-modal="true" aria-labelledby="mediaManagerTitle">
         <div className="pz-modal-head">
           <p className="pz-eyebrow">{canManage ? t('Souvenirs') : t('Ajouter un souvenir pour')}</p>
@@ -286,9 +274,7 @@ const MediaManagerPanel = ({
 
           {pickingImmich && canManage && <ImmichAssetPicker treeId={treeId} token={token} onClose={() => setPickingImmich(false)} onSelect={addImmichFile} />}
           {!isCitation && !isYoutubeVideo && (() => {
-            // Immich ne donne que des photos et des vidéos : le lien n'apparaît que pour ces deux types
             const withImmich = immichAvailable && (mediaType === 'photo' || mediaType === 'video')
-            // Le lien est un bouton dans le label : un clic dessus n'ouvre pas le sélecteur de fichiers
             const immichLink = withImmich && <button type="button" className="mm-drop-link" disabled={loading || sending} onClick={() => setPickingImmich(true)}>{t('depuis Immich')}</button>
             const count = immichFiles.length
             const title = count === 1 ? t('1 souvenir choisi dans Immich')
@@ -396,7 +382,6 @@ const MediaManagerPanel = ({
           )}
 
           {errorMessage && <div className="pz-error" role="alert">{errorMessage}</div>}
-          {notice && !errorMessage && <div className="pz-success" role="status">{notice}</div>}
 
           <div className="pz-modal-actions">
             <button type="submit" className="pz-btn pz-btn--primary" disabled={!canUpload}>
@@ -406,11 +391,9 @@ const MediaManagerPanel = ({
           </div>
         </form>
 
-        <section className="mm-list-wrap">
-          <h2 className="pz-eyebrow">{medias.length > 0 ? t('Déjà là · {n}', { n: medias.length }) : t('Déjà là')}</h2>
-          {medias.length === 0 ? (
-            <p className="pz-small mm-empty">{canManage ? t('Pas encore de souvenir. Le premier que vous ajoutez apparaît en tête de sa fiche.') : t('Pas encore de souvenir. Le vôtre sera le premier.')}</p>
-          ) : (
+        {medias.length > 0 && (
+          <section className="mm-list-wrap">
+            <h2 className="pz-eyebrow">{t('Déjà là · {n}', { n: medias.length })}</h2>
             <ul className="mm-list">
               {medias.map((media, index) => (
                 <li key={media.id} className="mm-item">
@@ -424,7 +407,7 @@ const MediaManagerPanel = ({
                     )}
                   </span>
                   <span className="mm-meta">
-                    <strong>{media.label || t('Souvenir {n}', { n: index + 1 })}</strong>
+                    <strong>{media.type === 'citation' && media.label ? <SourceText text={media.label} /> : media.label || t('Souvenir {n}', { n: index + 1 })}</strong>
                     <span>
                       {TYPE_NAMES[media.type] || media.type}
                       {String(media.source || '').trim() && <> · <SourceText text={media.source.trim()} /></>}
@@ -444,8 +427,8 @@ const MediaManagerPanel = ({
                 </li>
               ))}
             </ul>
-          )}
-        </section>
+          </section>
+        )}
       </div>
     </div>
   )

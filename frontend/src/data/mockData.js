@@ -111,6 +111,8 @@ function mapRemotePersonToLocal(person, current = null) {
     birthDatePrecision: person ? (person.birthDatePrecision ?? null) : (current?.birthDatePrecision ?? null),
     deathDate: person?.deathDate || current?.deathDate || null,
     deathDatePrecision: person ? (person.deathDatePrecision ?? null) : (current?.deathDatePrecision ?? null),
+    birthDateEnd: person ? (person.birthDateEnd ?? null) : (current?.birthDateEnd ?? null),
+    deathDateEnd: person ? (person.deathDateEnd ?? null) : (current?.deathDateEnd ?? null),
     deathYear,
     // Décédé(e) sans date connue (issue #77)
     isDeceased: Boolean(person?.isDeceased) && !deathYear,
@@ -127,10 +129,12 @@ function mapRemotePersonToLocal(person, current = null) {
     // Le serveur renvoie déjà male/female/other/null ; relu ici aussi (anciennes valeurs M/F)
     sex: normalizeSex(person?.sex ?? current?.sex),
     photo: current?.photo || null,
+    photoThumb: current?.photoThumb || null,
     avatarFromImmich: person?.avatarFromImmich ?? false,
     avatarCrop: person ? (person.avatarCrop ?? null) : (current?.avatarCrop ?? null),
     // Aperçu flou du portrait pendant son chargement (utils/blurhash.js)
     avatarBlurhash: person ? (person.avatarBlurhash ?? null) : (current?.avatarBlurhash ?? null),
+    discreet: person ? Boolean(person.discreet) : Boolean(current?.discreet),
   }
 }
 
@@ -201,6 +205,7 @@ export function loadGraphData(graph, options = {}) {
   persons = remotePersons.map((person) => {
     const localPerson = mapRemotePersonToLocal(person)
     localPerson.photo = buildProtectedAssetUrl(person.avatarUrlPath || null, apiBaseUrl, mediaToken, avatarCacheBust)
+    localPerson.photoThumb = buildProtectedAssetUrl(person.avatarThumbUrlPath || null, apiBaseUrl, mediaToken, avatarCacheBust)
     return localPerson
   })
 
@@ -278,7 +283,6 @@ export function loadGraphData(graph, options = {}) {
         type: media.type || 'photo',
         url: mediaUrl,
         urlHd: mediaUrl,
-        // Miniature d'une vidéo, servie par Parenthèse (YouTube : rien ne part chez YouTube avant la lecture)
         thumbUrl: media.thumbUrlPath ? buildProtectedAssetUrl(media.thumbUrlPath, apiBaseUrl, mediaToken) : null,
         label: media.caption || t('Média {n}', { n: index + 1 }),
         source: media.source || null,

@@ -12,12 +12,6 @@ import { t } from '../i18n/index.js'
 
 const thumbnailAttempts = new Set()
 
-function noticeFor(created) {
-  return created?.status === 'pending'
-    ? t("Merci, c'est envoyé. Le souvenir apparaîtra dans la fiche quand la personne qui gère l'arbre l'aura accepté.")
-    : ''
-}
-
 export function useMediaManager({
   canEditCurrentTree,
   canSubmitContribution,
@@ -27,7 +21,7 @@ export function useMediaManager({
   refreshTreeAndKeepSelection,
   bumpAssetRevision,
 }) {
-  const [mediaManagerState, setMediaManagerState] = useState({ visible: false, loading: false, error: '', notice: '' })
+  const [mediaManagerState, setMediaManagerState] = useState({ visible: false, loading: false, error: '' })
 
   const selectedPersonMedias = selectedPerson ? getPersonMedias(selectedPerson.id) : []
 
@@ -74,7 +68,7 @@ export function useMediaManager({
       return
     }
 
-    setMediaManagerState({ visible: true, loading: false, error: '', notice: '' })
+    setMediaManagerState({ visible: true, loading: false, error: '' })
   }
 
   const handleCloseMediaManager = () => {
@@ -104,18 +98,18 @@ export function useMediaManager({
     youtubeUrl = null,
     submittedByLabel = null,
     people = [],
+    personId = selectedPerson?.id,
+    refresh = true,
   }) => {
-    if (!canUploadMedia || !selectedPerson || !treeContext.treeId || !treeContext.accessToken) {
+    if (!canUploadMedia || personId == null || !treeContext.treeId || !treeContext.accessToken) {
       return false
     }
 
     const byLabel = submittedByLabel ? { submittedByLabel } : {}
     if (submittedByLabel) saveContributorName(submittedByLabel)
 
-    const personId = selectedPerson.id
-
     if (mediaType === 'video' && youtubeUrl) {
-      setMediaManagerState((current) => ({ ...current, loading: true, error: '', notice: '' }))
+      setMediaManagerState((current) => ({ ...current, loading: true, error: '' }))
       try {
         const created = await uploadPersonMedia(
           treeContext.treeId,
@@ -132,7 +126,7 @@ export function useMediaManager({
         )
         trackMemory(created, 'youtube', uploadViaRef.current)
         await refreshAfterMediaMutation(personId)
-        setMediaManagerState((current) => ({ ...current, loading: false, error: '', notice: noticeFor(created) }))
+        setMediaManagerState((current) => ({ ...current, loading: false, error: '' }))
         return true
       } catch (error) {
         setMediaManagerState((current) => ({ ...current, loading: false, error: getAccountErrorMessage(error) }))
@@ -157,7 +151,6 @@ export function useMediaManager({
       ...current,
       loading: true,
       error: '',
-      notice: '',
     }))
 
     try {
@@ -197,13 +190,12 @@ export function useMediaManager({
       }
 
       trackMemory(created, resolvedType, uploadViaRef.current, { people: resolvedType === 'photo' ? people.length : 0 })
-      await refreshAfterMediaMutation(personId)
+      if (refresh) await refreshAfterMediaMutation(personId)
 
       setMediaManagerState((current) => ({
         ...current,
         loading: false,
         error: '',
-        notice: noticeFor(created),
       }))
       return true
     } catch (error) {

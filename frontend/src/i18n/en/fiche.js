@@ -1,6 +1,5 @@
-// Traductions anglaises, clé = texte français exact passé à t().
 export default {
-  // Fiche d'une personne (PersonCard)
+  'Centrer l’arbre sur {name}': 'Centre the tree on {name}',
   'Modifier': 'Edit',
   'Photo': 'Photo',
   'Vidéo': 'Video',
@@ -28,9 +27,6 @@ export default {
   'Souvenirs': 'Memories',
   'Infos': 'Details',
   'Liens': 'Relatives',
-  'Pas encore de souvenir pour {name}.': 'No memories of {name} yet.',
-  'Une photo, une anecdote, sa voix. Vous pouvez ajouter le premier.': 'A photo, a story, their voice. You can add the first one.',
-  'Une photo, une anecdote, sa voix.': 'A photo, a story, their voice.',
   'Enregistrement': 'Recording',
   'Ajouter des souvenirs': 'Add memories',
   'Ajouter ou ranger des souvenirs': 'Add or arrange memories',
@@ -55,7 +51,6 @@ export default {
   'Décédé(e)': 'Deceased',
   'Décédé': 'Deceased',
   'Décédée': 'Deceased',
-  // Sexe d'une personne (utils/personSex.js, fiche et ajout)
   'Sexe': 'Sex',
   'Femme': 'Female',
   'Homme': 'Male',
@@ -105,12 +100,12 @@ export default {
   'Annuler la modification': 'Undo',
   'Supprimer': 'Delete',
   'Enregistré': 'Saved',
+  'Envoyé': 'Sent',
   'Enregistrement en cours': 'Saving',
   'Enregistrer': 'Save',
   'Fermer la recherche': 'Close search',
   'Aucune personne ne correspond': 'No one matches',
 
-  // Ajout et gestion des souvenirs (MediaManagerPanel, useMediaManager)
   'Voix': 'Voice',
   'Carte': 'Map',
   'Doc': 'Doc',
@@ -138,15 +133,10 @@ export default {
   'Envoi du souvenir': 'Sending the memory',
   'Ajouter ce souvenir': 'Add this memory',
   'Déjà là · {n}': 'Already here · {n}',
-  'Déjà là': 'Already here',
-  'Pas encore de souvenir. Le premier que vous ajoutez apparaît en tête de sa fiche.': 'No memories yet. The first one you add appears at the top of their profile.',
-  'Pas encore de souvenir. Le vôtre sera le premier.': 'No memories yet. Yours will be the first.',
   'Souvenir {n}': 'Memory {n}',
   'Monter': 'Move up',
   'Descendre': 'Move down',
-  "Merci, c'est envoyé. Le souvenir apparaîtra dans la fiche quand la personne qui gère l'arbre l'aura accepté.": "Thanks, it's sent. The memory will appear on the profile once the person who manages the tree approves it.",
 
-  // Affichage d'un souvenir (MediaViewer, GeoMediaThumbnail)
   'Impossible de visualiser cette carte.': "This map can't be displayed.",
   'Photo non disponible': 'Photo unavailable',
   'Vidéo non disponible': 'Video unavailable',
@@ -164,18 +154,12 @@ export default {
   'Ouvrir le fichier': 'Open file',
   'Carte OpenStreetMap': 'OpenStreetMap map',
   'Aperçu cartographique du média': 'Map preview',
-  '{n} trace(s)': '{n} track(s)',
-  '{n} point(s)': '{n} point(s)',
-  '{n} coordonnee(s)': '{n} coordinate(s)',
-  'Centre : {coords}': 'Center: {coords}',
   'Ouvrir dans OpenStreetMap': 'Open in OpenStreetMap',
   'Ouvrir le fichier source': 'Open the source file',
   'Citation sans texte': 'Quote without text',
   'Souvenir': 'Memory',
   'Fermer le souvenir': 'Close memory',
-  'Miniature cartographique': 'Map thumbnail',
 
-  // Ajout d'une personne (AddPersonButton, AddPersonPanel, InlinePersonForm)
   'Ajouter une personne': 'Add a person',
   'Enfant': 'Child',
   'Conjoint': 'Partner',
@@ -191,6 +175,7 @@ export default {
   'Dupont': 'Smith',
   'Il faut au moins un prénom.': 'A first name is required.',
   "L'enregistrement a échoué. Vos modifications sont gardées, réessayez.": 'Saving failed. Your changes are kept, try again.',
+  "L'envoi n'est pas parti. Vos modifications sont gardées, réessayez.": "Your suggestion was not sent. Your changes are kept, please try again.",
   'si différent': 'if different',
   'Martin': 'Johnson',
   'Place dans la famille': 'Place in the family',
@@ -202,7 +187,6 @@ export default {
   'Jean': 'John',
   'Créer': 'Create',
 
-  // Création d'un arbre (TreeCreationWizard)
   'Vous': 'You',
   'Famille {name}': 'The {name} family',
   'Mon arbre': 'My tree',
@@ -220,16 +204,13 @@ export default {
   "Création de l'arbre": 'Creating the tree',
   'Créer mon arbre': 'Create my tree',
 
-  // Recherche (search/*)
   'Rechercher une personne': 'Search for a person',
   'Un prénom, un nom, une ville': 'A first name, a last name, a town',
-  'Profession': 'Occupation',
   'Date': 'Date',
   'Contenu': 'Content',
   "Personne ne s'appelle « {query} » dans cet arbre": 'No one named "{query}" in this tree',
   '{n} autres résultats, précisez la recherche': '{n} more results, refine your search',
 
-  // Démo (data/mockData.js) : noms et lieux restent français
   'Menuisier': 'Joiner',
   'Française': 'French',
   'Patriarche de la famille': 'Family patriarch',
@@ -259,12 +240,11 @@ export default {
   'Plan du cabinet 1985': 'Office floor plan, 1985',
   'En rédaction': 'In the newsroom',
   'Inconnu': 'Unknown',
-  // Place dans la fratrie (fiche, mode édition)
-  'Place {n} sur {total} parmi les frères et sœurs': 'Place {n} of {total} among siblings',
+  "Place parmi ses frères et sœurs : {n} sur {total}": "Place among siblings: {n} of {total}",
+  "Place parmi les enfants de {parents} : {n} sur {total}": "Place among the children of {parents}: {n} of {total}",
   'Déplacer à gauche': 'Move left',
   'Déplacer à droite': 'Move right',
   "L'ordre n'a pas pu être enregistré. Réessayez.": 'The order could not be saved. Please try again.',
-  // Visages venus d'Immich (PersonCard, ImmichFacePanel, immichApi)
   'Depuis Immich': 'From Immich',
   'Aperçu indisponible': 'Preview unavailable',
   'Un souvenir à regarder de plus près': 'A memory to take a closer look at',
@@ -341,11 +321,9 @@ export default {
     'A portrait is already in place. Linking this Immich person will replace the current portrait and delete its file.',
   'Garder le portrait actuel': 'Keep the current portrait',
   'Remplacer le portrait et associer': 'Replace the portrait and link',
-  // Onglet Vie (frise de vie)
   '1 source': '1 source',
   '{n} sources': '{n} sources',
   'Pas encore de date connue pour {name}.': 'No known dates for {name} yet.',
-  'Les dates de naissance, d’union et de décès, et celles de sa famille, apparaîtront ici.': 'Dates of birth, marriage and death, and those of their family, will show up here.',
   'Les autres événements n’ont pas pu être chargés.': 'The other events could not be loaded.',
   'Vie': 'Life',
   'Registre des naissances de Limoges, acte n° 412': 'Limoges birth register, entry no. 412',
@@ -433,24 +411,15 @@ export default {
   'de {year} à {end}': 'from {year} to {end}',
   'Voir « {title} »': 'View “{title}”',
   'Ajouter un fichier': 'Add a file',
-  'Ajoutez ses documents, un acte en PDF ou une photo, et la source. La date et le lieu se changent dans l’onglet Infos.': 'Add its documents, a record as a PDF or a photo, and the source. The date and place are changed in the Details tab.',
-  'Ce que vous ajoutez apparaîtra dans sa vie quand la personne qui gère l’arbre l’aura accepté.': 'What you add will show in their life once the person who manages the tree has accepted it.',
   'Choisir parmi ses souvenirs': 'Choose from their memories',
   'Envoyer': 'Send',
   'Pour que la famille sache de qui ça vient': 'So the family knows who it comes from',
   'Source et note': 'Source and note',
-  'La fiche passera en « Décédé(e) », avec cette date et ce lieu.': 'The profile will be marked “Deceased”, with this date and place.',
   'Souvenirs de {name}': 'Memories of {name}',
-  'Une photo, une vidéo, un enregistrement ou un document, comme un acte en PDF. Ils rejoignent aussi ses souvenirs.': 'A photo, a video, a recording or a document, such as a record as a PDF. They also join their memories.',
-  'Merci, c’est envoyé. Le moment apparaîtra dans sa vie quand la personne qui gère l’arbre l’aura accepté.': 'Thanks, it has been sent. The moment will show in their life once the person who manages the tree has accepted it.',
-  // Dates : année seule, décès sans date (issue #77)
-  'Année ou date': 'Year or date',
-  'Une année (1950), une date ({exemple}), un mois (mars 1950) ou « vers 1920 »': 'A year (1950), a date ({exemple}), a month (March 1950) or “about 1920”',
   'Date inconnue': 'Date unknown',
   'date inconnue': 'date unknown',
   'Prénom inconnu': 'Unknown first name',
   'Je ne connais pas son prénom': "I don't know their first name",
-  // Recadrage du portrait (PortraitCropModal, menu du badge, App)
   'Recadrer la photo': 'Crop photo',
   'Forme du cadre': 'Frame shape',
   'Rond': 'Round',
@@ -469,11 +438,9 @@ export default {
   'Impossible d’afficher cette photo.': 'Unable to display this photo.',
   'Les photos venues d’Immich ne se recadrent pas pour l’instant.': 'Photos from Immich cannot be cropped for now.',
 
-  // ─── Ajouter un proche depuis la fiche (1.5.1) ───
   '{name} ({year}) est déjà dans l’arbre.': '{name} ({year}) is already in the tree.',
   '{name} est déjà dans l’arbre.': '{name} is already in the tree.',
   'Ouvrir sa fiche': 'Open their profile',
-  'Si c’est une autre personne, ajoutez-la quand même.': "If it's someone else, add them anyway.",
   'comme parent': 'as a parent',
   'comme enfant': 'as a child',
   'comme conjoint·e': 'as a partner',
@@ -506,4 +473,21 @@ export default {
   "depuis environ {year}": "since about {year}",
   "depuis {date}": "since {date}",
   "depuis le {date}": "since {date}",
+
+  "Seules les personnes qui ont le lien de l’arbre verront {name}. Aucun moteur de recherche ne peut la trouver.": "Only people with the tree’s link will see {name}. No search engine can find her.",
+  "Seules les personnes qui ont le lien de l’arbre verront {name}. Aucun moteur de recherche ne peut le trouver.": "Only people with the tree’s link will see {name}. No search engine can find him.",
+  "Seules les personnes qui ont le lien de l’arbre verront {name}. Aucun moteur de recherche ne peut trouver sa fiche.": "Only people with the tree’s link will see {name}. No search engine can find this profile.",
+  "Qui voit l’arbre ?": "Who sees the tree?",
+  "avant le {date}": "before {date}",
+  "après le {date}": "after {date}",
+  "entre le {date} et le {end}": "between {date} and {end}",
+  "v. {year}": "c. {year}",
+  "av. {year}": "bef. {year}",
+  "ap. {year}": "aft. {year}",
+  "au moins {age} ans": "at least {age}",
+  "au plus {age} ans": "at most {age}",
+  "au moins {age} ans au décès": "at least {age} at death",
+  "au plus {age} ans au décès": "at most {age} at death",
+  "Une année (1950), une date ({exemple}), un mois (mars 1950), « vers 1920 », « après 1945 » ou « entre 1900 et 1910 »": "A year (1950), a date ({exemple}), a month (March 1950), “about 1920”, “after 1945” or “between 1900 and 1910”",
+  '{exemple} ou après 1945': '{exemple} or after 1945',
 }

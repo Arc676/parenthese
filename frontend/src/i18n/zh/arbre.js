@@ -1,35 +1,33 @@
-// Traductions chinoises, clé = texte français exact passé à t().
 export default {
+  "Afficher :": "显示：",
+  "Ascendants et descendants": "祖先与后代",
+  "La famille": "家人",
+  "Tout l’arbre ({n})": "整棵家谱（{n}）",
+  'Revenir à moi': '回到我',
+  'Au centre de l’arbre': '家谱的中心',
+  'votre {kin}': '你的{kin}',
   'Famille {name}': '{name}家族',
   '{n} personnes': '{n}个人',
   'Famille': '家族',
-  'Familles': '家族',
-  'Affichage': '显示',
+  'Ce que la famille voit': '家人看到的内容',
   'Noms en capitales': '非汉字姓氏大写',
   'Nom sous le prénom': '姓氏位于名字下方',
-  'Belles-familles en onglets': '姻亲家族放在标签页中',
   'Portraits': '肖像',
   'Variés': '混合',
   'Ronds': '圆形',
   'Carrés': '方形',
-  // Arbre sur canvas (components/galaxy/renderers.js)
   'Voir les parents': '查看父母',
   'Voir {firstName}': '查看{firstName}',
   'Voir l’enfant': '查看孩子',
   'Inconnu': '未知人',
 
-  // Le lien de parenté affiché au survol se nomme langue par langue dans utils/kinship/
-
-  // Ajouter un proche
   'Conjoint': '伴侣',
   'Frère·Sœur': '兄弟/姐妹',
   'Lien': '关系',
 
-  // Contrôles
   'Zoomer': '放大',
   'En cours': '加载中',
 
-  // Annotations
   'Sélection': '选择',
   'Texte': '文字',
   'Sticker': '贴纸',
@@ -49,4 +47,8 @@ export default {
   'Grand': '大',
   'Très grand': '超大',
   'Stabilo': '荧光笔',
+  "Revenir au début": "回到起点",
+  "1 personne affichée": "显示 1 人",
+  "{n} personnes affichées": "显示 {n} 人",
+  "Touchez une personne pour corriger sa fiche, ou dessinez sur l'arbre.": "点按一个人来修改资料，或在树上画画。",
 }

@@ -45,7 +45,7 @@ describe('frise de vie', () => {
 
   it('sans données de la route, la famille et les repères suffisent', () => {
     const bare = buildLifeTimeline({ id: 1, firstName: 'X', birthYear: 1900 }, { children: [{ id: 2, firstName: 'Y', birthYear: 1930 }] }, null)
-    expect(bare.map((e) => e.title)).toEqual(['Naissance', 'Naissance de Y'])
+    expect(bare.map((e) => e.title)).toEqual(['Naissance', 'Naissance d’Y'])
     expect(buildLifeTimeline({ id: 1, firstName: 'X' }, {}, null)).toEqual([])
   })
 
@@ -77,7 +77,7 @@ describe('frise de vie', () => {
       ],
     }, null)
     expect(entries.map((e) => e.title)).toEqual([
-      'Naissance', 'En couple avec Marc Roy', 'Naissance de Hugo', 'Naissance de Léa', 'Décès de Marc', 'En couple avec Paul Vidal', 'Décès de Paul', 'En couple avec Yves Mallet',
+      'Naissance', 'En couple avec Marc Roy', 'Naissance d’Hugo', 'Naissance de Léa', 'Décès de Marc', 'En couple avec Paul Vidal', 'Décès de Paul', 'En couple avec Yves Mallet',
     ])
     // Aucune année inventée : colonne vide, « date inconnue » dit pourquoi
     for (const key of ['union-u1', 'union-u2', 'union-u3']) {
@@ -181,5 +181,58 @@ describe('moment tapé à la main', () => {
   it('« Décès » n’est pas un moment connu : la fiche le traite à part', () => {
     expect(typeOfTitle('Décès')).toBeNull()
     expect(typeOfTitle('deces')).toBeNull()
+  })
+})
+
+describe('date incertaine dans la frise (choix 03)', () => {
+  const jeanne = { id: 20, firstName: 'Jeanne', birthYear: 1890, birthDate: '1890-01-01', deathYear: 1945, deathDate: '1945-07-14', isAlive: false }
+  const kin = { children: [{ id: 21, firstName: 'Louise', birthYear: 1952 }] }
+  const jeanneLife = { person: { birthDatePrecision: 'about', deathDatePrecision: 'after' }, unions: [], events: [] }
+
+  it('un décès « après » se range à son année, avec « au moins » devant l’âge', () => {
+    const entries = buildLifeTimeline(jeanne, kin, jeanneLife)
+    expect(entries.map((e) => e.key)).toEqual(['birth', 'death', 'child-21'])
+    const death = entries.find((e) => e.key === 'death')
+    expect(death.yearLabel).toBe('ap. 1945')
+    expect(death.meta).toBe('après le 14 juillet 1945 · au moins 55 ans')
+    expect(entries[0].yearLabel).toBe('v. 1890')
+  })
+
+  it('un décès « entre » n’a pas d’âge, et la frise court jusqu’à la fin de la période', () => {
+    const life2 = { person: { deathDatePrecision: 'between', deathDateEnd: '1952-01-01' }, unions: [], events: [] }
+    const entries = buildLifeTimeline({ ...jeanne, deathDate: '1945-01-01' }, kin, life2)
+    expect(entries.map((e) => e.key)).toContain('child-21')
+    expect(entries.find((e) => e.key === 'death').meta).toBe('entre 1945 et 1952')
+  })
+
+  it('« avant » et « après » gardent le jour', () => {
+    expect(describeDate('1945-07-14', null, 'before')).toBe('avant le 14 juillet 1945')
+    expect(describeDate('1945-01-01', null, 'after')).toBe('après 1945')
+  })
+})
+
+describe('décès « après » dans la frise', () => {
+  const henri = { id: 30, firstName: 'Henri', birthYear: 1925, birthDate: '1925-01-01', deathYear: 2008, deathDate: '2008-01-01', isAlive: false }
+  const life = { person: { deathDatePrecision: 'after' }, unions: [], events: [{ id: 'm', type: 'retirement', date: '2008-06-01' }] }
+  const family = {
+    unions: [{ id: 'u', partner: { id: 31, firstName: 'Odette', lastName: 'Morel', birthName: 'Simon', deathYear: 2018, deathDate: '2018-03-02' } }],
+    children: [{ id: 32, firstName: 'Anne', birthYear: 1950 }],
+  }
+
+  it('passe avant un fait d’une année plus tardive, et après les faits connus de son année', () => {
+    const keys = buildLifeTimeline(henri, family, life).map((e) => e.key)
+    expect(keys.indexOf('death')).toBeLessThan(keys.indexOf('partner-death-u'))
+    expect(keys.indexOf('death')).toBeGreaterThan(keys.indexOf('event-m'))
+  })
+
+  it('élide « de » devant un prénom à voyelle', () => {
+    const titles = buildLifeTimeline(henri, family, life).map((e) => e.title)
+    expect(titles).toContain('Décès d’Odette')
+    expect(titles).toContain('Naissance d’Anne')
+  })
+
+  it('nomme le conjoint comme sur l’arbre, par son nom de naissance', () => {
+    const titles = buildLifeTimeline(henri, family, life).map((e) => e.title)
+    expect(titles).toContain('En couple avec Odette Simon')
   })
 })

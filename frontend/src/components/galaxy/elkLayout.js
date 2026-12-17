@@ -1,4 +1,3 @@
-import { persons as globalPersons, unions as globalUnions, filiations as globalFiliations } from '../../data/mockData'
 import {
   PERSON_W, PERSON_H, UNION_W, UNION_H,
   UNKNOWN_W, UNKNOWN_H, COMPACT_W, COMPACT_JOIN_GAP,
@@ -6,17 +5,15 @@ import {
   ANGLE_VARIATION, MAX_ORBIT_MEDIAS, ORBIT_RADIUS, SEPARATED_PAIR_PREFIX,
 } from './constants'
 
-// ============================================================
-// État partagé — peuplé par computeLayout, lu par renderers
-// ============================================================
 export let coupleBarMeta = []
-// Remet les couples d'un placement déjà calculé (placement repris d'un cache, voir familyTabsOf)
-export function restoreCoupleBarMeta(meta) { coupleBarMeta = meta }
 export let componentOrderPerGen = new Map()
 
-// ============================================================
-// Helpers
-// ============================================================
+export const layoutState = () => ({ coupleBarMeta, componentOrderPerGen })
+export function restoreLayoutState(state) {
+  coupleBarMeta = state.coupleBarMeta
+  componentOrderPerGen = state.componentOrderPerGen
+}
+
 function toOrder(value) {
   return Number.isFinite(value) ? value : Number.MAX_SAFE_INTEGER
 }
@@ -27,16 +24,12 @@ function compareByOrderThenId(a, b) {
   return String(a.id || '').localeCompare(String(b.id || ''))
 }
 
-// Écart entre deux nœuds voisins d'une chaîne de couples. Autour d'une union de conjoint isolé :
-// rien côté conjoint, un écart négatif côté partenaire, pour que le petit portrait se colle à lui.
 export function chainGap(a, b, spacing) {
   const compactUnion = a?._compact && a._type === 'union' ? a : b?._compact && b._type === 'union' ? b : null
   if (!compactUnion) return spacing
   const other = compactUnion === a ? b : a
   if (other?.id === compactUnion._compactLone) return 0
   if (other?.id === compactUnion._compactPartner) return COMPACT_JOIN_GAP
-  // Plusieurs conjoints isolés à la suite : le voisin n'est pas ce couple, l'écart normal laisse la place
-  // aux noms et aux dates (sinon les petits portraits s'enchaînaient à 40 px, libellés les uns sur les autres)
   return spacing
 }
 
@@ -45,9 +38,6 @@ function makePairKey(a, b) {
   const right = String(b)
   return left < right ? `${left}|${right}` : `${right}|${left}`
 }
-
-// Deux parents d'un même enfant sans couple enregistré (séparés, jamais mariés) : un couple « séparé »
-// propre au dessin les relie en pointillés, au lieu d'un « Inconnu » à côté de chacun. Rien en base.
 
 export function separatedPairUnions(filiations = [], unions = []) {
   const coupled = new Set(unions.filter(u => u.partner1Id && u.partner2Id).map(u => makePairKey(u.partner1Id, u.partner2Id)))
@@ -78,9 +68,6 @@ export function separatedPairUnions(filiations = [], unions = []) {
   return [...pairs.values()]
 }
 
-// ============================================================
-// Normalisation des filiations
-// ============================================================
 export function normalizeFiliationsForLayout(filiations = [], unions = []) {
   const unionsById = new Map(unions.map((union) => [union.id, union]))
   const bestUnionByPair = new Map()
@@ -181,24 +168,6 @@ export function normalizeFiliationsForLayout(filiations = [], unions = []) {
   })
 }
 
-// ============================================================
-// Layout complet
-//
-// Algorithme Sugiyama adapté aux couples :
-//   Phase 1 : Assignation des générations (Y) par parcours parental
-//   Phase 2 : Création des nœuds (personne, union, inconnu)
-//   Phase 3 : Chaînes par génération + tri barycentrique
-//   Phase 4 : Positionnement X — placement symétrique bidirectionnel
-//     Pass A : Ordonnancement top-down par position parentale
-//     Pass B : Placement initial bottom-up (centrage sur enfants)
-//     Pass C : Convergence itérative (top-down + bottom-up, 4 itérations)
-//     Normalisation X ≥ 0
-//   Phase 5 : Positionnement Y
-//
-// Le placement symétrique (balayage LR + RL, moyenne) élimine
-// la dérive vers la droite et centre les sous-arbres naturellement.
-// ============================================================
-
 const LAYER_SPACING = 60
 const BASE_NODE_SPACING = 30
 const BASE_FAMILY_GAP = 60
@@ -207,10 +176,10 @@ const LARGE_FAMILY_GAP = 80
 const LARGE_FAMILY_THRESHOLD = 3
 const CLUSTER_SPREAD_FACTOR = 6
 
-export function computeLayout(graphData = null, referenceId = null) {
-  const persons = graphData?.persons || globalPersons
-  const filiations = graphData?.filiations || globalFiliations
-  const savedUnions = graphData?.unions || globalUnions
+export function computeLayout(graphData, referenceId = null) {
+  const persons = graphData.persons
+  const filiations = graphData.filiations
+  const savedUnions = graphData.unions
   const unions = [...savedUnions, ...separatedPairUnions(filiations, savedUnions)]
 
   const normalizedFiliations = normalizeFiliationsForLayout(filiations, unions)
@@ -222,20 +191,6 @@ export function computeLayout(graphData = null, referenceId = null) {
     filiationsByChild.get(f.childId).push(f)
   })
 
-  // ----------------------------------------------------------
-  // PHASE 1 : Rangées = génération de parenté depuis la personne de référence
-  //
-  // Les conjoints sont soudés (toujours la même rangée). Chaque foyer (personnes
-  // reliées par des unions) est visité en largeur depuis le foyer de la référence :
-  // parents une rangée au-dessus, enfants une rangée en dessous. Une branche courte
-  // mariée dans une branche longue suit donc entière (parents, fratrie, cousins),
-  // au lieu de rester accrochée à son ancêtre le plus ancien.
-  //
-  // Une filiation qui contredit la rangée déjà attribuée (cousins de degrés
-  // différents, oncle et nièce, erreur de saisie) est comptée dans
-  // generationConflicts et dessinée telle quelle. Une famille non reliée à la
-  // référence est calée par ses années de naissance si elle en a, sinon posée en haut.
-  // ----------------------------------------------------------
   const personIds = new Set(persons.map(p => p.id))
   const uf = new Map(persons.map(p => [p.id, p.id]))
   const find = (x) => { while (uf.get(x) !== x) { uf.set(x, uf.get(uf.get(x))); x = uf.get(x) } return x }
@@ -247,7 +202,6 @@ export function computeLayout(graphData = null, referenceId = null) {
     relatives.get(u.partner2Id).add(u.partner1Id)
   })
 
-  // Arêtes entre foyers : foyer des parents → foyer de l'enfant (+1), et retour (−1)
   const kinAdj = new Map()
   const kinEdges = new Set()
   const addKin = (parentId, childId) => {
@@ -271,7 +225,6 @@ export function computeLayout(graphData = null, referenceId = null) {
     }
   })
 
-  // Référence : la personne donnée, sinon celle qui a le plus de proches à deux degrés
   const closeness = (id) => {
     const seen = new Set(relatives.get(id))
     for (const r of relatives.get(id)) for (const rr of relatives.get(r)) seen.add(rr)
@@ -303,7 +256,6 @@ export function computeLayout(graphData = null, referenceId = null) {
   for (const id of byCloseness) { const c = find(id); if (!clusterGen.has(c)) visitFrom(c) }
   const generationConflicts = conflictKeys.size
 
-  // Familles non reliées à la référence : calées sur ses années de naissance, sinon posées en haut
   const birthYear = (p) => {
     const raw = p.birthYear ?? p.birthDate
     const y = raw != null ? parseInt(String(raw).slice(0, 4), 10) : NaN
@@ -341,11 +293,6 @@ export function computeLayout(graphData = null, referenceId = null) {
   const lowest = persons.length ? Math.min(...genMap.values()) : 0
   persons.forEach(p => genMap.set(p.id, genMap.get(p.id) - lowest))
 
-  // ----------------------------------------------------------
-  // Conjoints isolés : mariés une seule fois, sans parent ni enfant dans l'arbre.
-  // Dessinés en petit à côté du partenaire (voir COMPACT_* dans constants.js).
-  // Si les deux partenaires sont isolés, seul le second passe en petit.
-  // ----------------------------------------------------------
   const linkedByFiliation = new Set()
   normalizedFiliations.forEach(f => {
     linkedByFiliation.add(f.childId)
@@ -358,9 +305,6 @@ export function computeLayout(graphData = null, referenceId = null) {
     for (const pid of [u.partner1Id, u.partner2Id]) unionCount.set(pid, (unionCount.get(pid) || 0) + 1)
   })
   const isLoneSpouse = (pid) => !linkedByFiliation.has(pid) && unionCount.get(pid) === 1
-  // Trois conjoints ou plus qui ont une famille dans l'arbre (enfants ou parents) : la personne est au milieu de ses
-  // conjoints (voir starOf, phase 3). Ses conjoints isolés y prennent leur place dans l'ordre des mariages, à leur
-  // taille. Des conjoints tous isolés restent en petit collés à elle (archétypes trois-petits-conjoints, #223).
   const STAR_MIN = 3
   const familySpouses = new Map()
   unions.forEach(u => {
@@ -370,9 +314,9 @@ export function computeLayout(graphData = null, referenceId = null) {
     }
   })
   const starCenters = new Set([...familySpouses].filter(([, n]) => n >= STAR_MIN).map(([pid]) => pid))
-  const compactPartnerOf = new Map() // conjoint isolé → partenaire
-  const compactUnionIds = new Map() // union de conjoint isolé → partenaire
-  const compactLoneOfUnion = new Map() // union de conjoint isolé → le conjoint isolé
+  const compactPartnerOf = new Map()
+  const compactUnionIds = new Map()
+  const compactLoneOfUnion = new Map()
   unions.forEach(u => {
     if (!u.partner1Id || !u.partner2Id) return
     let lone = null, partner = null
@@ -384,16 +328,12 @@ export function computeLayout(graphData = null, referenceId = null) {
     compactLoneOfUnion.set(`u-${u.id}`, `p-${lone}`)
   })
 
-  // ----------------------------------------------------------
-  // PHASE 2 : Créer les nœuds du graphe
-  // ----------------------------------------------------------
   const allNodes = []
   const allEdges = []
   const pushedNodeIds = new Set()
   const personByElkId = new Map(persons.map(p => [`p-${p.id}`, p]))
   const unionEntryByElkId = new Map()
 
-  // Rang de chaque nœud dans allNodes, tenu à jour à chaque ajout (le reconstruire à chaque chaîne coûtait N² sur un gros arbre)
   const nodeIdx = new Map()
   function pushNode(node) {
     if (pushedNodeIds.has(node.id)) return
@@ -402,8 +342,6 @@ export function computeLayout(graphData = null, referenceId = null) {
     allNodes.push(node)
   }
 
-  // Unions virtuelles (parent unique → inconnu) : une par parent, ses enfants sans autre parent connu
-  // partagent le même « Inconnu » (frères et sœurs d'un GEDCOM où un seul parent est renseigné)
   const virtualUnions = []
   const virtualByParent = new Set()
   normalizedFiliations.forEach(f => {
@@ -418,7 +356,6 @@ export function computeLayout(graphData = null, referenceId = null) {
     }
   })
 
-  // Entrées d'union unifiées (réelles + virtuelles)
   const allUnionEntries = [
     ...unions.map(u => ({
       elkId: `u-${u.id}`, p1Key: `p-${u.partner1Id}`, p2Key: `p-${u.partner2Id}`, virtual: Boolean(u.separated), ghost: Boolean(u.ghost), slot: u.ghost?.source === 'slot',
@@ -429,7 +366,6 @@ export function computeLayout(graphData = null, referenceId = null) {
   ]
   allUnionEntries.forEach(e => unionEntryByElkId.set(e.elkId, e))
 
-  // Adjacence partenaire (personne ↔ personne via union, même génération)
   const adj = new Map()
   function ensureAdj(key) { if (!adj.has(key)) adj.set(key, []) }
   persons.forEach(p => ensureAdj(`p-${p.id}`))
@@ -441,7 +377,6 @@ export function computeLayout(graphData = null, referenceId = null) {
     adj.get(ue.p2Key).push({ unionElkId: ue.elkId, otherKey: ue.p1Key })
   })
 
-  // Grouper les clés personne/inconnu par génération
   const genNodeKeys = new Map()
   persons.forEach(p => {
     const g = genMap.get(p.id) ?? 0
@@ -454,7 +389,6 @@ export function computeLayout(graphData = null, referenceId = null) {
     genNodeKeys.get(g).add(vu.unknownElkId)
   })
 
-  // Enfants par clé parente (pour heuristiques de tri)
   const childrenByParentKey = new Map()
   normalizedFiliations.forEach(f => {
     const childKey = `p-${f.childId}`
@@ -473,7 +407,6 @@ export function computeLayout(graphData = null, referenceId = null) {
     }
   })
 
-  // union/vu elkId → [child elkId]
   const childrenBySourceId = new Map()
   normalizedFiliations.forEach(f => {
     const sourceId = f.unionId ? `u-${f.unionId}` : `vu-${f.parentId}`
@@ -482,7 +415,6 @@ export function computeLayout(graphData = null, referenceId = null) {
     childrenBySourceId.get(sourceId).push(targetId)
   })
 
-  // child nodeId → [parent union/vu nodeIds]
   const parentUnionsByChild = new Map()
   for (const [sourceId, children] of childrenBySourceId) {
     for (const childId of children) {
@@ -491,9 +423,6 @@ export function computeLayout(graphData = null, referenceId = null) {
     }
   }
 
-  // ----------------------------------------------------------
-  // PHASE 3 : Chaînes par génération + linéarisation
-  // ----------------------------------------------------------
   const sortedGens = [...genNodeKeys.keys()].sort((a, b) => a - b)
   componentOrderPerGen = new Map()
 
@@ -525,7 +454,6 @@ export function computeLayout(graphData = null, referenceId = null) {
     })
   }
 
-  // Une union se date par son mariage, sinon par son premier enfant, sinon elle vient après les autres
   function unionYear(unionElkId) {
     const u = unionsById.get(unionElkId.slice(2))
     const own = u?.startYear ?? (u?.startDate ? parseInt(String(u.startDate).slice(0, 4), 10) : null)
@@ -534,11 +462,6 @@ export function computeLayout(graphData = null, referenceId = null) {
     return years.length ? Math.min(...years) : Number.MAX_SAFE_INTEGER
   }
 
-  // Étoile : une personne et au moins trois conjoints qui n'ont qu'elle dans la rangée. Parcourue d'un bout à
-  // l'autre, la chaîne mettait la personne au deuxième rang et ses traits passaient derrière les conjoints suivants
-  // (arbre « tout emmêlé », 12/11). Ici ses premiers conjoints sont à sa gauche, les suivants à sa droite, dans
-  // l'ordre des mariages de gauche à droite, chaque union entre deux voisins. L'union d'un conjoint qui n'est pas à
-  // côté d'elle porte _jump (le nombre de portraits enjambés) : son trait passe au-dessus (renderers.js).
   function starOf(component) {
     const partnersIn = (key) => (adj.get(key) || []).filter(n => component.has(n.otherKey))
     for (const key of component) {
@@ -570,22 +493,15 @@ export function computeLayout(graphData = null, referenceId = null) {
   function traverseChain(component, gen, chainVisited) {
     const star = component.size > STAR_MIN ? starOf(component) : null
     if (star) { pushStar(star, gen); return }
-    // Les petits conjoints (conjoints isolés) n'entrent pas dans le parcours : chacun se pose ensuite contre son
-    // partenaire, du côté libre. Parcourus avec les autres dans l'ordre des unions, ils tombaient entre une
-    // personne et le conjoint de ses enfants dès que leur union était listée avant (rang d'affichage, couple
-    // séparé ajouté par le placement) : le troisième conjoint passait devant le couple (live du 22/11).
-    // Une personne et seulement des petits conjoints : parcours de toujours, un de chaque côté (#223).
     const isCompactKey = (key) => compactPartnerOf.has(personByElkId.get(key)?.id)
     const core = new Set([...component].filter(key => !isCompactKey(key)))
     const chainSet = core.size > 1 ? core : component
     const compactsOf = (key) => chainSet === component ? [] : (adj.get(key) || []).filter(n => component.has(n.otherKey) && isCompactKey(n.otherKey))
-    // Choisir le point de départ (extrémité de la chaîne)
     const leaves = [...component].filter(key =>
       (adj.get(key) || []).filter(n => component.has(n.otherKey)).length <= 1
     )
     let leaf = leaves[0] || [...component][0]
 
-    // Si plusieurs extrémités, choisir celle dont les enfants sont le plus à gauche
     if (leaves.length > 1) {
       let bestIdx = Number.MAX_SAFE_INTEGER
       for (const leafKey of leaves) {
@@ -594,7 +510,6 @@ export function computeLayout(graphData = null, referenceId = null) {
         if (minIdx < bestIdx) { bestIdx = minIdx; leaf = leafKey }
       }
     }
-    // Départ sur un petit conjoint : la chaîne part de son partenaire, ses petits conjoints à sa gauche
     if (!chainSet.has(leaf)) leaf = `p-${compactPartnerOf.get(personByElkId.get(leaf).id)}`
 
     function traverse(key) {
@@ -605,8 +520,6 @@ export function computeLayout(graphData = null, referenceId = null) {
         .filter(n => chainSet.has(n.otherKey) && !chainVisited.has(n.otherKey))
       const compacts = compactsOf(key)
 
-      // Côté libre : à gauche au départ de la chaîne (le premier marié au plus près), à droite au bout. Au
-      // milieu de deux conjoints, pas de côté libre : tous dans l'ordre des unions, comme avant
       if (neighbors.length && key !== leaf) {
         const ordered = (adj.get(key) || []).filter(n => (chainSet.has(n.otherKey) || compacts.includes(n)) && !chainVisited.has(n.otherKey))
         pushPersonKey(key, gen)
@@ -652,7 +565,6 @@ export function computeLayout(graphData = null, referenceId = null) {
       components.push(component)
     }
 
-    // Heuristique barycentrique : trier par position des parents déjà placés
     if (gen > 0) {
       const getAvgParentPos = (comp) => {
         let sum = 0, count = 0
@@ -676,7 +588,6 @@ export function computeLayout(graphData = null, referenceId = null) {
     }
   }
 
-  // Construire coupleBarMeta et edges
   const validNodeIds = new Set(allNodes.map(n => n.id))
   coupleBarMeta = allUnionEntries
     .filter(e => validNodeIds.has(e.elkId) && validNodeIds.has(e.p1Key) && validNodeIds.has(e.p2Key))
@@ -691,16 +602,11 @@ export function computeLayout(graphData = null, referenceId = null) {
       _parentageType: f.parentageType,
       _displayOrder: f.displayOrder,
       _orderChosen: f.orderChosen,
-      // Lien proposé, pas encore relu (utils/ghosts.js) : dessiné en pointillés
       _ghost: Boolean(f.ghost),
-      // Case à remplir (utils/kinSlots.js) : pointillés gris
       _slot: f.ghost?.source === 'slot',
     })
   })
 
-  // ----------------------------------------------------------
-  // PHASE 4 : Positionnement X (3 passes)
-  // ----------------------------------------------------------
   const nodeById = new Map(allNodes.map(n => [n.id, n]))
 
   function isLargeFamilyUnion(unionId) {
@@ -740,8 +646,6 @@ export function computeLayout(graphData = null, referenceId = null) {
     })
   }
 
-  // Helper : trier avec regroupement des fratries (union-find)
-  // Garantit que les composantes partageant une union parente restent contiguës.
   function sortWithSiblingGrouping(components, getKey) {
     if (components.length <= 1) return
 
@@ -781,7 +685,6 @@ export function computeLayout(graphData = null, referenceId = null) {
     for (let i = 0; i < components.length; i++) components[i] = entries[i].comp
   }
 
-  // --- PASS A (top-down) : ordonner les chaînes par position parente ---
   const sortedGensAsc = [...componentOrderPerGen.keys()].sort((a, b) => a - b)
   for (const gen of sortedGensAsc) {
     const parentGen = gen - 1
@@ -804,9 +707,6 @@ export function computeLayout(graphData = null, referenceId = null) {
     sortWithSiblingGrouping(componentOrderPerGen.get(gen), avgIdx)
   }
 
-  // ----------------------------------------------------------
-  // Helpers : calcul du centre idéal d'une composante
-  // ----------------------------------------------------------
   function childrenCenterOf(compIds) {
     let sum = 0, count = 0
     for (const nodeId of compIds) {
@@ -840,17 +740,6 @@ export function computeLayout(graphData = null, referenceId = null) {
     return 0
   }
 
-  // ----------------------------------------------------------
-  // Placement symétrique d'une génération (Sugiyama-style)
-  //
-  // Cette fonction résout les chevauchements dans les DEUX sens :
-  //   1. Balayage gauche→droite (pousse à droite si chevauchement)
-  //   2. Balayage droite→gauche (pousse à gauche si chevauchement)
-  //   3. Position finale = moyenne des deux
-  //
-  // Le résultat centre naturellement chaque composante entre
-  // ses contraintes gauche et droite.
-  // ----------------------------------------------------------
   function placeGenSymmetric(gen, idealCenterFn) {
     const components = componentOrderPerGen.get(gen)
     if (!components || components.length === 0) return
@@ -866,8 +755,6 @@ export function computeLayout(graphData = null, referenceId = null) {
       return { comp, nodeSpacing, familyGap, width, idealLeft }
     })
 
-    // Balayage gauche→droite : la première composante va à sa position
-    // idéale, les suivantes sont poussées à droite si chevauchement.
     const leftLR = new Array(n)
     let cursor = -Infinity
     for (let i = 0; i < n; i++) {
@@ -879,8 +766,6 @@ export function computeLayout(graphData = null, referenceId = null) {
       cursor = leftLR[i] + meta[i].width + meta[i].familyGap
     }
 
-    // Balayage droite→gauche : borné par l'étendue totale du balayage LR,
-    // chaque composante est poussée à gauche si elle dépasse à droite.
     const leftRL = new Array(n)
     let rightBound = leftLR[n - 1] + meta[n - 1].width
     for (let i = n - 1; i >= 0; i--) {
@@ -893,14 +778,12 @@ export function computeLayout(graphData = null, referenceId = null) {
       if (i > 0) rightBound = leftRL[i] - meta[i - 1].familyGap
     }
 
-    // Position finale = moyenne des deux balayages
     for (let i = 0; i < n; i++) {
       const finalLeft = (leftLR[i] + leftRL[i]) / 2
       placeComponentAt(meta[i].comp, finalLeft, meta[i].nodeSpacing)
     }
   }
 
-  // --- PASS B (bottom-up) : placement initial centré sur les enfants ---
   const sortedGensDesc = [...componentOrderPerGen.keys()].sort((a, b) => b - a)
   if (sortedGensDesc.length === 0) {
     return { children: allNodes, edges: allEdges, generationConflicts, referenceId: reference ?? null }
@@ -912,10 +795,6 @@ export function computeLayout(graphData = null, referenceId = null) {
     placeGenSymmetric(gen, (comp) => childrenCenterOf(comp) ?? currentCenterOf(comp))
   }
 
-  // --- PASS C (convergence itérative) ---
-  // Alternance top-down (centrage sous parents) / bottom-up (centrage sur enfants).
-  // La dernière sous-passe est bottom-up pour que les parents finissent
-  // centrés au-dessus de leurs enfants.
   for (let iter = 0; iter < 4; iter++) {
     for (let g = genMin + 1; g <= genMax; g++) {
       placeGenSymmetric(g, (comp) => parentCenterOf(comp) ?? currentCenterOf(comp))
@@ -925,7 +804,6 @@ export function computeLayout(graphData = null, referenceId = null) {
     }
   }
 
-  // Normaliser : décaler pour que le nœud le plus à gauche soit à x ≥ 0
   let globalMinX = Infinity
   for (const node of allNodes) {
     if (node.x !== undefined && node.x < globalMinX) globalMinX = node.x
@@ -936,9 +814,6 @@ export function computeLayout(graphData = null, referenceId = null) {
     }
   }
 
-  // ----------------------------------------------------------
-  // PHASE 5 : Positionnement Y
-  // ----------------------------------------------------------
   for (const node of allNodes) {
     node.y = node._generation * (PERSON_H + LAYER_SPACING)
   }
@@ -946,15 +821,10 @@ export function computeLayout(graphData = null, referenceId = null) {
   return { children: allNodes, edges: allEdges, generationConflicts, referenceId: reference ?? null }
 }
 
-// ============================================================
-// Données aléatoires par nœud (offset, flottement, angle)
-// ============================================================
 export function generateNodeRandomData(children, edges = []) {
   const data = new Map()
-  // Enfant d'un renvoi : la pastille « Voir les parents » occupe le haut du portrait, l'orbite reste sur les côtés
   const renvoiChildren = new Set([...edges.filter(e => e._renvoi).map(e => e.targets[0]), ...children.filter(n => n._familyTab).map(n => n.id)])
   const deg = (d) => d * Math.PI / 180
-  // Partenaire d'un conjoint isolé : ses souvenirs en orbite passent du côté opposé au petit portrait
   const compactSide = new Map()
   const byId = new Map(children.map(n => [n.id, n]))
   children.forEach(node => {
@@ -987,7 +857,6 @@ export function generateNodeRandomData(children, edges = []) {
       anchorAngleOffset: (Math.random() - 0.5) * ANGLE_VARIATION * 2,
       labelRotation: (Math.random() - 0.5) * 0.12,
       frameRotation: (Math.random() - 0.5) * 0.15,
-      // Conjoint isolé : pas d'orbite (ses souvenirs restent dans sa fiche)
       orbitSlots: node._compact ? [] : Array.from({ length: MAX_ORBIT_MEDIAS }, (_, i) => ({
         angle: orbitAngle(node.id, i) + (Math.random() - 0.5) * (renvoiChildren.has(node.id) ? 0.2 : 0.5),
         dist: ORBIT_RADIUS + (Math.random() - 0.5) * 12,
@@ -995,7 +864,6 @@ export function generateNodeRandomData(children, edges = []) {
       })),
     })
   })
-  // Le petit portrait suit le décalage de son partenaire, sinon l'écart entre eux varie du simple au triple
   children.forEach(node => {
     if (!node._compact) return
     const rdPartner = data.get(node._compactPartner)

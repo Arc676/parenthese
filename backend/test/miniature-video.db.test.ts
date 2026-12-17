@@ -65,7 +65,7 @@ describe.skipIf(!TEST_DB)("miniature d'un fichier vidéo, vraie base", () => {
     const tree = await call('POST', '/trees', owner.token, { name: 'Arbre de démo', slug: `miniature-video-${run}`, visitorPassword: 'partage-demo-1', contributorPassword: 'partage-demo-1' })
     expect(tree.status).toBe(201)
     treeId = tree.body.tree?.id ?? tree.body.id
-    const person = await call('POST', `/trees/${treeId}/persons`, owner.token, { firstName: 'Odette', lastName: 'Duval' })
+    const person = await call('POST', `/trees/${treeId}/persons`, owner.token, { firstName: 'Odette', lastName: 'Duval', isDeceased: true })
     expect(person.status).toBe(201)
     personId = person.body.person?.id ?? person.body.id
     manager = await account('cogestion')

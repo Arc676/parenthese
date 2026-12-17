@@ -16,8 +16,8 @@ describe('enregistrer un couple', () => {
 
   it('une borne inchangée ne repart pas et garde sa précision d’origine', () => {
     const union = { startDate: '1900-01-01', startDatePrecision: 'before' }
-    expect(edit(union, '1900').payload).not.toHaveProperty('startDate')
-    const ended = edit(union, '1900–1920')
+    expect(edit(union, 'avant 1900').payload).not.toHaveProperty('startDate')
+    const ended = edit(union, 'avant 1900–1920')
     expect(ended.payload).not.toHaveProperty('startDate')
     expect(ended.payload).not.toHaveProperty('startDatePrecision')
     expect(ended.payload).toMatchObject({ endDate: '1920-01-01', endDatePrecision: null })

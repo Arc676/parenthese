@@ -18,8 +18,8 @@ describe('titre d’une proposition', () => {
     }
   })
 
-  it('laisse les autres titres tels quels, et nomme une proposition sans titre', () => {
-    expect(proposalTitle('Ajout de Zoé')).toBe('Ajout de Zoé')
-    expect(proposalTitle('')).toBe('Proposition sans titre')
+  it('ne garde pas les titres écrits par le navigateur', () => {
+    expect(proposalTitle('Contribution de Inès · 03/12/2026')).toBe('')
+    expect(proposalTitle('')).toBe('')
   })
 })

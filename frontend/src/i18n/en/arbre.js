@@ -1,35 +1,33 @@
-// Traductions anglaises, clé = texte français exact passé à t().
 export default {
+  "Afficher :": "Show:",
+  "Ascendants et descendants": "Ancestors and descendants",
+  "La famille": "The family",
+  "Tout l’arbre ({n})": "The whole tree ({n})",
+  'Revenir à moi': 'Back to me',
+  'Au centre de l’arbre': 'At the centre of the tree',
+  'votre {kin}': 'your {kin}',
   'Famille {name}': 'The {name} family',
   '{n} personnes': '{n} people',
   'Famille': 'Family',
-  'Familles': 'Families',
-  'Affichage': 'Display',
+  'Ce que la famille voit': 'What the family sees',
   'Noms en capitales': 'Last names in capitals',
   'Nom sous le prénom': 'Last name under the first name',
-  'Belles-familles en onglets': 'In-law families in tabs',
   'Portraits': 'Portraits',
   'Variés': 'Mixed',
   'Ronds': 'Round',
   'Carrés': 'Square',
-  // Arbre sur canvas (components/galaxy/renderers.js)
   'Voir les parents': 'See parents',
   'Voir {firstName}': 'See {firstName}',
   'Voir l’enfant': 'See child',
   'Inconnu': 'Unknown',
 
-  // Le lien de parenté affiché au survol se nomme langue par langue dans utils/kinship/
-
-  // Ajouter un proche
   'Conjoint': 'Partner',
   'Frère·Sœur': 'Sibling',
   'Lien': 'Link',
 
-  // Contrôles
   'Zoomer': 'Zoom in',
   'En cours': 'Loading',
 
-  // Annotations
   'Sélection': 'Select',
   'Texte': 'Text',
   'Sticker': 'Sticker',
@@ -49,4 +47,8 @@ export default {
   'Grand': 'Large',
   'Très grand': 'Extra large',
   'Stabilo': 'Highlighter',
+  "Revenir au début": "Back to the start",
+  "1 personne affichée": "Showing 1 person",
+  "{n} personnes affichées": "Showing {n} people",
+  "Touchez une personne pour corriger sa fiche, ou dessinez sur l'arbre.": "Tap a person to correct their details, or draw on the tree.",
 }

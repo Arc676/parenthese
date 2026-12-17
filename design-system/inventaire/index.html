@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en" data-lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Parenthèse · design system inventory</title>
+<style>
+  :root { --bg:#fbfaf7; --surface:#fff; --ink:#2a2622; --ink2:#4f4841; --muted:#6b645d; --line:#ebe6df; --soft:#f2eee8; --a100:#f8e4db; --a700:#93402a;
+    --serif:'Newsreader', Georgia, 'Times New Roman', serif; --sans:'DM Sans', system-ui, -apple-system, sans-serif; }
+  * { box-sizing:border-box; }
+  html[data-lang="en"] [lang="fr"], html[data-lang="fr"] [lang="en"] { display:none; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:400 15px/1.5 var(--sans); }
+  main { max-width:1180px; margin:0 auto; padding:48px 24px 96px; }
+  header { display:flex; justify-content:space-between; gap:24px; align-items:flex-start; flex-wrap:wrap; }
+  h1 { font:400 40px/1.1 var(--serif); margin:0 0 8px; letter-spacing:-.01em; }
+  h2 { font:400 26px/1.2 var(--serif); margin:56px 0 6px; }
+  .lede, .note { color:var(--ink2); max-width:68ch; margin:0; }
+  .note { color:var(--muted); font-size:13px; margin-top:4px; }
+  .langs button { font:500 13px var(--sans); border:1px solid var(--line); background:var(--surface); color:var(--ink2); padding:6px 12px; border-radius:999px; cursor:pointer; }
+  html[data-lang="en"] .langs [data-l="en"], html[data-lang="fr"] .langs [data-l="fr"] { background:var(--ink); color:#fff; border-color:var(--ink); }
+  code { font:12px/1.3 ui-monospace, 'Cascadia Mono', Consolas, monospace; }
+  small { color:var(--muted); }
+  .figs { display:grid; grid-template-columns:repeat(auto-fit, minmax(150px, 1fr)); gap:12px; margin-top:32px; }
+  .fig { background:var(--surface); border:1px solid var(--line); border-radius:14px; padding:16px; display:grid; }
+  .fig b { font:400 34px/1 var(--serif); }
+  .fig small { margin:4px 0 8px; }
+  .fig span { color:var(--ink2); font-size:13px; }
+  .sw { display:inline-block; width:18px; height:18px; border-radius:5px; flex:none; overflow:hidden; box-shadow:inset 0 0 0 1px rgba(42,38,34,.12);
+    background:repeating-conic-gradient(#e9e5df 0 25%, #fff 0 50%) 0 0/8px 8px; }
+  .sw > span { display:block; width:100%; height:100%; }
+  .sw.xs { width:14px; height:14px; border-radius:4px; }
+  .sw.lg { width:64px; height:64px; border-radius:12px; }
+  .sw.none { background:var(--soft); }
+  .tokens { list-style:none; padding:0; margin:20px 0 0; display:grid; grid-template-columns:repeat(auto-fill, minmax(260px, 1fr)); gap:6px 20px; }
+  .tokens li { display:flex; gap:10px; align-items:center; min-width:0; }
+  .tokens code { white-space:nowrap; }
+  .tokens small { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(260px, 1fr)); gap:12px; margin-top:20px; }
+  .grp { background:var(--surface); border:1px solid var(--line); border-radius:14px; padding:14px; display:flex; flex-direction:column; gap:10px; }
+  .lead { display:flex; gap:14px; align-items:center; }
+  .lead > div { display:grid; }
+  .lead b { font:400 28px/1.1 var(--serif); }
+  .members { list-style:none; margin:0; padding:0; display:flex; flex-wrap:wrap; gap:4px 10px; }
+  .members li { display:flex; gap:4px; align-items:center; }
+  .members .more { color:var(--muted); font-size:12px; }
+  .tok { margin:auto 0 0; padding-top:10px; border-top:1px solid var(--soft); display:flex; gap:6px; align-items:center; flex-wrap:wrap; font-size:13px; color:var(--muted); }
+  .tok.ok { color:#2f6e3a; }
+  .scale { list-style:none; padding:0; margin:20px 0 0; display:grid; gap:6px; }
+  .scale li { display:grid; grid-template-columns:minmax(90px, 200px) 1fr 44px 72px; gap:12px; align-items:center; }
+  .bar { height:8px; background:var(--soft); border-radius:99px; overflow:hidden; }
+  .bar i { display:block; height:100%; background:var(--a700); border-radius:99px; }
+  .scale b { text-align:right; font-weight:500; }
+  .sample { white-space:nowrap; overflow:hidden; line-height:1.15; }
+  .sample code { color:var(--muted); margin-left:8px; }
+  .rad { display:flex; gap:10px; align-items:center; }
+  .rad i { width:44px; height:30px; background:var(--a100); border:1.5px solid var(--a700); flex:none; }
+  .shadows { display:grid; grid-template-columns:repeat(auto-fill, minmax(200px, 1fr)); gap:24px 16px; margin-top:24px; }
+  .shadows figure { margin:0; }
+  .shadows div { height:64px; background:var(--surface); border-radius:12px; }
+  .shadows figcaption { margin-top:10px; font-size:12px; color:var(--muted); }
+  table { border-collapse:collapse; width:100%; margin-top:20px; font-size:13px; }
+  th, td { text-align:right; padding:6px 10px; border-bottom:1px solid var(--line); }
+  th:first-child, td:first-child { text-align:left; }
+  th { font-weight:500; color:var(--muted); }
+  .wrap { overflow-x:auto; }
+  footer { margin-top:64px; color:var(--muted); font-size:13px; }
+  @media (max-width:640px) { main { padding:32px 16px 64px; } h1 { font-size:32px; } .scale li { grid-template-columns:minmax(80px, 1fr) 1fr 36px; } .scale li small { display:none; } }
+  </style>
+</head>
+<body>
+<main>
+<header>
+  <div>
+    <h1><span lang="en">Design system inventory</span><span lang="fr">Inventaire du design system</span></h1>
+    <p class="lede"><span lang="en">Every colour, font size, radius, spacing and shadow written by hand in the front end, before they move to design tokens. Generated by <code>design-system/audit.mjs</code>.</span><span lang="fr">Chaque couleur, taille de texte, rayon, espacement et ombre écrits à la main dans le front, avant leur passage aux tokens. Généré par <code>design-system/audit.mjs</code>.</span></p>
+    <p class="note">2026-12-07 · commit e1673de · frontend/src (*.css, *.js, *.jsx; tests and the generated tokens.css and tokens.js excluded)</p>
+  </div>
+  <div class="langs"><button data-l="en">English</button> <button data-l="fr">Français</button></div>
+</header>
+
+<section class="figs">
+  <div class="fig"><b>0</b><small>0 <span lang="en">values</span><span lang="fr">valeurs</span></small><span><span lang="en">hard-coded colours</span><span lang="fr">couleurs en dur</span></span></div>
+  <div class="fig"><b>0</b><small>0 <span lang="en">values</span><span lang="fr">valeurs</span></small><span><span lang="en">font sizes</span><span lang="fr">tailles de texte</span></span></div>
+  <div class="fig"><b>0</b><small>0 <span lang="en">values</span><span lang="fr">valeurs</span></small><span><span lang="en">radii</span><span lang="fr">rayons</span></span></div>
+  <div class="fig"><b>0</b><small>0 <span lang="en">values</span><span lang="fr">valeurs</span></small><span><span lang="en">spacings</span><span lang="fr">espacements</span></span></div>
+  <div class="fig"><b>0</b><small>0 <span lang="en">values</span><span lang="fr">valeurs</span></small><span><span lang="en">shadows</span><span lang="fr">ombres</span></span></div>
+  <div class="fig"><b>148</b><small>&nbsp;</small><span><span lang="en"><code>--pz-*</code> tokens, used 3 492 times</span><span lang="fr">tokens <code>--pz-*</code>, utilisés 3 492 fois</span></span></div>
+</section>
+<p class="note"><span lang="en">52 CSS files (4 870 lines). Colours: 0 in CSS (0 values), 0 in JavaScript (canvas drawing, inline styles, brand logos).</span><span lang="fr">52 fichiers CSS (4 870 lignes). Couleurs : 0 en CSS (0 valeurs), 0 en JavaScript (dessin du canvas, styles en ligne, logos de marques).</span></p>
+
+<h2><span lang="en">The existing tokens</span><span lang="fr">Les tokens existants</span></h2>
+<p class="lede"><span lang="en">Declared once, used everywhere: the art direction already lives here.</span><span lang="fr">Déclarés une fois, utilisés partout : la direction artistique vit déjà ici.</span></p>
+<ul class="tokens"><li><span class="sw none"></span><code>--pz-fondu-haut</code><small>1</small></li><li><span class="sw none"></span><code>--pz-fondu-bas</code><small>1</small></li><li><span class="sw none"></span><code>--pz-apercu-colle</code><small>1</small></li><li><span class="sw none"></span><code>--pz-fondu-y</code><small>-8px</small></li><li><span class="sw none"></span><code>--pz-fondu-y-bas</code><small>-10px</small></li><li><span class="sw none"></span><code>--pz-fondu-x</code><small>8px</small></li><li><span class="sw none"></span><code>--pz-fondu-fond</code><small>radial-gradient(circle at 50% 0%, var(--pz-a50), transparent 60%) fixed, var(--pz-bg)</small></li><li><span class="sw "><span style="background:#fbfaf7"></span></span><code>--pz-bg</code><small>#fbfaf7</small></li><li><span class="sw "><span style="background:#ffffff"></span></span><code>--pz-surface</code><small>#ffffff</small></li><li><span class="sw "><span style="background:#f2eee8"></span></span><code>--pz-sunken</code><small>#f2eee8</small></li><li><span class="sw "><span style="background:rgba(255, 255, 255, 0.92)"></span></span><code>--pz-glass</code><small>rgba(255, 255, 255, .92)</small></li><li><span class="sw "><span style="background:rgba(42, 38, 34, 0.4)"></span></span><code>--pz-scrim</code><small>rgba(42, 38, 34, .4)</small></li><li><span class="sw "><span style="background:#2a2622"></span></span><code>--pz-ink</code><small>#2a2622</small></li><li><span class="sw "><span style="background:#4f4841"></span></span><code>--pz-ink-2</code><small>#4f4841</small></li><li><span class="sw "><span style="background:#6b645d"></span></span><code>--pz-muted</code><small>#6b645d</small></li><li><span class="sw "><span style="background:#9a948d"></span></span><code>--pz-faint</code><small>#9a948d</small></li><li><span class="sw "><span style="background:#3d3731"></span></span><code>--pz-ink-hover</code><small>#3d3731</small></li><li><span class="sw "><span style="background:#ebe6df"></span></span><code>--pz-line</code><small>#ebe6df</small></li><li><span class="sw "><span style="background:#f2eee8"></span></span><code>--pz-line-soft</code><small>#f2eee8</small></li><li><span class="sw "><span style="background:#d6cec3"></span></span><code>--pz-line-strong</code><small>#d6cec3</small></li><li><span class="sw "><span style="background:#fcf3ef"></span></span><code>--pz-a50</code><small>#fcf3ef</small></li><li><span class="sw "><span style="background:#f8e4db"></span></span><code>--pz-a100</code><small>#f8e4db</small></li><li><span class="sw "><span style="background:#f4d6c9"></span></span><code>--pz-a200</code><small>#f4d6c9</small></li><li><span class="sw "><span style="background:#edb6a4"></span></span><code>--pz-a300</code><small>#edb6a4</small></li><li><span class="sw "><span style="background:#d2694a"></span></span><code>--pz-a500</code><small>#d2694a</small></li><li><span class="sw "><span style="background:#93402a"></span></span><code>--pz-a700</code><small>#93402a</small></li><li><span class="sw "><span style="background:#7a3421"></span></span><code>--pz-a800</code><small>#7a3421</small></li><li><span class="sw "><span style="background:#b3261e"></span></span><code>--pz-danger</code><small>#b3261e</small></li><li><span class="sw "><span style="background:#fbeae8"></span></span><code>--pz-danger-bg</code><small>#fbeae8</small></li><li><span class="sw "><span style="background:#93201a"></span></span><code>--pz-danger-strong</code><small>#93201a</small></li><li><span class="sw "><span style="background:#f1c9c4"></span></span><code>--pz-danger-border</code><small>#f1c9c4</small></li><li><span class="sw "><span style="background:#2f6e3a"></span></span><code>--pz-success</code><small>#2f6e3a</small></li><li><span class="sw "><span style="background:#e6f2e4"></span></span><code>--pz-success-bg</code><small>#e6f2e4</small></li><li><span class="sw "><span style="background:#b9d8b2"></span></span><code>--pz-success-border</code><small>#b9d8b2</small></li><li><span class="sw "><span style="background:#cfe3cb"></span></span><code>--pz-success-border-soft</code><small>#cfe3cb</small></li><li><span class="sw "><span style="background:#7fae74"></span></span><code>--pz-success-mark</code><small>#7fae74</small></li><li><span class="sw "><span style="background:#7a5600"></span></span><code>--pz-warning</code><small>#7a5600</small></li><li><span class="sw "><span style="background:#fff1d6"></span></span><code>--pz-warning-bg</code><small>#fff1d6</small></li><li><span class="sw "><span style="background:#ecd29a"></span></span><code>--pz-warning-border</code><small>#ecd29a</small></li><li><span class="sw "><span style="background:#e0b25a"></span></span><code>--pz-warning-mark</code><small>#e0b25a</small></li><li><span class="sw "><span style="background:rgba(42, 38, 34, 0.75)"></span></span><code>--pz-media-badge-bg</code><small>rgba(42, 38, 34, .75)</small></li><li><span class="sw "><span style="background:#93402a"></span></span><code>--pz-link</code><small>#93402a</small></li><li><span class="sw "><span style="background:#d2694a"></span></span><code>--pz-focus</code><small>#d2694a</small></li><li><span class="sw "><span style="background:#e3a590"></span></span><code>--pz-tree-thread</code><small>#e3a590</small></li><li><span class="sw "><span style="background:#d2694a"></span></span><code>--pz-tree-knot</code><small>#d2694a</small></li><li><span class="sw "><span style="background:#d6cec3"></span></span><code>--pz-tree-empty</code><small>#d6cec3</small></li><li><span class="sw "><span style="background:#b4532f"></span></span><code>--pz-birthday</code><small>#b4532f</small></li><li><span class="sw none"></span><code>--pz-serif</code><small>'Newsreader', 'Georgia', 'Times New Roman', serif</small></li><li><span class="sw none"></span><code>--pz-sans</code><small>'DM Sans', system-ui, -apple-system, sans-serif</small></li><li><span class="sw none"></span><code>--pz-ease</code><small>cubic-bezier(.23, 1, .32, 1)</small></li><li><span class="sw none"></span><code>--pz-ease-drawer</code><small>cubic-bezier(.32, .72, 0, 1)</small></li><li><span class="sw none"></span><code>--pz-text-badge</code><small>.75rem</small></li><li><span class="sw none"></span><code>--pz-text-meta</code><small>.875rem</small></li><li><span class="sw none"></span><code>--pz-text-label</code><small>.875rem</small></li><li><span class="sw none"></span><code>--pz-text-body</code><small>1rem</small></li><li><span class="sw none"></span><code>--pz-text-button</code><small>1rem</small></li><li><span class="sw none"></span><code>--pz-text-name</code><small>1.125rem</small></li><li><span class="sw none"></span><code>--pz-text-heading</code><small>1.25rem</small></li><li><span class="sw none"></span><code>--pz-text-title-compact</code><small>1.5rem</small></li><li><span class="sw none"></span><code>--pz-text-title</code><small>1.875rem</small></li><li><span class="sw none"></span><code>--pz-font-size-display</code><small>2.25rem</small></li><li><span class="sw none"></span><code>--pz-font-size-title-fluid</code><small>clamp(var(--pz-text-title-compact), 6vw, var(--pz-text-title))</small></li><li><span class="sw none"></span><code>--pz-font-size-display-fluid</code><small>clamp(var(--pz-text-title), 7vw, var(--pz-font-size-display))</small></li><li><span class="sw none"></span><code>--pz-space-2</code><small>2px</small></li><li><span class="sw none"></span><code>--pz-space-4</code><small>4px</small></li><li><span class="sw none"></span><code>--pz-space-8</code><small>8px</small></li><li><span class="sw none"></span><code>--pz-space-12</code><small>12px</small></li><li><span class="sw none"></span><code>--pz-space-16</code><small>16px</small></li><li><span class="sw none"></span><code>--pz-space-20</code><small>20px</small></li><li><span class="sw none"></span><code>--pz-space-24</code><small>24px</small></li><li><span class="sw none"></span><code>--pz-space-32</code><small>32px</small></li><li><span class="sw none"></span><code>--pz-space-40</code><small>40px</small></li><li><span class="sw none"></span><code>--pz-space-48</code><small>48px</small></li><li><span class="sw none"></span><code>--pz-space-64</code><small>64px</small></li><li><span class="sw none"></span><code>--pz-radius-sheet</code><small>22px</small></li><li><span class="sw none"></span><code>--pz-radius-card</code><small>14px</small></li><li><span class="sw none"></span><code>--pz-radius-control</code><small>10px</small></li><li><span class="sw none"></span><code>--pz-radius-inner</code><small>4px</small></li><li><span class="sw none"></span><code>--pz-radius-pill</code><small>999px</small></li><li><span class="sw none"></span><code>--pz-radius-round</code><small>50%</small></li><li><span class="sw none"></span><code>--pz-radius-portrait</code><small>24%</small></li><li><span class="sw none"></span><code>--pz-r-s</code><small>10px</small></li><li><span class="sw none"></span><code>--pz-r-m</code><small>14px</small></li><li><span class="sw none"></span><code>--pz-r-l</code><small>22px</small></li><li><span class="sw none"></span><code>--pz-ring-focus</code><small>0 0 0 3px #f8e4db</small></li><li><span class="sw none"></span><code>--pz-ring-selected</code><small>0 0 0 2px #edb6a4</small></li><li><span class="sw none"></span><code>--pz-ring-chosen</code><small>0 0 0 2px #d2694a</small></li><li><span class="sw none"></span><code>--pz-ring-error</code><small>0 0 0 3px #fbeae8</small></li><li><span class="sw none"></span><code>--pz-ring-line</code><small>0 0 0 1px #ebe6df</small></li><li><span class="sw none"></span><code>--pz-ring-image</code><small>0 0 0 1px rgba(42, 38, 34, .06)</small></li><li><span class="sw none"></span><code>--pz-ring-accent</code><small>0 0 0 1px #edb6a4</small></li><li><span class="sw none"></span><code>--pz-ring-accent-soft</code><small>0 0 0 1px #f4d6c9</small></li><li><span class="sw none"></span><code>--pz-ring-success</code><small>0 0 0 1px #cfe3cb</small></li><li><span class="sw none"></span><code>--pz-ring-warning</code><small>0 0 0 1px #ecd29a</small></li><li><span class="sw none"></span><code>--pz-ring-danger</code><small>0 0 0 1px #f1c9c4</small></li><li><span class="sw none"></span><code>--pz-ring-inset-line</code><small>inset 0 0 0 1px #ebe6df</small></li><li><span class="sw none"></span><code>--pz-ring-inset-accent</code><small>inset 0 0 0 1px #edb6a4</small></li><li><span class="sw none"></span><code>--pz-ring-inset-accent-soft</code><small>inset 0 0 0 1px #f8e4db</small></li><li><span class="sw none"></span><code>--pz-ring-inset-chosen</code><small>inset 0 0 0 2px #d2694a</small></li><li><span class="sw none"></span><code>--pz-shadow</code><small>0 1px 2px rgba(42, 38, 34, .05), 0 8px 24px rgba(42, 38, 34, .07)</small></li><li><span class="sw none"></span><code>--pz-shadow-lg</code><small>0 30px 80px rgba(42, 38, 34, .22), 0 2px 6px rgba(42, 38, 34, .06)</small></li><li><span class="sw none"></span><code>--pz-z-index-modal</code><small>2000</small></li><li><span class="sw none"></span><code>--pz-z-index-modal-nested</code><small>2400</small></li><li><span class="sw none"></span><code>--pz-button-height</code><small>46px</small></li><li><span class="sw none"></span><code>--pz-button-height-small</code><small>36px</small></li><li><span class="sw none"></span><code>--pz-button-radius</code><small>999px</small></li><li><span class="sw none"></span><code>--pz-button-height-large</code><small>54px</small></li><li><span class="sw none"></span><code>--pz-field-height</code><small>46px</small></li><li><span class="sw none"></span><code>--pz-field-radius</code><small>10px</small></li><li><span class="sw none"></span><code>--pz-field-icon-inset</code><small>38px</small></li><li><span class="sw none"></span><code>--pz-sheet-radius-docked</code><small>26px</small></li><li><span class="sw none"></span><code>--pz-sheet-underlay</code><small>0 40px 0 #ffffff</small></li><li><span class="sw none"></span><code>--pz-modal-border</code><small>1px solid #ebe6df</small></li><li><span class="sw none"></span><code>--pz-settings-width</code><small>880px</small></li><li><span class="sw none"></span><code>--pz-settings-height</code><small>720px</small></li><li><span class="sw none"></span><code>--pz-control-height-compact</code><small>40px</small></li><li><span class="sw none"></span><code>--pz-control-hit-target</code><small>44px</small></li><li><span class="sw none"></span><code>--pz-row-height</code><small>58px</small></li><li><span class="sw none"></span><code>--pz-scrollbar-gutter</code><small>10px</small></li><li><span class="sw none"></span><code>--pz-scrollbar-thickness</code><small>2px</small></li><li><span class="sw none"></span><code>--pz-scrollbar-inset</code><small>10px</small></li><li><span class="sw none"></span><code>--pz-scrollbar-thumb-length</code><small>52px</small></li><li><span class="sw "><span style="background:#edb6a4"></span></span><code>--pz-scrollbar-thumb</code><small>#edb6a4</small></li><li><span class="sw "><span style="background:#d2694a"></span></span><code>--pz-scrollbar-thumb-hover</code><small>#d2694a</small></li><li><span class="sw none"></span><code>--pz-person-card-width</code><small>400px</small></li><li><span class="sw none"></span><code>--pz-person-card-clearance</code><small>424px</small></li><li><span class="sw none"></span><code>--pz-navbar-clearance</code><small>88px</small></li><li><span class="sw none"></span><code>--pz-navbar-clearance-compact</code><small>78px</small></li><li><span class="sw none"></span><code>--pz-topbar-clearance-compact</code><small>68px</small></li><li><span class="sw "><span style="background:#93402a"></span></span><code>--pz-annot-terracotta</code><small>#93402a</small></li><li><span class="sw "><span style="background:#2a2622"></span></span><code>--pz-annot-ink</code><small>#2a2622</small></li><li><span class="sw "><span style="background:#c0392b"></span></span><code>--pz-annot-red</code><small>#c0392b</small></li><li><span class="sw "><span style="background:#2980b9"></span></span><code>--pz-annot-blue</code><small>#2980b9</small></li><li><span class="sw "><span style="background:#27ae60"></span></span><code>--pz-annot-green</code><small>#27ae60</small></li><li><span class="sw "><span style="background:#f39c12"></span></span><code>--pz-annot-amber</code><small>#f39c12</small></li><li><span class="sw "><span style="background:#8e44ad"></span></span><code>--pz-annot-violet</code><small>#8e44ad</small></li><li><span class="sw "><span style="background:#2c3e50"></span></span><code>--pz-annot-navy</code><small>#2c3e50</small></li><li><span class="sw none"></span><code>--pz-annot-text-size</code><small>18</small></li><li><span class="sw none"></span><code>--pz-annot-sticker-size</code><small>40</small></li><li><span class="sw "><span style="background:#a2a09d"></span></span><code>--pz-tree-canvas-unknown-border</code><small>#a2a09d</small></li><li><span class="sw "><span style="background:#c0bebb"></span></span><code>--pz-tree-canvas-unknown-mark</code><small>#c0bebb</small></li><li><span class="sw none"></span><code>--pz-face-marker-ring</code><small>0 0 0 1px rgba(42, 38, 34, .18)</small></li><li><span class="sw none"></span><code>--pz-face-marker-ring-hot</code><small>0 0 0 1px rgba(42, 38, 34, .25), 0 0 0 4px rgba(255, 255, 255, .25)</small></li><li><span class="sw none"></span><code>--pz-face-marker-ring-active</code><small>0 0 0 3px rgba(210, 105, 74, .35)</small></li><li><span class="sw none"></span><code>--pz-portrait-crop-mask</code><small>0 0 0 999px rgba(42, 38, 34, .55), inset 0 0 0 1px rgba(255, 255, 255, .75)</small></li><li><span class="sw none"></span><code>--pz-portrait-crop-mask-polaroid</code><small>0 0 0 7px #ffffff, 0 0 0 999px rgba(42, 38, 34, .55)</small></li><li><span class="sw "><span style="background:#191817"></span></span><code>--pz-media-viewer-stage</code><small>#191817</small></li><li><span class="sw none"></span><code>--pz-media-viewer-vignette</code><small>inset 0 0 40px rgba(42, 38, 34, .2)</small></li></ul>
+
+<h2><span lang="en">Hard-coded colours, grouped</span><span lang="fr">Couleurs en dur, regroupées</span></h2>
+<p class="lede"><span lang="en">0 groups of colours the eye can barely tell apart (OKLab ΔE under 0.03). 0 groups already sit on a token: they can be replaced without any visible change.</span><span lang="fr">0 groupes de couleurs que l'œil distingue à peine (ΔE OKLab sous 0,03). 0 groupes tombent déjà sur un token : on peut les remplacer sans changement visible.</span></p>
+<div class="grid"></div>
+
+<h2><span lang="en">Translucent colours</span><span lang="fr">Couleurs translucides</span></h2>
+<p class="lede"><span lang="en">Compared as they appear over the page background.</span><span lang="fr">Comparées telles qu’elles apparaissent sur le fond de page.</span></p>
+<div class="grid"></div>
+
+<h2><span lang="en">Font sizes</span><span lang="fr">Tailles de texte</span></h2>
+<ul class="scale"></ul>
+
+<h2><span lang="en">Radii</span><span lang="fr">Rayons</span></h2>
+<ul class="scale"></ul>
+
+<h2><span lang="en">Spacing</span><span lang="fr">Espacements</span></h2>
+<p class="note"><span lang="en">Padding, margin, gap and offsets, each length counted once.</span><span lang="fr">Marges intérieures et extérieures, gouttières et décalages, chaque longueur comptée une fois.</span></p>
+<ul class="scale"></ul>
+
+<h2><span lang="en">Shadows</span><span lang="fr">Ombres</span></h2>
+<div class="shadows"></div>
+
+<h2><span lang="en">By file</span><span lang="fr">Par fichier</span></h2>
+<div class="wrap"><table>
+<thead><tr><th><span lang="en">File</span><span lang="fr">Fichier</span></th><th><span lang="en">Colours</span><span lang="fr">Couleurs</span></th><th><span lang="en">Font sizes</span><span lang="fr">Tailles</span></th><th><span lang="en">Radii</span><span lang="fr">Rayons</span></th><th><span lang="en">Spacing</span><span lang="fr">Espacements</span></th><th><span lang="en">Shadows</span><span lang="fr">Ombres</span></th><th>Total</th></tr></thead>
+<tbody></tbody>
+</table></div>
+
+<footer><span lang="en">Every occurrence, with its file and line, is in <code>audit.json</code> next to this page.</span><span lang="fr">Chaque occurrence, avec son fichier et sa ligne, est dans <code>audit.json</code> à côté de cette page.</span></footer>
+</main>
+<script>
+const root = document.documentElement
+const saved = localStorage.getItem('pz-inventory-lang')
+if (saved) root.dataset.lang = saved
+else if (navigator.language.startsWith('fr')) root.dataset.lang = 'fr'
+root.lang = root.dataset.lang
+document.querySelectorAll('.langs button').forEach((b) => b.addEventListener('click', () => {
+  root.dataset.lang = root.lang = b.dataset.l
+  localStorage.setItem('pz-inventory-lang', b.dataset.l)
+}))
+</script>
+</body>
+</html>

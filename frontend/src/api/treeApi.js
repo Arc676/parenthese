@@ -24,6 +24,48 @@ export async function unlockTreeAccess(treeId, password, userToken = '') {
   return data
 }
 
+export async function openTreeWithAsk(treeId, askToken, userToken = '') {
+  return apiRequest(`/trees/${encodeURIComponent(treeId)}/access/ask`, {
+    method: 'POST',
+    headers: userToken ? bearer(userToken) : {},
+    body: JSON.stringify({ token: askToken }),
+  })
+}
+
+export async function createFamilyAsk(treeId, { to = null, name = null, about, from = null }, token) {
+  return apiRequest(`/trees/${encodeURIComponent(treeId)}/asks`, {
+    method: 'POST',
+    headers: bearer(token),
+    body: JSON.stringify({ ...(to ? { to } : { name }), about, from }),
+  })
+}
+
+export async function listFamilyAsks(treeId, token) {
+  const data = await apiRequest(`/trees/${encodeURIComponent(treeId)}/asks`, { headers: bearer(token) })
+  return data?.asks || []
+}
+
+export async function markFamilyAskSent(treeId, askId, token) {
+  return apiRequest(`/trees/${encodeURIComponent(treeId)}/asks/${encodeURIComponent(askId)}/sent`, {
+    method: 'POST',
+    headers: bearer(token),
+  })
+}
+
+export async function renewFamilyAsk(treeId, askId, token) {
+  return apiRequest(`/trees/${encodeURIComponent(treeId)}/asks/${encodeURIComponent(askId)}/renew`, {
+    method: 'POST',
+    headers: bearer(token),
+  })
+}
+
+export async function forwardFamilyAsk(treeId, askToken, about) {
+  return apiRequest(`/trees/${encodeURIComponent(treeId)}/asks/forward`, {
+    method: 'POST',
+    body: JSON.stringify({ token: askToken, about }),
+  })
+}
+
 // Rattache à un compte un accès partagé déjà ouvert (jeton d'arbre en poche), sans redemander le mot de passe
 export async function linkTreeAccess(treeId, accessToken, userToken) {
   const data = await apiRequest(`/trees/${encodeURIComponent(treeId)}/access/link`, {
@@ -35,10 +77,10 @@ export async function linkTreeAccess(treeId, accessToken, userToken) {
   return data
 }
 
-export async function fetchTreeGraph(treeId, token) {
+export async function fetchTreeGraph(treeId, token, { asFamily = false } = {}) {
   // Prénom retenu sur cet appareil : le serveur l'inscrit au journal des visites
   const visitorName = readContributorName()
-  const data = await apiRequest(`/trees/${encodeURIComponent(treeId)}/graph?t=${Date.now()}`, {
+  const data = await apiRequest(`/trees/${encodeURIComponent(treeId)}/graph?t=${Date.now()}${asFamily ? '&as=family' : ''}`, {
     method: 'GET',
     cache: 'no-store',
     headers: {
@@ -53,9 +95,11 @@ export async function fetchTreeGraph(treeId, token) {
     graph: data?.graph || { persons: [], unions: [], filiations: [], medias: [] },
     mediaToken: data?.mediaToken || '',
     surnameUppercase: Boolean(data?.display?.surnameUppercase),
+    surnameShown: Boolean(data?.display?.surnameShown),
     portraitShape: portraitShapeOf(data?.display?.portraitShape),
     ownerFirstName: data?.ownerFirstName || '',
     visual: data?.visual || null,
+    livingPrivacy: data?.livingPrivacy || null,
   }
 }
 
@@ -323,9 +367,10 @@ export async function listContributionSessions(treeId, token, status = 'pending'
   return Array.isArray(data?.sessions) ? data.sessions : []
 }
 
-export async function reviewContributionSession(treeId, sessionId, payload, token) {
+export async function reviewContributionSession(treeId, sessionId, payload, token, { keepalive = false } = {}) {
   const data = await apiRequest(`/trees/${encodeURIComponent(treeId)}/contributions/sessions/${encodeURIComponent(sessionId)}/review`, {
     method: 'POST',
+    keepalive,
     headers: bearer(token),
     body: JSON.stringify(payload),
   })

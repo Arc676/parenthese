@@ -26,7 +26,40 @@ describe('fantômes des propositions', () => {
       { entityType: 'person', action: 'update', entityId: 'paul', after: { profession: 'Facteur' } },
     ], { source: 'sent', key: 'k' }, base)
     expect(g.persons).toHaveLength(0)
-    expect(g.patches.get('paul').fields).toEqual({ birthPlace: 'Lille', profession: 'Facteur' })
+    expect(g.patches.get('paul')).toHaveLength(1)
+    expect(g.patches.get('paul')[0].fields).toEqual({ birthPlace: 'Lille', profession: 'Facteur' })
+  })
+
+  it('une photo et un moment proposés ont chacun leur proposition sur la fiche, sans marque sur l’arbre', () => {
+    const photo = ghostsFromChanges([
+      { entityType: 'media', action: 'create', entityId: 'm1', afterJson: { personId: 'paul', type: 'photo', caption: 'Au bal' } },
+      { entityType: 'media_people', action: 'update', entityId: 'm1', afterJson: { ownerPersonId: 'paul', people: [{ personId: 'paul' }] } },
+    ], { source: 'pending', sessionId: 's1' })
+    const moment = ghostsFromChanges([
+      { entityType: 'life_event', action: 'create', entityId: 'e1', afterJson: { personId: 'paul', title: 'Mariage', date: '1975-06-01' } },
+    ], { source: 'pending', sessionId: 's2' })
+    const merged = mergeGhosts([photo, moment])
+    expect(merged.patches.size).toBe(0)
+    expect(hasGhosts(merged)).toBe(true)
+    expect(merged.proposals.get('paul').map((p) => [p.ghost.sessionId, p.media.map((m) => m.caption), p.moments.map((m) => m.title)])).toEqual([
+      ['s1', ['Au bal'], []],
+      ['s2', [], ['Mariage']],
+    ])
+  })
+
+  it('une fiche modifiée est à la fois une marque sur l’arbre et une proposition sur la fiche', () => {
+    const g = ghostsFromChanges([{ entityType: 'person', action: 'update', entityId: 'paul', after: { profession: 'Facteur' } }], { source: 'pending', sessionId: 's1' })
+    expect(g.patches.get('paul')[0]).toBe(g.proposals.get('paul')[0])
+  })
+
+  it('deux propositions sur la même personne restent deux propositions', () => {
+    const one = ghostsFromChanges([{ entityType: 'person', action: 'update', entityId: 'paul', after: { profession: 'Facteur' } }], { source: 'pending', sessionId: 's1' })
+    const two = ghostsFromChanges([{ entityType: 'person', action: 'update', entityId: 'paul', after: { birthPlace: 'Lille' } }], { source: 'pending', sessionId: 's2' })
+    const merged = mergeGhosts([one, two])
+    expect(merged.patches.get('paul').map((patch) => [patch.ghost.sessionId, patch.fields])).toEqual([
+      ['s1', { profession: 'Facteur' }],
+      ['s2', { birthPlace: 'Lille' }],
+    ])
   })
 
   it("le brouillon ne double pas ses annotations, déjà dessinées ; une proposition envoyée oui", () => {

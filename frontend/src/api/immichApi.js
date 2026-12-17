@@ -22,6 +22,7 @@ export function getImmichErrorMessage(error, t) {
   if (code === 'invalid_immich_person_id') return t('Identifiant Immich invalide.')
   if (code === 'invalid_avatar_image') return t('La vignette Immich n’est pas une image valide.')
   if (code === 'storage_quota_exceeded') return t('Espace disque de l’arbre dépassé.')
+  if (code === 'storage_full') return t('Parenthèse manque de place pour le moment. Réessayez plus tard.')
   if (code === 'api_key_required') return t('Indiquez la clé d’accès à Immich pour la première configuration.')
   if (code === 'instance_not_allowed') return t('Cette instance Immich n’est pas autorisée par l’opérateur du serveur.')
   if (code === 'forbidden') return t('Seuls les administrateurs de l’arbre peuvent associer un visage Immich.')

@@ -1,11 +1,13 @@
 import { useEffect, useMemo, useState } from 'react'
-import { ChevronRight, KeyRound, LogIn, LogOut, Plus, Sparkles, X } from 'lucide-react'
+import { ChevronRight, KeyRound, LogIn, LogOut, Plus, Sparkles, UserPen, X } from 'lucide-react'
 import logoUrl from '../assets/parenthese-logo.svg?url'
 import './AccountScreens.css'
 import PzBusy from './PzBusy.jsx'
 import ProviderButton from './ProviderButton.jsx'
+import { ClaimAccount, ForgotPassword, NewPassword } from './PasswordRecovery.jsx'
 import LanguageSwitch from './navbar/LanguageSwitch'
 import { t } from '../i18n/index.js'
+import { invalidCredentialsMessage } from '../utils/errorMessages'
 import { PRIVACY_URL } from '../utils/siteLinks.js'
 import { richText } from '../utils/richText.jsx'
 import { visualOf } from '../utils/treeVisual.js'
@@ -22,9 +24,15 @@ const AccountDashboard = ({
   passwordLogin = true,
   oidcName = '',
   onOidcLogin,
+  mailEnabled = false,
+  instanceContact = '',
+  recovery = null,
+  onResetPassword,
+  onConfirmClaim,
+  onDeclineClaim,
+  onLeaveRecovery,
+  onClearError,
   hasPassword = true,
-  // Compte à mot de passe sur une instance OIDC : « Se connecter aussi avec … » relie le fournisseur, pour que le compte
-  // reste accessible quand l'instance passe en connexion par le fournisseur seule. oidcLinked : déjà fait
   onLinkOidc,
   oidcLinked = false,
   pendingTreeName = '',
@@ -34,9 +42,10 @@ const AccountDashboard = ({
   onStartTreeWizard,
   onLogout,
   onDeleteAccount,
+  accountFirstName = '',
+  onUpdateFirstName,
   onBackToAccess,
   onBackToTree,
-  // L'arbre avant le compte (#251) : « Créer mon arbre » ouvre « Commencez par vous » au lieu de l'inscription
   onStartTree,
   onUseDemo,
 }) => {
@@ -48,6 +57,35 @@ const AccountDashboard = ({
   const [deletePassword, setDeletePassword] = useState('')
   const [deleteError, setDeleteError] = useState('')
   const [deleting, setDeleting] = useState(false)
+  const [nameModalOpen, setNameModalOpen] = useState(false)
+  const [newFirstName, setNewFirstName] = useState('')
+  const [nameError, setNameError] = useState('')
+  const [savingName, setSavingName] = useState(false)
+
+  const openNameModal = () => {
+    setNewFirstName(accountFirstName)
+    setNameError('')
+    setNameModalOpen(true)
+  }
+
+  const closeNameModal = () => {
+    if (savingName) return
+    setNameModalOpen(false)
+  }
+
+  const handleNameSubmit = async (event) => {
+    event.preventDefault()
+    if (savingName || !newFirstName.trim()) return
+    setSavingName(true)
+    setNameError('')
+    const errorMessage = await onUpdateFirstName(newFirstName.trim())
+    setSavingName(false)
+    if (errorMessage) {
+      setNameError(errorMessage)
+      return
+    }
+    setNameModalOpen(false)
+  }
 
   const openDeleteModal = () => {
     setDeletePassword('')
@@ -84,8 +122,19 @@ const AccountDashboard = ({
     setMode(defaultMode === 'register' ? 'register' : 'login')
   }, [defaultMode])
 
-  // Inscription fermée sur l'instance : seul le formulaire de connexion reste
   const isRegister = mode === 'register' && canRegister
+
+  const openForgot = () => {
+    onClearError?.()
+    onLeaveRecovery?.()
+    setMode('forgot')
+  }
+
+  const backToLogin = () => {
+    onClearError?.()
+    onLeaveRecovery?.()
+    setMode('login')
+  }
 
   const canSubmitAuth = useMemo(() => {
     if (loading) return false
@@ -109,12 +158,54 @@ const AccountDashboard = ({
     await onLogin(safeEmail, password)
   }
 
-  // Arrivé depuis un arbre ouvert : une croix y ramène
   const closeButton = onBackToTree && (
     <button type="button" className="pz-btn pz-btn--ghost pz-btn--icon pz-screen-close" onClick={onBackToTree} aria-label={t("Revenir à l'arbre")}>
       <X size={20} aria-hidden="true" />
     </button>
   )
+
+  const recoveryCard = recovery?.kind === 'reset' ? (
+    <NewPassword
+      token={recovery.token}
+      mailEnabled={mailEnabled}
+      loading={loading}
+      errorMessage={errorMessage}
+      onSubmit={(newPassword) => onResetPassword?.(recovery.token, newPassword)}
+      onForgot={openForgot}
+      onBack={backToLogin}
+    />
+  ) : recovery?.kind === 'claim' ? (
+    <ClaimAccount
+      code={recovery.code}
+      oidcName={oidcName}
+      loading={loading}
+      errorMessage={errorMessage}
+      onConfirm={() => onConfirmClaim?.(recovery.code)}
+      onDecline={() => { onDeclineClaim?.(recovery.code); backToLogin() }}
+      onBack={backToLogin}
+    />
+  ) : !authenticated && mode === 'forgot' ? (
+    <ForgotPassword
+      mailEnabled={mailEnabled}
+      contact={instanceContact}
+      oidcName={oidcName}
+      onOidcLogin={onOidcLogin}
+      onBack={backToLogin}
+      defaultEmail={email.trim()}
+    />
+  ) : null
+
+  if (recoveryCard) {
+    return (
+      <div className="account-dashboard pz-screen">
+        <div className="pz-screen-inner">
+          <img src={logoUrl} alt="Parenthèse" className="pz-screen-logo" />
+          <div className="pz-card pz-screen-card pz-auth">{recoveryCard}</div>
+          <LanguageSwitch className="pz-lang--screen" />
+        </div>
+      </div>
+    )
+  }
 
   if (!authenticated) {
     return (
@@ -126,11 +217,6 @@ const AccountDashboard = ({
           <div className="pz-card pz-screen-card pz-auth">
             <div className="pz-auth-head">
               <h1 className="pz-title">{isRegister ? richText(t('Créez votre *compte*')) : richText(t('Retrouvez votre *famille*'))}</h1>
-              <p className="pz-sub">
-                {isRegister
-                  ? t('Gratuit, et ça le restera. Un prénom, un email, un mot de passe, et vous pouvez commencer.')
-                  : t('Connectez-vous pour ouvrir vos arbres et ajouter des souvenirs.')}
-              </p>
             </div>
 
             {pendingTreeName && (
@@ -139,10 +225,8 @@ const AccountDashboard = ({
               </p>
             )}
 
-            {/* Fournisseur d'identité de l'instance (OIDC, #115) : il connecte, et crée le compte si l'instance en accepte */}
             {onOidcLogin && <ProviderButton name={oidcName} onClick={onOidcLogin} disabled={loading} alone={!passwordLogin} />}
 
-            {/* Sans formulaire à mot de passe, le refus du fournisseur s'affiche ici */}
             {!passwordLogin && errorMessage && <div className="account-error pz-error" role="alert">{errorMessage}</div>}
 
             {onOidcLogin && passwordLogin && <div className="pz-divider">{t('ou')}</div>}
@@ -179,7 +263,14 @@ const AccountDashboard = ({
                 </div>
 
                 <div className="pz-field">
-                  <label htmlFor="accountPassword">{t('Mot de passe')}</label>
+                  {isRegister ? (
+                    <label htmlFor="accountPassword">{t('Mot de passe')}</label>
+                  ) : (
+                    <div className="pz-field-head">
+                      <label htmlFor="accountPassword">{t('Mot de passe')}</label>
+                      <button type="button" className="pz-link" onClick={openForgot} disabled={loading}>{t('Mot de passe oublié ?')}</button>
+                    </div>
+                  )}
                   <input
                     id="accountPassword"
                     type="password"
@@ -192,7 +283,16 @@ const AccountDashboard = ({
                   {isRegister && <p className="pz-hint">{t('8 caractères minimum.')}</p>}
                 </div>
 
-                {errorMessage && <div className="account-error pz-error" role="alert">{errorMessage}</div>}
+                {errorMessage && (
+                  <div className="account-error pz-error" role="alert">
+                    <span>
+                      {errorMessage}
+                      {!isRegister && errorMessage === invalidCredentialsMessage() && (
+                        <> <button type="button" className="pz-link" onClick={openForgot}>{t('Mot de passe oublié ?')}</button></>
+                      )}
+                    </span>
+                  </div>
+                )}
 
                 <button type="submit" className="pz-btn pz-btn--primary pz-btn--block" disabled={!canSubmitAuth}>
                   <PzBusy busy={loading} busyLabel={isRegister ? t('Création du compte') : t('Connexion')}>{isRegister ? t('Créer mon compte') : t('Se connecter')}</PzBusy>
@@ -260,7 +360,6 @@ const AccountDashboard = ({
         <div className="pz-card pz-screen-card">
           <div className="pz-auth-head">
             <h1 className="pz-title">{richText(t('Vos *arbres*'))}</h1>
-            <p className="pz-sub">{t("Ouvrez un arbre, ou commencez celui d'une autre branche de la famille.")}</p>
           </div>
 
           {errorMessage && <div className="account-error pz-error" role="alert">{errorMessage}</div>}
@@ -269,7 +368,6 @@ const AccountDashboard = ({
             {trees.length === 0 ? (
               <div className="tree-empty pz-tree-empty">
                 <p className="pz-sub">{t('Aucun arbre pour le moment.')}</p>
-                <p className="pz-small">{t("Commencez par le vôtre, il suffit d'un prénom.")}</p>
               </div>
             ) : (
               trees.map((tree) => {
@@ -307,6 +405,12 @@ const AccountDashboard = ({
                 {t('Essayer la démo')}
               </button>
             )}
+            {onUpdateFirstName && (
+              <button type="button" className="pz-btn pz-btn--ghost pz-btn--sm account-first-name" onClick={openNameModal} disabled={loading}>
+                <UserPen size={15} aria-hidden="true" />
+                {t('Changer mon prénom')}
+              </button>
+            )}
             {onLinkOidc && !oidcLinked && (
               <button type="button" className="pz-btn pz-btn--ghost pz-btn--sm account-oidc-link" onClick={onLinkOidc} disabled={loading}>
                 <LogIn size={15} aria-hidden="true" />
@@ -330,6 +434,53 @@ const AccountDashboard = ({
         </div>
       </div>
 
+      {nameModalOpen && (
+        <div className="pz-overlay" onClick={closeNameModal}>
+          <div
+            className="pz-modal account-name-modal"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="accountNameTitle"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <div className="pz-modal-head">
+              <p className="pz-eyebrow">{t('Compte')}</p>
+              <h3 id="accountNameTitle" className="pz-title">{t('Changer mon prénom')}</h3>
+            </div>
+            <button type="button" className="pz-btn pz-btn--ghost pz-btn--icon pz-modal-close" onClick={closeNameModal} aria-label={t('Fermer')} disabled={savingName}>
+              <X size={18} aria-hidden="true" />
+            </button>
+            <form className="pz-auth-form" onSubmit={handleNameSubmit}>
+              <div className="pz-field">
+                <label htmlFor="accountNewFirstName">{t('Prénom')}</label>
+                <input
+                  id="accountNewFirstName"
+                  type="text"
+                  autoComplete="given-name"
+                  value={newFirstName}
+                  maxLength={60}
+                  onChange={(event) => setNewFirstName(event.target.value)}
+                  disabled={savingName}
+                  autoFocus
+                  required
+                />
+              </div>
+
+              {nameError && <div className="account-error pz-error" role="alert">{nameError}</div>}
+
+              <div className="pz-modal-actions">
+                <button type="button" className="pz-btn pz-btn--ghost" onClick={closeNameModal} disabled={savingName}>
+                  {t('Annuler')}
+                </button>
+                <button type="submit" className="pz-btn pz-btn--primary" disabled={savingName || !newFirstName.trim()}>
+                  <PzBusy busy={savingName} busyLabel={t('Enregistrement en cours')}>{t('Enregistrer')}</PzBusy>
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
       {deleteModalOpen && (
         <div className="pz-overlay" onClick={closeDeleteModal}>
           <div
@@ -342,7 +493,6 @@ const AccountDashboard = ({
             <div className="pz-modal-head">
               <p className="pz-eyebrow">{t('Compte')}</p>
               <h3 id="accountDeleteTitle" className="pz-title">{t('Supprimer mon compte')}</h3>
-              <p className="pz-sub">{t('Cette suppression est définitive, elle ne pourra pas être annulée.')}</p>
             </div>
             <button type="button" className="pz-btn pz-btn--ghost pz-btn--icon pz-modal-close" onClick={closeDeleteModal} aria-label={t('Fermer')} disabled={deleting}>
               <X size={18} aria-hidden="true" />
@@ -354,7 +504,6 @@ const AccountDashboard = ({
               </li>
               <li>{t("Les arbres partagés avec vous restent à leurs propriétaires. Vous n'y aurez simplement plus accès.")}</li>
             </ul>
-            {/* Arbres gérés avec d'autres : ils partent aussi pour leurs co-gestionnaires (issue #145) */}
             {(trees || []).filter((tree) => tree.role === 'owner' && tree.coManagers?.length > 0).map((tree) => (
               <div key={tree.id} className="ts-danger account-comanaged">
                 <div className="ts-row-text">
@@ -370,7 +519,6 @@ const AccountDashboard = ({
 
             <form className="pz-auth-form" onSubmit={handleDeleteSubmit}>
               <div className="pz-field">
-                {/* Compte né d'une connexion OIDC, sans mot de passe : il retape son adresse email */}
                 <label htmlFor="accountDeletePassword">{hasPassword ? t('Mot de passe actuel') : t('Votre adresse email, pour confirmer')}</label>
                 <input
                   id="accountDeletePassword"

@@ -1,3 +1,5 @@
+import path from 'node:path'
+
 import type { FastifyInstance, FastifyPluginAsync, FastifyReply, FastifyRequest } from 'fastify'
 import { Prisma } from '../generated/prisma/client.js'
 import { z } from 'zod'
@@ -6,7 +8,9 @@ import {
   InvalidAnnotationContentError,
   sanitizeAnnotationContentForWrite,
 } from '../lib/annotation-content.js'
-import { UPLOAD_BODY_LIMIT } from '../config/env.js'
+import { env, UPLOAD_BODY_LIMIT } from '../config/env.js'
+import { releaseDeletedAnnotationPhotos } from '../lib/annotation-changes.js'
+import { removeStoredFile } from '../lib/media-files.js'
 import type { MembershipRole } from '../types/auth.js'
 
 const treeIdParamSchema = z.object({
@@ -126,6 +130,8 @@ export const annotationRoutes: FastifyPluginAsync = async (app) => {
       return reply.code(400).send({ error: 'invalid_annotation_photo_path' })
     }
 
+    const storageRoot = path.resolve(env.MEDIA_STORAGE_PATH)
+    let filesToRemove: string[] = []
     // Créations, modifications, suppressions et trace : tout ou rien, un nouvel essai ne double rien
     await app.prisma.$transaction(async (tx) => {
       // Creates
@@ -174,6 +180,7 @@ export const annotationRoutes: FastifyPluginAsync = async (app) => {
           data: { deletedAt: new Date() },
         })
         results.deleted = deleted.count
+        filesToRemove = await releaseDeletedAnnotationPhotos(tx, storageRoot, treeId, payload.data.delete)
       }
 
       await tx.auditLog.create({
@@ -189,6 +196,7 @@ export const annotationRoutes: FastifyPluginAsync = async (app) => {
       })
     })
 
+    await Promise.all(filesToRemove.map((filePath) => removeStoredFile(storageRoot, filePath)))
     return reply.send({ ok: true, ...results })
   })
 }

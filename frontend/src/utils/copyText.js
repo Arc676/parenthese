@@ -1,6 +1,3 @@
-// Copier un texte. navigator.clipboard n'existe qu'en contexte sécurisé (https ou localhost) : une instance
-// auto-hébergée servie en http sur le réseau de la maison n'en a pas. On passe alors par une zone de texte
-// sélectionnée et execCommand('copy'), toujours accepté dans le geste de l'utilisateur.
 export async function copyText(text) {
   const value = String(text ?? '')
   if (!value) return false
@@ -9,7 +6,7 @@ export async function copyText(text) {
       await navigator.clipboard.writeText(value)
       return true
     } catch {
-      // Refusé (permission, webview) : la zone de texte peut encore copier
+      return copyWithSelection(value)
     }
   }
   return copyWithSelection(value)
@@ -33,5 +30,13 @@ function copyWithSelection(value) {
     copied = false
   }
   area.remove()
+  return copied
+}
+
+export async function shareText(text) {
+  const copied = copyText(text)
+  if (typeof navigator.share === 'function') {
+    try { await navigator.share({ text }) } catch { return copied }
+  }
   return copied
 }

@@ -11,4 +11,10 @@ describe('PersonName', () => {
     expect(renderToStaticMarkup(<PersonName person={{ firstName: '仕龙', lastName: '房' }} />)).toBe('房仕龙')
     expect(renderToStaticMarkup(<PersonName person={{ firstName: '仕龙', lastName: '房' }} lastClassName="search-result-lastname" />)).toBe('房仕龙')
   })
+
+  it('prend le nom de l’arbre quand on le lui demande', () => {
+    const martine = { firstName: 'Martine', lastName: 'Bernard', birthName: 'Roux' }
+    expect(renderToStaticMarkup(<PersonName person={martine} tree />)).toBe('Martine <em>Roux</em>')
+    expect(renderToStaticMarkup(<PersonName person={martine} />)).toBe('Martine <em>Bernard</em>')
+  })
 })

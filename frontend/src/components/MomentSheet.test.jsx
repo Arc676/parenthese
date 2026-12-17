@@ -94,9 +94,9 @@ describe('feuille du couple : ce qui ne se perd pas', () => {
     expect(html).toMatch(/aria-pressed="true"[^>]*>Divorce</)
   })
 
-  it('la relecture dit une précision que le champ écrit en année nue', () => {
+  it('le champ et la relecture disent « avant »', () => {
     const html = render(unionEntry({ startDate: '1900-01-01', startDatePrecision: 'before' }))
-    expect(html).toContain('value="1900"')
+    expect(html).toContain('value="avant 1900"')
     expect(html).toContain('Mariage avant 1900.')
   })
 

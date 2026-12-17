@@ -1,0 +1,149 @@
+:where(html, html *)::-webkit-scrollbar { width: var(--pz-scrollbar-gutter); height: var(--pz-scrollbar-gutter); background: transparent; }
+:where(html, html *)::-webkit-scrollbar-track,
+:where(html, html *)::-webkit-scrollbar-corner { background: transparent; }
+:where(html, html *)::-webkit-scrollbar-button { display: none; }
+:where(html, html *)::-webkit-scrollbar-thumb {
+  background-color: var(--pz-scrollbar-thumb);
+  background-clip: padding-box;
+  border: solid transparent;
+  border-width: var(--pz-scrollbar-inset) calc((var(--pz-scrollbar-gutter) - var(--pz-scrollbar-thickness)) / 2);
+  border-radius: calc(var(--pz-scrollbar-gutter) / 2) / calc(var(--pz-scrollbar-inset) + var(--pz-scrollbar-thickness) / 2);
+  min-height: var(--pz-scrollbar-thumb-length);
+}
+:where(html, html *)::-webkit-scrollbar-thumb:horizontal {
+  border-width: calc((var(--pz-scrollbar-gutter) - var(--pz-scrollbar-thickness)) / 2) var(--pz-scrollbar-inset);
+  border-radius: calc(var(--pz-scrollbar-inset) + var(--pz-scrollbar-thickness) / 2) / calc(var(--pz-scrollbar-gutter) / 2);
+  min-height: 0;
+  min-width: var(--pz-scrollbar-thumb-length);
+}
+:where(html, html *)::-webkit-scrollbar-thumb:hover { background-color: var(--pz-scrollbar-thumb-hover); }
+
+@supports (scrollbar-width: thin) and (not selector(::-webkit-scrollbar)) {
+  :where(html, html *) { scrollbar-width: thin; scrollbar-color: var(--pz-scrollbar-thumb) transparent; }
+}
+
+@property --pz-fondu-haut { syntax: '<number>'; inherits: false; initial-value: 0; }
+@property --pz-fondu-bas { syntax: '<number>'; inherits: false; initial-value: 0; }
+@property --pz-apercu-colle { syntax: '<number>'; inherits: false; initial-value: 0; }
+@keyframes pz-fondu-haut { to { --pz-fondu-haut: 1; } }
+@keyframes pz-fondu-bas { from { --pz-fondu-bas: 1; } to { --pz-fondu-bas: 0; } }
+@keyframes pz-apercu-colle { to { --pz-apercu-colle: 1; } }
+
+:where(html) .pz-overlay { timeline-scope: --pz-fenetre, --pz-apercu; anchor-scope: --pz-fenetre; }
+:where(html) :is(.pz-modal, .media-viewer-card) { anchor-name: --pz-fenetre; scroll-timeline: --pz-fenetre y; }
+:where(html) .ts-preview { view-timeline: --pz-apercu y; }
+:where(html) .pz-overlay::after {
+  content: "";
+  position: absolute;
+  position-anchor: --pz-fenetre;
+  top: anchor(top);
+  bottom: anchor(bottom);
+  left: anchor(left);
+  right: anchor(right);
+  border-radius: var(--pz-radius-sheet);
+  pointer-events: none;
+  background: linear-gradient(to bottom,
+    color-mix(in srgb, var(--pz-surface) calc(var(--pz-fondu-haut) * (1 - var(--pz-apercu-colle)) * 100%), transparent),
+    transparent 44px,
+    transparent calc(100% - 44px),
+    color-mix(in srgb, var(--pz-surface) calc(var(--pz-fondu-bas) * 100%), transparent)
+  ) 0 0 / calc(100% - var(--pz-scrollbar-gutter)) 100% no-repeat;
+  animation: pz-fondu-haut linear both, pz-fondu-bas linear both, pz-apercu-colle linear both, pz-fade 160ms ease 260ms both;
+  animation-timeline: --pz-fenetre, --pz-fenetre, --pz-apercu, auto;
+  animation-range: 0 56px, calc(100% - 56px) 100%, exit-crossing -30px exit-crossing 0px, normal;
+}
+:where(html) .pz-overlay:has(.tw-actions, .iap-footer, .mm-form > .pz-modal-actions, .fo-foot)::after {
+  animation-name: pz-fondu-haut, none, pz-apercu-colle, pz-fade;
+}
+@media (max-width: 560px) {
+  :where(html) .pz-overlay::after { border-radius: var(--pz-sheet-radius-docked) var(--pz-sheet-radius-docked) 0 0; }
+}
+
+:where(html) :is(.pc-body, .apn-scroll, .tv-list ul, .ap-list, .fo-self-list, .immich-list, .iap-face-list, .ms-pick) {
+  mask:
+    linear-gradient(to bottom,
+      color-mix(in srgb, var(--pz-ink) calc((1 - var(--pz-fondu-haut)) * 100%), transparent),
+      var(--pz-ink) 36px,
+      var(--pz-ink) calc(100% - 36px),
+      color-mix(in srgb, var(--pz-ink) calc((1 - var(--pz-fondu-bas)) * 100%), transparent)
+    ) 0 0 / calc(100% - var(--pz-scrollbar-gutter)) 100% no-repeat,
+    linear-gradient(var(--pz-ink), var(--pz-ink)) 100% 0 / var(--pz-scrollbar-gutter) 100% no-repeat;
+  animation: pz-fondu-haut linear both, pz-fondu-bas linear both;
+  animation-timeline: scroll(self), scroll(self);
+  animation-range: 0 48px, calc(100% - 48px) 100%;
+}
+
+:where(html) .navm-pop { --pz-fondu-y: -8px; --pz-fondu-y-bas: -10px; --pz-fondu-x: 8px; }
+:where(html) .navm-sheet { --pz-fondu-y: 36px; --pz-fondu-y-bas: calc(-16px - env(safe-area-inset-bottom, 0px)); --pz-fondu-x: 14px; }
+:where(html) .search-results-dropdown { --pz-fondu-y: -6px; --pz-fondu-x: 6px; }
+:where(html) .apn-dropdown { --pz-fondu-y: -5px; --pz-fondu-x: 5px; }
+:where(html) .pz-screen {
+  --pz-fondu-y: -32px;
+  --pz-fondu-x: 16px;
+  --pz-fondu-fond: radial-gradient(circle at 50% 0%, var(--pz-a50), transparent 60%) fixed, var(--pz-bg);
+}
+
+:where(html) :is(.navm-pop:not(.fo-self), .navm-sheet, .search-results-dropdown, .apn-dropdown, .pz-screen)::before,
+:where(html) :is(.navm-pop:not(.fo-self), .navm-sheet, .search-results-dropdown, .apn-dropdown, .pz-screen)::after {
+  content: "";
+  display: block;
+  position: sticky;
+  z-index: 2;
+  justify-self: stretch;
+  height: 32px;
+  margin-inline: calc(-1 * var(--pz-fondu-x, 0px));
+  pointer-events: none;
+  background: var(--pz-fondu-fond, var(--pz-surface));
+  animation-fill-mode: both;
+  animation-timing-function: linear;
+  animation-timeline: scroll(nearest);
+}
+:where(html) :is(.navm-pop:not(.fo-self), .navm-sheet, .search-results-dropdown, .apn-dropdown, .pz-screen)::before {
+  top: var(--pz-fondu-y, 0px);
+  margin-bottom: calc(-1 * var(--pz-space-32));
+  mask: linear-gradient(var(--pz-ink), transparent);
+  opacity: var(--pz-fondu-haut);
+  animation-name: pz-fondu-haut;
+  animation-range: 0 48px;
+}
+:where(html) :is(.navm-pop:not(.fo-self), .navm-sheet, .search-results-dropdown, .apn-dropdown, .pz-screen)::after {
+  bottom: var(--pz-fondu-y-bas, var(--pz-fondu-y, 0px));
+  margin-top: calc(-1 * var(--pz-space-32));
+  mask: linear-gradient(transparent, var(--pz-ink));
+  opacity: var(--pz-fondu-bas);
+  animation-name: pz-fondu-bas;
+  animation-range: calc(100% - 48px) 100%;
+}
+
+:where(html) .ts-preview::after {
+  content: "";
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  height: 32px;
+  pointer-events: none;
+  background: var(--pz-surface);
+  mask: linear-gradient(var(--pz-ink), transparent);
+  opacity: var(--pz-apercu-colle);
+  animation: pz-apercu-colle linear both;
+  animation-timeline: --pz-apercu;
+  animation-range: exit-crossing -30px exit-crossing 0px;
+}
+
+:where(html) :is(.tw-actions, .iap-footer, .mm-form > .pz-modal-actions, .fo-foot) { box-shadow: var(--pz-sheet-underlay); }
+:where(html) :is(.tw-actions, .iap-footer, .mm-form > .pz-modal-actions, .fo-foot)::before {
+  content: "";
+  position: absolute;
+  bottom: 100%;
+  left: 0;
+  right: 0;
+  height: 32px;
+  pointer-events: none;
+  background: var(--pz-surface);
+  mask: linear-gradient(transparent, var(--pz-ink));
+  opacity: var(--pz-fondu-bas);
+  animation: pz-fondu-bas linear both;
+  animation-timeline: scroll(nearest);
+  animation-range: calc(100% - 48px) 100%;
+}
