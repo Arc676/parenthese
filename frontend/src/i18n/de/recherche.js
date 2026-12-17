@@ -1,5 +1,3 @@
-// Traductions anglaises, clé = texte français exact passé à t().
-// Panneau « Chercher quelqu'un » (components/SearchSourcesPanel.jsx, data/searchLinks.js) et son entrée de menu
 export default {
   "Chercher": "Suchen",
   "Quelqu'un ailleurs": "Jemand anderswo",
@@ -7,8 +5,6 @@ export default {
   "Chercher <em>quelqu'un</em>": "<em>Jemanden</em> suchen",
   "Né(e) vers": "Geboren um",
   "année": "Jahr",
-  "Où chercher": "Wo suchen",
-  "Ce serveur n'interroge aucune source : aucun nom ne quitte l'instance. Les liens plus bas ouvrent les sites dans votre navigateur.": "Dieser Server fragt keine Quelle ab: Kein Name verlässt die Instanz. Die Links weiter unten öffnen die Seiten in deinem Browser.",
   "Décès en France depuis 1970": "Sterbefälle in Frankreich seit 1970",
   "Fichier de l'INSEE, par matchID. Date et lieu de décès, rien avant 1970. Une femme se cherche sous son nom de naissance.": "Sterberegister des INSEE, über matchID. Datum und Ort des Todes, nichts vor 1970. Frauen sucht man unter ihrem Geburtsnamen.",
   "Envoie le nom, le prénom et l'année de naissance à matchid.io": "Sendet Nachname, Vorname und Geburtsjahr an matchid.io",
@@ -61,7 +57,6 @@ export default {
   "L'ajout n'a pas marché. Réessayez.": "Das Hinzufügen hat nicht geklappt. Versuch es noch einmal.",
   "Seuls les champs vides sont remplis. La personne passe « à vérifier », et la source va dans sa note.": "Nur leere Felder werden ausgefüllt. Die Person wird als „zu prüfen“ markiert, und die Quelle kommt in ihre Notiz.",
   "Chercher aussi sur": "Auch suchen auf",
-  "Ces sites s'ouvrent dans votre navigateur, avec le nom déjà tapé quand ils le permettent. Rien ne passe par Parenthèse.": "Diese Seiten öffnen sich in deinem Browser, mit dem Namen schon eingetragen, wenn sie es erlauben. Nichts läuft über Parenthèse.",
   "France": "Frankreich",
   "Belgique, Pays-Bas": "Belgien, Niederlande",
   "Ailleurs": "Anderswo",
@@ -78,7 +73,6 @@ export default {
   "Arbre mondial tenu par ses membres": "Weltweiter Stammbaum, gepflegt von seinen Mitgliedern",
   "Angleterre et pays de Galles": "England und Wales",
   "Registres du monde entier, compte gratuit": "Register aus aller Welt, kostenloses Konto",
-  // Lien de parenté au milieu d'une phrase (« Marie Dupont, enfant de Jean Dupont »)
   "parent de": "Elternteil von",
   "enfant de": "Kind von",
   "conjoint·e de": "Partner/-in von",

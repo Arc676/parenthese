@@ -21,6 +21,7 @@ Chaque push sur `main` lance d'abord la CI (`.github/workflows/ci.yml`). Si elle
 - `/etc/cron.d/parenthese-backup` : sauvegarde nocturne par `deploy/backup.sh`
 - `/etc/genealogy/backup.env` (facultatif) : rétention et envoi S3 des sauvegardes
 - `/usr/local/sbin/parenthese-ssh-deploy` : copie de `deploy/ssh-deploy.sh`, commande forcée de la clé de déploiement (voir plus bas)
+- le compte `parenthese-build`, créé par `deploy/deploy.sh` au premier passage : `npm ci` et les builds tournent sous lui, jamais en root, et il possède seul `node_modules`, `backend/dist`, `backend/src/generated` et `frontend/dist`. Les migrations tournent sous `parenthese`, le compte de l'API.
 
 ## Prérequis du serveur
 

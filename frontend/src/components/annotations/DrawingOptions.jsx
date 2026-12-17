@@ -1,10 +1,7 @@
 import { t } from '../../i18n/index.js'
+import { ANNOT_COLORS, isAnnotColor } from './palette.js'
 import './DrawingOptions.css'
 
-const COLORS = [
-  '#93402A', '#2A2622', '#C0392B', '#2980B9',
-  '#27AE60', '#F39C12', '#8E44AD', '#2C3E50',
-]
 
 const BRUSH_WIDTHS = [
   { value: 2, label: t('Fin') },
@@ -18,10 +15,10 @@ export default function DrawingOptions({ currentStyle, onStyleChange }) {
       <div className="drawing-options__section">
         <span className="drawing-options__label">{t('Couleur')}</span>
         <div className="drawing-options__colors">
-          {COLORS.map((color) => (
+          {ANNOT_COLORS.map((color) => (
             <button
               key={color}
-              className={`drawing-options__color-btn${currentStyle.color === color ? ' drawing-options__color-btn--active' : ''}`}
+              className={`drawing-options__color-btn${isAnnotColor(currentStyle.color, color) ? ' drawing-options__color-btn--active' : ''}`}
               style={{ background: color }}
               onClick={() => onStyleChange({ ...currentStyle, color })}
               title={color}

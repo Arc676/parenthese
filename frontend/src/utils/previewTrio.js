@@ -38,10 +38,3 @@ export function pickPreviewTrio({ persons = [], unions = [], filiations = [] } =
   }
   return best ? { left: best.left, right: best.right, child: best.child, example: false } : EXAMPLE_TRIO
 }
-
-// Onglets de l'aperçu : la famille de l'enfant, puis celle du parent qui porte un autre nom (la belle-famille)
-export function previewFamilies({ left, right, child }) {
-  const family = child.lastName || left.lastName || right.lastName || ''
-  const other = [left, right].map((person) => person.birthName || person.lastName || '').find((name) => name && name !== family) || ''
-  return [family, other]
-}

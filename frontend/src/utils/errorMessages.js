@@ -68,9 +68,15 @@ export function getAccountDeletionErrorMessage(error, confirmation = {}) {
   return t('Impossible de supprimer le compte pour le moment. Réessayez plus tard.')
 }
 
+export const invalidCredentialsMessage = () => t('Email ou mot de passe incorrect.')
+
 // providerName : le nom du fournisseur OIDC de l'instance, pour les refus qui renvoient vers lui
 export function getAccountErrorMessage(error, providerName = '') {
   const errorCode = error?.payload?.error || error?.message || ''
+
+  if (errorCode === 'recent_sign_in_required') {
+    return t('Pour relier votre compte {name}, déconnectez-vous puis reconnectez-vous, et recommencez dans le quart d’heure.', { name: providerName || t('du fournisseur') })
+  }
 
   if (errorCode === 'image_too_large') {
     return t('Image trop volumineuse (maximum 5 Mo).')
@@ -117,6 +123,14 @@ export function getAccountErrorMessage(error, providerName = '') {
     return t('Un autre import est en cours sur Parenthèse. Réessayez dans une minute.')
   }
 
+  if (errorCode === 'provisional_quota_exceeded') {
+    return t('Un arbre pas encore gardé a peu de place pour les souvenirs. Gardez votre arbre pour en ajouter d’autres.')
+  }
+
+  if (errorCode === 'storage_full') {
+    return t('Parenthèse manque de place pour le moment. Réessayez plus tard.')
+  }
+
   if (errorCode === 'storage_quota_exceeded') {
     return t("L'arbre n'a plus de place pour de nouveaux souvenirs. Son propriétaire peut en supprimer.")
   }
@@ -143,7 +157,15 @@ export function getAccountErrorMessage(error, providerName = '') {
   }
 
   if (errorCode === 'oidc_email_taken') {
-    return t("Cette adresse a déjà un compte avec mot de passe. Connectez-vous avec votre email et votre mot de passe, puis choisissez « Se connecter aussi avec {name} » dans votre compte.", { name: providerName || t('votre fournisseur') })
+    return t('Cette adresse a déjà un compte, relié à un autre compte {name}.', { name: providerName || t('du fournisseur') })
+  }
+
+  if (errorCode === 'invalid_credentials') {
+    return invalidCredentialsMessage()
+  }
+
+  if (errorCode === 'reset_link_invalid') {
+    return t('Ce lien ne marche plus.')
   }
 
   if (errorCode === 'oidc_email_missing') {

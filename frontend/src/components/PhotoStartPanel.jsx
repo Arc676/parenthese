@@ -1,6 +1,6 @@
-import { fullNameLabel } from '../utils/personName.js'
+import { treeNameLabel } from '../utils/personName.js'
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Check, FolderOpen, ImagePlus, X } from 'lucide-react'
+import { Check, CircleHelp, FolderOpen, ImagePlus, MessageCircleQuestion, X } from 'lucide-react'
 import './PhotoStartPanel.css'
 import PzBusy from './PzBusy.jsx'
 import { t } from '../i18n/index.js'
@@ -8,35 +8,54 @@ import { matchPhotoFiles } from '../utils/photoImport.js'
 import { materializeFile } from '../utils/zipReader.js'
 import { withEmphasis } from '../utils/richText.jsx'
 import NoPhotoPortrait from './NoPhotoPortrait.jsx'
+import { lifeYears } from '../utils/candidateLine.js'
+import ExportGuide from './ExportGuide.jsx'
+import { exportGuides } from '../utils/exportGuides.js'
 
-function lifeYears(person) {
-  if (!person.birthYear) return ''
-  return person.deathYear ? `${person.birthYear} – ${person.deathYear}` : String(person.birthYear)
-}
-
-// Singulier ou pluriel, les deux formes passent par t()
 function plural(n, one, many, vars = {}) {
   return n === 1 ? t(one, vars) : t(many, { n, ...vars })
 }
 
-// Dossier où le logiciel d'origine rangeait la première photo citée, pour aider à le retrouver
 function folderOf(filePath) {
   const parts = String(filePath || '').split(/([\\/])/)
   if (parts.length < 3) return ''
   return parts.slice(0, -2).join('')
 }
 
-// Après un import GEDCOM (ou depuis les paramètres) : retrouver les photos que le logiciel connaissait,
-// et demander les premiers visages un par un.
-// Une référence et sa correspondance retrouvée partagent le chemin cité par le logiciel
 const refKey = (ref) => `${ref.personId}|${ref.sourcePath ?? ref.file}`
+
+function WebPhotosBlock({ webPhotos, guideOpen, onToggleGuide }) {
+  const { count, persons, site } = webPhotos
+  const guide = exportGuides().find((item) => item.id === site)
+  const title = guide
+    ? plural(count, '1 photo est restée sur {site}', '{n} photos sont restées sur {site}', { site: guide.name })
+    : plural(count, '1 photo est restée en ligne', '{n} photos sont restées en ligne')
+  const reassurance = count === 1
+    ? t('Rien n’est perdu, elle reste dans votre arbre d’origine.')
+    : plural(persons, 'Elles concernent 1 personne. Rien n’est perdu, elles restent dans votre arbre d’origine.', 'Elles concernent {n} personnes. Rien n’est perdu, elles restent dans votre arbre d’origine.')
+  return (
+    <section className="psp-block psp-block--folder" aria-labelledby="pspWebTitle">
+      <h3 id="pspWebTitle" className="psp-h">{title}</h3>
+      <p className="psp-p">{reassurance}</p>
+      {guide && (
+        <>
+          <button type="button" className="pz-btn pz-btn--secondary pz-btn--sm psp-guide-btn" aria-expanded={guideOpen} aria-controls="pspWebGuide" onClick={onToggleGuide}>
+            <CircleHelp size={16} strokeWidth={2} aria-hidden="true" />
+            {plural(count, 'Comment la récupérer', 'Comment les récupérer')}
+          </button>
+          {guideOpen && <ExportGuide id="pspWebGuide" path={guide.with} />}
+        </>
+      )}
+    </section>
+  )
+}
 
 export default function PhotoStartPanel({
   visible,
   personsImported = null,
   photoRefs = [],
   mediaRefs = [],
-  // Photos et actes d'un zip importé : rapprochés dès l'ouverture, sans demander de dossier
+  webPhotos = null,
   bundledFiles = [],
   faces = [],
   onUploadOne,
@@ -44,6 +63,7 @@ export default function PhotoStartPanel({
   onBulkMedia,
   onRefsChange,
   onMediaRefsChange,
+  onAskFamily = null,
   onClose,
 }) {
   const folderInputRef = useRef(null)
@@ -57,10 +77,9 @@ export default function PhotoStartPanel({
   const [shownFaces, setShownFaces] = useState(faces)
   const [placedTotal, setPlacedTotal] = useState(0)
   const [memoriesTotal, setMemoriesTotal] = useState(0)
-  // Ouvert après l'import d'un zip : les fichiers sont déjà là, on n'explique pas le choix d'un dossier
   const [zipMode, setZipMode] = useState(false)
+  const [webGuideOpen, setWebGuideOpen] = useState(false)
 
-  // La liste des visages et les chemins sont figés à l'ouverture : une ligne ne disparaît pas sous le doigt
   useEffect(() => {
     if (!visible) return
     setRemaining(photoRefs)
@@ -78,6 +97,7 @@ export default function PhotoStartPanel({
     setShownFaces(faces)
     setPlacedTotal(0)
     setMemoriesTotal(0)
+    setWebGuideOpen(false)
   }, [visible]) // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
@@ -87,7 +107,6 @@ export default function PhotoStartPanel({
     return () => document.removeEventListener('keydown', onKey)
   }, [visible, onClose, bulk.running])
 
-  // Les aperçus locaux sont libérés quand la fenêtre se ferme
   const previewsRef = useRef([])
   useEffect(() => {
     if (visible) return undefined
@@ -127,12 +146,10 @@ export default function PhotoStartPanel({
     setRemainingMedia(nextRemainingMedia)
     onMediaRefsChange?.(nextRemainingMedia)
     const placedIds = new Set(result.placedIds)
-    // Une personne de la liste des visages dont la photo vient d'être placée passe en « Ajoutée »
     const shownIds = new Set(shownFaces.map((p) => String(p.id)))
     const placedFaces = {}
     for (const match of found.matches) {
       if (!placedIds.has(match.personId) || !shownIds.has(String(match.personId))) continue
-      // Photo d'un zip : relue pour l'aperçu (quelques visages au plus)
       const preview = URL.createObjectURL(await materializeFile(match.file))
       previewsRef.current.push(preview)
       placedFaces[match.personId] = { busy: false, error: '', preview, fromFolder: true }
@@ -206,12 +223,12 @@ export default function PhotoStartPanel({
         <div className="pz-modal-head">
           {personsImported != null && <p className="pz-eyebrow">{t('Import terminé')}</p>}
           <h2 id="pspTitle" className="pz-title">{withEmphasis(t('Il manque les <em>visages</em>'))}</h2>
-          <p className="pz-sub">
-            {personsImported != null
-              ? t('{n} personnes sont dans votre arbre. Avec une photo, la famille se reconnaît tout de suite.', { n: personsImported.toLocaleString() })
-              : t('Avec une photo, la famille se reconnaît tout de suite.')}
-          </p>
+          {personsImported != null && <p className="pz-sub">{t('{n} personnes sont dans votre arbre.', { n: personsImported.toLocaleString() })}</p>}
         </div>
+
+        {webPhotos?.count > 0 && (
+          <WebPhotosBlock webPhotos={webPhotos} guideOpen={webGuideOpen} onToggleGuide={() => setWebGuideOpen((open) => !open)} />
+        )}
 
         {refsKnown && (
           <section className="psp-block psp-block--folder" aria-labelledby="pspFolderTitle">
@@ -308,10 +325,10 @@ export default function PhotoStartPanel({
                 return (
                   <li key={person.id} className="psp-face">
                     <span className={`psp-face-photo ${state.preview ? 'is-set' : ''}`} aria-hidden="true">
-                      {state.preview ? <img src={state.preview} alt="" /> : <NoPhotoPortrait />}
+                      {state.preview ? <img src={state.preview} alt="" /> : <NoPhotoPortrait person={person} />}
                     </span>
                     <span className="psp-face-id">
-                      <span className="psp-face-name">{fullNameLabel(person)}</span>
+                      <span className="psp-face-name">{treeNameLabel(person)}</span>
                       {years && <span className="psp-face-years">{years}</span>}
                       {state.error && <span className="psp-face-error">{state.error}</span>}
                     </span>
@@ -332,17 +349,25 @@ export default function PhotoStartPanel({
                 )
               })}
             </ul>
+            {onAskFamily && (
+              <button type="button" className="pz-btn pz-btn--secondary psp-ask-btn" onClick={onAskFamily} disabled={bulk.running}>
+                <MessageCircleQuestion size={18} strokeWidth={2} aria-hidden="true" />
+                {t('Les demander à la famille')}
+              </button>
+            )}
           </section>
         )}
 
-        <div className="pz-modal-actions pz-modal-actions--split">
-          <p className="pz-small">
-            {memoriesTotal > 0
-              ? plural(addedCount + memoriesTotal, '1 fichier ajouté.', '{n} fichiers ajoutés.')
-              : addedCount > 0 ? plural(addedCount, '1 photo ajoutée.', '{n} photos ajoutées.') : t('Vous pourrez en ajouter plus tard depuis chaque fiche.')}
-          </p>
+        <div className={`pz-modal-actions${memoriesTotal > 0 || addedCount > 0 ? ' pz-modal-actions--split' : ''}`}>
+          {(memoriesTotal > 0 || addedCount > 0) && (
+            <p className="pz-small">
+              {memoriesTotal > 0
+                ? plural(addedCount + memoriesTotal, '1 fichier ajouté.', '{n} fichiers ajoutés.')
+                : plural(addedCount, '1 photo ajoutée.', '{n} photos ajoutées.')}
+            </p>
+          )}
           <button type="button" className="pz-btn pz-btn--primary" onClick={onClose} disabled={bulk.running}>
-            {t("Voir l'arbre")}
+            {t('Voir l’arbre')}
           </button>
         </div>
       </div>

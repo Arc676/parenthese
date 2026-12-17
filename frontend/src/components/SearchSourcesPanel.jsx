@@ -7,13 +7,12 @@ import { t, dateLocale } from '../i18n/index.js'
 import { fetchSearchSources, searchSource } from '../api/searchSourcesApi.js'
 import { SEARCH_LINKS, SEARCH_LINK_REGIONS } from '../data/searchLinks.js'
 import { changesFromResult, personFromResult } from '../utils/searchResultChanges.js'
-import { fullNameLabel } from '../utils/personName.js'
+import { fullNameLabel, treeNameLabel } from '../utils/personName.js'
 import PersonName from './PersonName.jsx'
 import Skeleton from './Skeleton.jsx'
 import PortraitThumb from './PortraitThumb.jsx'
 import { withEmphasis } from '../utils/richText.jsx'
 
-// Ce que chaque source interrogée couvre et ce qui part vers elle : affiché avant qu'on coche
 const SOURCE_INFO = {
   deces: {
     name: t('Décès en France depuis 1970'),
@@ -29,7 +28,6 @@ const SOURCE_INFO = {
   },
 }
 
-// « 1898 », « 1898-03 » ou « 1898-03-14 » dans la langue de l'interface
 function formatDate(value) {
   if (!value) return ''
   const [year, month, day] = value.split('-').map(Number)
@@ -37,11 +35,9 @@ function formatDate(value) {
   const date = new Date(Date.UTC(year, month - 1, day || 1))
   const options = day ? { day: 'numeric', month: 'long', year: 'numeric' } : { month: 'long', year: 'numeric' }
   const text = date.toLocaleDateString(dateLocale, { ...options, timeZone: 'UTC' })
-  // « 1er janvier », pas « 1 janvier »
   return dateLocale.startsWith('fr') && day === 1 ? text.replace(/^1 /, '1er ') : text
 }
 
-// « Né le 24 août 1898 à Monségur (40) », accordé au sexe quand la source le donne
 const VERBS = {
   birth: { M: (when) => t('Né {when}', { when }), F: (when) => t('Née {when}', { when }), null: (when) => t('Né(e) {when}', { when }) },
   death: { M: (when) => t('Mort {when}', { when }), F: (when) => t('Morte {when}', { when }), null: (when) => t('Mort(e) {when}', { when }) },
@@ -55,11 +51,9 @@ function eventSentence(kind, event, sex) {
   return (VERBS[kind][sex] || VERBS[kind].null)(parts.join(' '))
 }
 
-// « 1898 – 1987, 89 ans au décès » ; l'âge seulement quand les deux dates sont complètes
 function lifespan(result) {
   const birth = result.birth?.date
   const death = result.death?.date
-  // Une seule date : la phrase « Né le … » la donne déjà
   if (!birth || !death) return ''
   const years = `${birth.slice(0, 4)} – ${death.slice(0, 4)}`
   if (birth.length !== 10 || death.length !== 10) return years
@@ -67,7 +61,6 @@ function lifespan(result) {
   return `${years}, ${t('{age} ans au décès', { age })}`
 }
 
-// Pourquoi « Correspond bien » ou « À comparer » : l'année et le lieu cherchés, face à ceux du résultat
 function matchReason(result, query) {
   const reasons = []
   const year = Number(result.birth?.date?.slice(0, 4)) || null
@@ -88,7 +81,6 @@ function personYears(person) {
   return [birth, death].filter(Boolean).join(' – ')
 }
 
-// Mêmes libellés que « Ajouter quelqu'un » : la nouvelle personne est parent, enfant… de quelqu'un de l'arbre
 const RELATION_TABS = {
   parent: t('Parent'),
   child: t('Enfant'),
@@ -101,8 +93,6 @@ const RELATION_LABELS = {
   spouse: t('Conjoint·e de'),
   sibling: t('Frère·Sœur de'),
 }
-// Les mêmes au milieu d'une phrase : une clé à part, car toutes les langues ne passent pas le mot
-// en minuscules (l'allemand garde « Kind von »)
 const RELATION_IN_SENTENCE = {
   parent: t('parent de'),
   child: t('enfant de'),
@@ -112,13 +102,11 @@ const RELATION_IN_SENTENCE = {
 
 const plain = (value) => String(value || '').normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase().trim()
 
-// proposes : la famille ajoute en proposition, le propriétaire de l'arbre valide ensuite
 function SearchSourcesPanel({ visible, treeId, token, persons = [], canApply = false, proposes = false, onApply, onCreate, createError = '', onClose }) {
   const [lastName, setLastName] = useState('')
   const [firstName, setFirstName] = useState('')
   const [birthYear, setBirthYear] = useState('')
   const [place, setPlace] = useState('')
-  // Sources allumées sur ce serveur, lues à la première ouverture pour l'arbre affiché (null : pas encore lues)
   const [loadedSources, setLoadedSources] = useState({ treeId: null, list: null })
   const sources = loadedSources.treeId === treeId ? loadedSources.list : null
   const [checked, setChecked] = useState([])
@@ -127,7 +115,6 @@ function SearchSourcesPanel({ visible, treeId, token, persons = [], canApply = f
   const [region, setRegion] = useState('fr')
   const [picker, setPicker] = useState(null)
   const [applied, setApplied] = useState({})
-  // Après une recherche, le formulaire se replie en une ligne : les résultats passent devant
   const [searched, setSearched] = useState(null)
   const [editing, setEditing] = useState(true)
 
@@ -183,7 +170,6 @@ function SearchSourcesPanel({ visible, treeId, token, persons = [], canApply = f
 
   const toggleSource = (id) => setChecked((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]))
 
-  // Personnes de l'arbre proposées pour un résultat : même nom de famille d'abord, puis l'année de naissance la plus proche
   const candidates = useMemo(() => {
     if (!picker) return []
     const needle = plain(picker.filter)
@@ -193,14 +179,12 @@ function SearchSourcesPanel({ visible, treeId, token, persons = [], canApply = f
       .map((person) => {
         const personYear = Number(person.birthYear || person.birthDate?.slice(0, 4)) || null
         const gap = year && personYear ? Math.abs(year - personYear) : 50
-        // Né(e) une autre année que le résultat : on le dit avant qu'on rattache la mauvaise personne
         return { person, gap, yearOff: Boolean(year && personYear && gap > 2) }
       })
       .sort((a, b) => a.gap - b.gap)
       .slice(0, 6)
   }, [picker, persons])
 
-  // Le plus souvent, la personne trouvée n'est pas encore dans l'arbre : on la crée, rattachée à un proche
   const handleCreate = async () => {
     const { key, result, sourceId, relationType, relative } = picker
     if (!relative) return
@@ -287,12 +271,8 @@ function SearchSourcesPanel({ visible, treeId, token, persons = [], canApply = f
             </div>
           </div>
 
-          <div className="apn-section sp-sources">
-            <p className="pz-label">{t('Où chercher')}</p>
+          {sources?.length !== 0 && <div className="apn-section sp-sources">
             {sources === null && <Skeleton variant="lines" count={3} />}
-            {sources?.length === 0 && (
-              <p className="pz-hint">{t("Ce serveur n'interroge aucune source : aucun nom ne quitte l'instance. Les liens plus bas ouvrent les sites dans votre navigateur.")}</p>
-            )}
             {sources?.map((id) => {
               const info = SOURCE_INFO[id]
               return (
@@ -313,7 +293,7 @@ function SearchSourcesPanel({ visible, treeId, token, persons = [], canApply = f
                 </button>
               </div>
             )}
-          </div>
+          </div>}
         </form>
         )}
 
@@ -410,7 +390,7 @@ function SearchSourcesPanel({ visible, treeId, token, persons = [], canApply = f
                             </button>
                           </div>
                           <p className="pz-hint">{picker.relative
-                            ? t('{name}, {link} {relative}. Ses dates, ses lieux et la source sont repris, et la fiche passe « à vérifier ».', { name: `${result.firstName} ${result.lastName}`.trim(), link: RELATION_IN_SENTENCE[picker.relationType], relative: fullNameLabel(picker.relative) })
+                            ? t('{name}, {link} {relative}. Ses dates, ses lieux et la source sont repris, et la fiche passe « à vérifier ».', { name: `${result.firstName} ${result.lastName}`.trim(), link: RELATION_IN_SENTENCE[picker.relationType], relative: treeNameLabel(picker.relative) })
                             : t('Choisissez à qui la rattacher dans l’arbre.')}</p>
                         </>
                       ) : (
@@ -443,7 +423,6 @@ function SearchSourcesPanel({ visible, treeId, token, persons = [], canApply = f
               </li>
             ))}
           </ul>
-          <p className="pz-hint">{t("Ces sites s'ouvrent dans votre navigateur, avec le nom déjà tapé quand ils le permettent. Rien ne passe par Parenthèse.")}</p>
         </section>
       </div>
     </aside>

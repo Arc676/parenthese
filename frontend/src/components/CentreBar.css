@@ -1,0 +1,125 @@
+.centre-bar {
+  position: fixed;
+  top: var(--pz-space-16);
+  left: var(--pz-space-16);
+  z-index: 500;
+  display: flex;
+  align-items: center;
+  gap: var(--pz-space-8);
+  flex-wrap: wrap;
+  max-width: calc(100vw - 120px);
+  padding: var(--pz-space-4);
+}
+.centre-fil { display: flex; align-items: center; gap: var(--pz-space-8); min-width: 0; }
+
+.centre-link {
+  flex: 0 1 auto;
+  min-width: 0;
+  display: inline-flex;
+  align-items: baseline;
+  gap: var(--pz-space-8);
+  padding: var(--pz-space-8) var(--pz-space-16) var(--pz-space-8);
+  border-radius: var(--pz-radius-pill);
+  border: 1px solid var(--pz-line);
+  background: var(--pz-surface);
+  color: var(--pz-ink);
+  font: 400 var(--pz-text-body)/1 var(--pz-serif);
+  cursor: pointer;
+  white-space: nowrap;
+  transition: border-color 160ms ease, background-color 160ms ease;
+  -webkit-tap-highlight-color: transparent;
+}
+.centre-link:focus-visible { outline: 2px solid var(--pz-a500); outline-offset: 2px; }
+.centre-link.is-current { background: var(--pz-a50); border-color: var(--pz-a300); }
+@media (hover: hover) and (pointer: fine) { .centre-link:hover { border-color: var(--pz-a500); } }
+.centre-link-name { overflow: hidden; text-overflow: ellipsis; }
+.centre-link-kin { flex: none; font: 400 var(--pz-text-meta)/1 var(--pz-sans); color: var(--pz-muted); }
+.centre-sep { flex: none; color: var(--pz-faint); font: 400 var(--pz-text-body)/1 var(--pz-sans); user-select: none; }
+
+.centre-depth { position: relative; flex: none; margin-left: var(--pz-space-4); }
+.centre-depth-button { align-items: center; gap: var(--pz-space-8); font: 500 var(--pz-text-label)/1 var(--pz-sans); color: var(--pz-ink-2); padding: var(--pz-space-8) var(--pz-space-12) var(--pz-space-8) var(--pz-space-16); }
+.centre-depth-prefix { color: var(--pz-muted); font-weight: 400; }
+.centre-depth-button svg { color: var(--pz-muted); transition: transform 160ms var(--pz-ease); }
+.centre-depth-button.is-open { border-color: var(--pz-a500); }
+.centre-depth-button.is-open svg { transform: rotate(180deg); }
+.centre-depth-menu { position: absolute; top: calc(100% + 6px); left: 0; z-index: 2; min-width: 220px; }
+.centre-depth-menu .pz-menu-item { justify-content: space-between; align-items: center; }
+.centre-depth-menu .pz-menu-item.is-active svg { color: var(--pz-a500); }
+
+.centre-bar--lowered { max-width: calc(50vw - 200px); }
+
+@media (min-width: 769px) {
+  body[data-fiche-haute] .centre-bar { left: var(--pz-person-card-clearance); max-width: calc(100vw - var(--pz-person-card-clearance) - 96px); }
+  body:has(.expandable-search.expanded) .centre-bar { max-width: calc(100vw - 16px - 560px); }
+  body[data-fiche-haute]:has(.expandable-search.expanded) .centre-bar { max-width: calc(100vw - var(--pz-person-card-clearance) - 560px); }
+}
+
+@media (max-width: 768px) {
+  .centre-bar { top: var(--pz-space-12); left: var(--pz-space-12); max-width: calc(100vw - 84px); row-gap: var(--pz-space-8); }
+  .centre-fil { flex: 0 1 auto; }
+  .centre-fil > .centre-link:first-child { flex: none; }
+  .centre-depth-prefix { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .centre-bar--lowered { top: var(--pz-space-12); max-width: calc(100vw - 84px); }
+  body:has(.expandable-search.expanded) .centre-bar { visibility: hidden; }
+  .centre-link { font-size: var(--pz-text-meta); padding: var(--pz-space-8) var(--pz-space-12) var(--pz-space-4); }
+  .centre-depth { position: static; margin-left: 0; }
+  .centre-depth-button { font: 400 var(--pz-text-label)/1 var(--pz-serif); color: var(--pz-ink); padding: var(--pz-space-8) var(--pz-space-12) var(--pz-space-8) var(--pz-space-12); gap: var(--pz-space-4); }
+  .centre-depth-menu { left: var(--pz-space-4); min-width: 0; width: min(240px, calc(100vw - 28px)); }
+}
+
+.back-to-self {
+  position: fixed;
+  left: var(--pz-space-20);
+  bottom: var(--pz-navbar-clearance-compact);
+  z-index: 1000;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--pz-space-12);
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  animation: pz-rise 200ms var(--pz-ease) both;
+  transition: opacity 160ms ease;
+  -webkit-tap-highlight-color: transparent;
+}
+.back-to-self-icon {
+  width: var(--pz-button-height);
+  height: var(--pz-button-height);
+  display: grid;
+  place-items: center;
+  border-radius: var(--pz-radius-round);
+  background: var(--pz-surface);
+  border: 1px solid var(--pz-line);
+  color: var(--pz-a500);
+  transition: border-color 160ms ease, transform 140ms var(--pz-ease);
+}
+.back-to-self-label {
+  padding: var(--pz-space-8) var(--pz-space-16);
+  border-radius: var(--pz-radius-pill);
+  background: var(--pz-ink);
+  color: var(--pz-surface);
+  font: 500 var(--pz-text-label)/1.2 var(--pz-sans);
+  white-space: nowrap;
+  opacity: 0;
+  transform: translateX(-4px);
+  pointer-events: none;
+  transition: opacity 160ms ease, transform 160ms var(--pz-ease);
+}
+.back-to-self:focus-visible .back-to-self-label { opacity: 1; transform: none; }
+.back-to-self:active .back-to-self-icon { transform: scale(.96); }
+.back-to-self:focus-visible { outline: none; }
+.back-to-self:focus-visible .back-to-self-icon { outline: 2px solid var(--pz-a500); outline-offset: 2px; }
+@media (hover: hover) and (pointer: fine) {
+  .back-to-self:hover .back-to-self-icon { border-color: var(--pz-a500); }
+  .back-to-self:hover .back-to-self-label { opacity: 1; transform: none; }
+}
+body:has(.zoom-slider-panel.visible) .back-to-self { opacity: 0; pointer-events: none; }
+body:has(.fo-self) .back-to-self { visibility: hidden; }
+@media (min-width: 769px) { body:has(.person-card) .back-to-self { left: var(--pz-person-card-clearance); bottom: var(--pz-space-24); } }
+@media (max-width: 768px) { body:has(.person-card) .back-to-self { visibility: hidden; } }
+@media (max-width: 768px) {
+  .back-to-self { left: var(--pz-space-12); bottom: var(--pz-space-64); }
+  .back-to-self-icon { width: var(--pz-control-hit-target); height: var(--pz-control-hit-target); }
+  .back-to-self-label { font-size: var(--pz-text-label); }
+}

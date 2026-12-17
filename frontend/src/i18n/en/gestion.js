@@ -1,7 +1,4 @@
-// Traductions anglaises, clé = texte français exact passé à t().
-// Co-gestion d'un arbre (issue #145) : onglet Gestion, page du lien d'invitation, suppression du compte
 export default {
-  // Onglet Gestion (TreeManagersSection)
   'Gestion': 'Managers',
   'Co-gestionnaire': 'Co-manager',
   'Cette adresse gère déjà cet arbre.': 'This address already manages this tree.',
@@ -12,8 +9,6 @@ export default {
   'Impossible de créer le lien.': 'Could not create the link.',
   'Impossible d’annuler l’invitation.': 'Could not cancel the invitation.',
   'Impossible de retirer ce co-gestionnaire.': 'Could not remove this co-manager.',
-  'Les co-gestionnaires modifient l’arbre directement et valident les propositions de la famille, comme vous. Seul le propriétaire invite, retire un co-gestionnaire ou supprime l’arbre.':
-    'Co-managers edit the tree directly and review the family’s suggestions, like you. Only the owner invites or removes a co-manager, or deletes the tree.',
   'Retrait en cours': 'Removing',
   'Invité le {date}, en attente': 'Invited on {date}, pending',
   'Création du lien': 'Creating the link',
@@ -27,22 +22,19 @@ export default {
   'Cette personne a pu voir le mot de passe de partage : avec lui, elle peut encore ouvrir l’arbre en lecture. Pour lui couper aussi la lecture, changez-le, puis donnez le nouveau à la famille.':
     'This person may have seen the sharing password, which still lets them open the tree to read it. To cut that too, change it, then give the new one to the family.',
   'Changer le mot de passe de partage': 'Change the sharing password',
-  'Inviter un co-gestionnaire': 'Invite a co-manager',
+  "Donner les droits complets": "Give full rights",
   'Son adresse email': 'Their email address',
   'prenom@exemple.fr': 'name@example.com',
   'Invitation en cours': 'Inviting',
   'Inviter': 'Invite',
-  'Parenthèse n’envoie pas de mail : vous recevez un lien à lui transmettre. S’il se connecte avec {name} et cette adresse, il est ajouté sans le lien.':
-    'Parenthèse sends no email: you get a link to pass on. If they sign in with {name} and this address, they are added without the link.',
-  'Parenthèse n’envoie pas de mail : vous recevez un lien à lui transmettre.': 'Parenthèse sends no email: you get a link to pass on.',
+  "Pour seulement montrer l'arbre, « Partager l'arbre » suffit, sans compte. Un co-gestionnaire modifie tout et a besoin d'un compte : s'il se connecte avec {name} et cette adresse, il est ajouté directement.": "To just show the tree, “Share the tree” is enough, no account needed. A co-manager can change everything and needs an account: if they sign in with {name} and this address, they are added straight away.",
+  "Pour seulement montrer l'arbre, « Partager l'arbre » suffit, sans compte. Un co-gestionnaire modifie tout et a besoin d'un compte.": "To just show the tree, “Share the tree” is enough, no account needed. A co-manager can change everything and needs an account.",
 
-  // Avancé, pour un co-gestionnaire (AdminPanel)
   'Impossible de quitter la gestion de cet arbre.': 'Could not stop managing this tree.',
   'Quitter la gestion de cet arbre': 'Stop managing this tree',
   'Rester': 'Stay',
   'Quitter': 'Leave',
 
-  // Page du lien d'invitation (InvitationScreen)
   'Ce lien a déjà servi. Si c’était le vôtre, l’arbre est dans vos arbres.': 'This link has already been used. If it was yours, the tree is in your trees.',
   'Ce lien a expiré. Demandez-en un nouveau à la personne qui vous a invité.': 'This link has expired. Ask the person who invited you for a new one.',
   'Ce lien d’invitation ne marche pas. Demandez-en un nouveau à la personne qui vous a invité.': 'This invitation link does not work. Ask the person who invited you for a new one.',
@@ -60,30 +52,78 @@ export default {
   'L’adresse à laquelle vous avez été invité.': 'The address you were invited at.',
   'Créer mon compte et ouvrir l’arbre': 'Create my account and open the tree',
 
-  // Suppression du compte (AccountDashboard)
   '« {name} » sera supprimé pour tout le monde': '“{name}” will be deleted for everyone',
   '{names} le gèrent avec vous. Ils n’y auront plus accès, la famille non plus.': '{names} manage it with you. They will lose access, and so will the family.',
   '{name} le gère avec vous. Cette personne n’y aura plus accès, la famille non plus.': '{name} manages it with you. They will lose access, and so will the family.',
 
-  // Fiche : droits retirés pendant une modification (PersonCard)
   "Vous ne pouvez plus modifier cet arbre. Rechargez la page pour voir vos droits actuels.": 'You can no longer edit this tree. Reload the page to see your current rights.',
 
-  // Visuel de l'arbre (TreeVisualField) et bouton du bas (ContextualNavbar)
   "Visuel de l'arbre": 'Tree picture',
   'Première lettre': 'First letter',
   'Icône': 'Icon',
   'Icônes': 'Icons',
   "Changer d'icône": 'Change icon',
   'Changer de photo': 'Change photo',
-  'Comme dans vos menus et sur la page de la famille': 'As shown in your menus and on the family page',
   'La photo sera retirée en enregistrant.': 'The photo will be removed when you save.',
   "Photo de l'arbre enregistrée.": 'Tree photo saved.',
   'Cadrage enregistré.': 'Framing saved.',
 
-  // Erreurs (errorMessages.js)
   "Cette invitation est pour une autre adresse. Utilisez l'adresse à laquelle vous avez été invité.": 'This invitation is for another address. Use the address you were invited at.',
   "Ce lien d'invitation ne marche plus. Demandez-en un nouveau à la personne qui vous a invité.": 'This invitation link no longer works. Ask the person who invited you for a new one.',
   'Vous êtes déjà propriétaire de cet arbre.': 'You already own this tree.',
   "Vous ne pourrez plus ni le modifier ni l’ouvrir. Pour le revoir, il vous faudra le lien de la famille. Seul son propriétaire peut le supprimer.": "You will no longer be able to edit it or open it. To see it again, you will need the family link. Only its owner can delete it.",
   "{name} ne pourra plus ni modifier ni ouvrir l’arbre. Pour le revoir, il lui faudra le lien de la famille.": "{name} will no longer be able to edit or open the tree. To see it again, they will need the family link.",
+
+  "Qui voit cet arbre": "Who sees this tree",
+  "Qui voit <em>cet arbre</em>": "Who sees <em>this tree</em>",
+  "Cet arbre n’est pas public.": "This tree is not public.",
+  "Qui voit quoi": "Who sees what",
+  "Les gestionnaires": "The managers",
+  "Le propriétaire et les co-gestionnaires voient et modifient tout.": "The owner and co-managers see and edit everything.",
+  "Ceux qui ont le lien": "Anyone with the link",
+  "Quelqu’un qui a l’adresse, sans le mot de passe": "Someone with the address but not the password",
+  "Il voit le nom de l’arbre, sa description et son visuel. Aucune personne de l’arbre.": "They see the tree’s name, its description and its picture. None of the people in it.",
+  "Les moteurs de recherche": "Search engines",
+  "Rien. L’app leur demande de ne pas l’indexer, et aucune personne ne se lit sans le mot de passe.": "Nothing. The app asks them not to index it, and no one in the tree can be read without the password.",
+  "Ce que les gestionnaires gardent en main": "What the managers keep in hand",
+  "Eux seuls téléchargent l’arbre": "Only they can download the tree",
+  "L’export de l’arbre entier, en fichier GEDCOM, leur est réservé.": "Exporting the whole tree as a GEDCOM file is reserved to them.",
+  "Ce que la famille ajoute attend leur accord": "What the family adds waits for their approval",
+  "Changer le mot de passe ferme l’arbre": "Changing the password closes the tree",
+  "Tous ceux qui l’ouvraient avec l’ancien mot de passe n’y ont plus accès. Le nouveau lien part à qui on veut.": "Everyone who opened it with the old password loses access. The new link goes to whoever you choose.",
+  "Les limites": "The limits",
+  "Le lien porte le mot de passe": "The link carries the password",
+  "Il ouvre l’arbre sans rien taper, et cette partie du lien ne passe pas par le serveur. Un lien transféré ouvre donc l’arbre à qui le reçoit.": "It opens the tree without typing anything, and that part of the link never goes through the server. So a forwarded link opens the tree to whoever receives it.",
+  "L’administrateur du serveur a accès aux données": "The server administrator can access the data",
+  "Comme sur tout service en ligne, la personne qui gère le serveur peut techniquement lire l’arbre.": "As with any online service, whoever runs the server can technically read the tree.",
+  "Le code est public": "The code is public",
+  "Chacun peut le lire. Parenthèse s’installe aussi sur votre propre serveur : l’administrateur, c’est alors vous.": "Anyone can read it. Parenthèse also installs on your own server, and then the administrator is you.",
+  "Le changement n’est pas enregistré. Réessayez.": "The change was not saved. Try again.",
+  "Revenir": "Go back",
+  "Vous voyez l’arbre comme la famille": "You are seeing the tree as the family does",
+  "Choisir": "Choose",
+  "Les personnes en vie": "Living people",
+  "Personne en vie dans l’arbre pour l’instant.": "Nobody alive in the tree yet.",
+  "{n} personnes en vie, dont {d} discrètes pour la famille.": "{n} living people, {d} of them private for the family.",
+  "{n} personnes en vie, dont {d} discrète pour la famille.": "{n} living people, {d} of them private for the family.",
+  "1 vivant discret": "1 living person kept private",
+  "{n} vivants discrets": "{n} living people kept private",
+  "Les vivants sont montrés en entier": "Living people are shown in full",
+  "Jusqu’ici, la famille voit toute leur fiche. Rendues discrètes, elles n’ont pour la famille que leur prénom et leur place, et vous choisissez qui montrer en entier.": "Until now, the family sees their whole profile. Kept private, they only show their first name and their place to the family, and you choose who to show in full.",
+  "Les rendre discrètes": "Keep them private",
+  "Garder toute leur fiche": "Keep their whole profile",
+  "Avec le lien de l’arbre, la famille ne verra que le prénom de {name} et sa place. Aucun moteur de recherche ne peut trouver sa fiche.": "With the tree’s link, the family will only see {name}’s first name and place. No search engine can find this profile.",
+  "Avec le lien de l’arbre, la famille ne verra que son prénom et sa place. Aucun moteur de recherche ne peut trouver sa fiche.": "With the tree’s link, the family will only see their first name and place. No search engine can find this profile.",
+  "Montré en entier : {name}": "Shown in full: {name}",
+  "Qui la famille voit en entier": "Who the family sees in full",
+  "Qui la famille voit <em>en entier</em> ?": "Who does the family see <em>in full</em>?",
+  "Une personne discrète n’a, pour la famille, que son prénom et sa place.": "For the family, a private person has only a first name and a place.",
+  "Voir l’arbre comme la famille": "See the tree as the family does",
+  "prénom seulement": "first name only",
+  "toute sa fiche": "whole profile",
+  "La famille ne voit que son prénom et sa place.": "The family only sees the first name and the place.",
+  "Seuls le prénom de {name} et sa place dans l’arbre sont partagés avec la famille.": "Only {name}’s first name and place in the tree are shared with the family.",
+  "Ils voient tout l’arbre. Une personne en vie gardée discrète n’y a que son prénom et sa place, sans dates, lieux, photos ni souvenirs.": "They see the whole tree. A living person kept private only shows a first name and a place, without dates, places, photos or memories.",
+  "Ils choisissent ce que la famille voit des vivants": "They choose what the family sees of living people",
+  "Fiche par fiche, ou dans la liste des personnes en vie. Ce qui est masqué ne part jamais du serveur, pas même par l’adresse d’une photo.": "Profile by profile, or in the list of living people. What is hidden never leaves the server, not even through a photo’s address.",
 }

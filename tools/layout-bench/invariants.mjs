@@ -63,6 +63,8 @@ export function checkInvariants(result, coupleBarMeta, graph, referenceId = null
   const nodes = result.children
   const byId = new Map(nodes.map((n) => [n.id, n]))
   const persons = nodes.filter((n) => n._type === 'person')
+  const cas = []
+  const at = (n) => ({ x: cx(n), y: n.y + n.height / 2 })
   const byGen = new Map()
   for (const n of nodes) { if (!byGen.has(n._generation)) byGen.set(n._generation, []); byGen.get(n._generation).push(n) }
 
@@ -70,7 +72,7 @@ export function checkInvariants(result, coupleBarMeta, graph, referenceId = null
   let chevauchements = 0
   for (const list of byGen.values()) {
     const solid = list.filter((n) => n.width > 0 && !n._compact).sort((a, b) => a.x - b.x)
-    for (let i = 1; i < solid.length; i++) if (solid[i].x < solid[i - 1].x + solid[i - 1].width - 0.5) chevauchements++
+    for (let i = 1; i < solid.length; i++) if (solid[i].x < solid[i - 1].x + solid[i - 1].width - 0.5) { chevauchements++; cas.push({ type: 'chevauchement', ids: [solid[i - 1].id, solid[i].id], at: at(solid[i]) }) }
   }
 
   // Couples : adjacents et sur la même rangée
@@ -89,8 +91,8 @@ export function checkInvariants(result, coupleBarMeta, graph, referenceId = null
   for (const c of coupleBarMeta) {
     const p1 = byId.get(c.p1Key), p2 = byId.get(c.p2Key)
     if (!p1 || !p2) continue
-    if (p1._generation !== p2._generation) couples_rangee++
-    else if (Math.abs(p1.x - p2.x) > maxAdj && spousesOf.get(p1.id).size <= 2 && spousesOf.get(p2.id).size <= 2) couples_separes++
+    if (p1._generation !== p2._generation) { couples_rangee++; cas.push({ type: 'couple_sur_deux_rangees', ids: [p1.id, p2.id], at: at(p1) }) }
+    else if (Math.abs(p1.x - p2.x) > maxAdj && spousesOf.get(p1.id).size <= 2 && spousesOf.get(p2.id).size <= 2) { couples_separes++; cas.push({ type: 'couple_separe', ids: [p1.id, p2.id], at: { x: (cx(p1) + cx(p2)) / 2, y: at(p1).y } }) }
   }
 
   // Fratries : contiguës (seuls les frères, sœurs et leurs conjoints entre le premier et le dernier) et dans l'ordre choisi
@@ -116,7 +118,8 @@ export function checkInvariants(result, coupleBarMeta, graph, referenceId = null
     }
     const lo = Math.min(...kids.map((k) => k.x)), hi = Math.max(...kids.map((k) => k.x))
     const gen = kids[0]._generation
-    if ((byGen.get(gen) || []).some((n) => n._type !== 'union' && !allowed.has(n.id) && n.x > lo && n.x < hi)) fratries_coupees++
+    const intrus = (byGen.get(gen) || []).filter((n) => n._type !== 'union' && !allowed.has(n.id) && n.x > lo && n.x < hi)
+    if (intrus.length) { fratries_coupees++; cas.push({ type: 'fratrie_coupee', union: edges[0].sources[0], ids: kids.map((k) => k.id), intrus: intrus.map((n) => n.id), at: at(intrus[0]) }) }
     // Ordre choisi, de gauche à droite, ou en miroir (famille attachée à un conjoint, retournée vers lui)
     // Un enfant dont le conjoint a ses parents dans l'arbre va au bout de la fratrie (sa belle-famille se colle à
     // lui) : l'ordre choisi ne vaut que pour les autres
@@ -125,7 +128,7 @@ export function checkInvariants(result, coupleBarMeta, graph, referenceId = null
     const orders = byX.map((e) => e._displayOrder).filter((o) => Number.isFinite(o))
     const ascending = orders.every((o, i) => i === 0 || o >= orders[i - 1])
     const descending = orders.every((o, i) => i === 0 || o <= orders[i - 1])
-    if (!ascending && !descending) fratries_desordre++
+    if (!ascending && !descending) { fratries_desordre++; cas.push({ type: 'fratrie_desordre', union: edges[0].sources[0], ids: kids.map((k) => k.id), at: at(kids[0]) }) }
   }
 
   // Rangées = génération de parenté (décalage calé par famille non reliée)
@@ -145,7 +148,7 @@ export function checkInvariants(result, coupleBarMeta, graph, referenceId = null
   for (const n of persons) {
     const k = kin.gen.get(n._data?.id)
     if (k == null) continue
-    if (n._generation - k !== offsetOf.get(kin.component.get(n._data.id))) rangees_fausses++
+    if (n._generation - k !== offsetOf.get(kin.component.get(n._data.id))) { rangees_fausses++; cas.push({ type: 'rangee_fausse', ids: [n.id], attendue: k + offsetOf.get(kin.component.get(n._data.id)), at: at(n) }) }
   }
 
   // Années de naissance : la médiane par rangée doit monter (rangées d'au moins 3 personnes datées)
@@ -159,7 +162,7 @@ export function checkInvariants(result, coupleBarMeta, graph, referenceId = null
   const blood = bloodRelatives(graph, referenceId)
   const renvois_sang = result.edges.filter((e) => e._renvoi && blood.has(byId.get(e.targets[0])?._data?.id)).length
 
-  return { chevauchements, couples_separes, couples_rangee, fratries_coupees, fratries_desordre, rangees_fausses, conflits: kin.conflicts, annees_descendantes, renvois_sang }
+  return { chevauchements, couples_separes, couples_rangee, fratries_coupees, fratries_desordre, rangees_fausses, conflits: kin.conflicts, annees_descendantes, renvois_sang, cas }
 }
 
 // Les invariants durs : ceux qui font échouer un test. Les conflits de parenté sont une propriété des données,

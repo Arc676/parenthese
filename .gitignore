@@ -22,8 +22,11 @@
 Thumbs.db
 .idea/
 
-# Configuration locale d'outils de développement
-.claude/
+# Configuration locale d'outils de développement ; seule la skill du design system est versionnée
+.claude/*
+!.claude/skills/
+.claude/skills/*
+!.claude/skills/parenthese-ui/
 
 # Windows reserved device-file alias accidentally listed by some shells
 NUL
@@ -39,3 +42,10 @@ id_*
 _bmad/
 _bmad-output/
 memory/
+
+# Storybook et tests visuels
+frontend/storybook-static/
+frontend/test-results/
+frontend/playwright-report/
+frontend/tests/storybook/__screenshots__/win32/
+frontend/tests/storybook/__screenshots__/darwin/

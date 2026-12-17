@@ -62,6 +62,8 @@ const envSchema = z.object({
   // Place disque par arbre, et part réservée aux envois de la famille en attente de relecture
   MEDIA_QUOTA_PER_TREE_MB: z.coerce.number().int().positive().default(5120),
   MEDIA_PENDING_QUOTA_PER_TREE_MB: z.coerce.number().int().positive().default(500),
+  MEDIA_QUOTA_PROVISIONAL_MB: z.coerce.number().int().positive().default(500),
+  MEDIA_MIN_FREE_DISK_MB: z.coerce.number().int().nonnegative().default(2048),
   // Instances Immich autorisées sur ce serveur, séparées par des virgules. Les administrateurs
   // d'un arbre choisissent leur connexion parmi cette liste : sans elle, la reconnaissance
   // des visages reste éteinte et le serveur ne peut pas servir de proxy vers un service interne.
@@ -102,6 +104,10 @@ const envSchema = z.object({
   SEARCH_SOURCES: z.string().default(''),
   // Facultatif : jeton matchID (gratuit, après inscription) au-delà d'une centaine de recherches
   MATCHID_TOKEN: z.string().trim().default(''),
+  SMTP_URL: z.string().trim().default(''),
+  MAIL_FROM: z.string().trim().default(''),
+  PUBLIC_APP_URL: z.string().trim().default(''),
+  INSTANCE_CONTACT: z.string().trim().max(120).default(''),
 })
 
 export const env = envSchema.parse(process.env)
@@ -126,6 +132,12 @@ if (env.OIDC_ISSUER) {
   if (env.OIDC_APP_URL) assertHttpUrl('OIDC_APP_URL', env.OIDC_APP_URL)
   if (!env.OIDC_SCOPES.split(/\s+/).includes('openid')) throw new Error('OIDC_SCOPES must include openid')
 }
+
+if (env.SMTP_URL) {
+  if (!/^smtps?:\/\//.test(env.SMTP_URL)) throw new Error('SMTP_URL must start with smtp:// or smtps://')
+  if (!env.MAIL_FROM) throw new Error('MAIL_FROM is required with SMTP_URL')
+}
+if (env.PUBLIC_APP_URL) assertHttpUrl('PUBLIC_APP_URL', env.PUBLIC_APP_URL)
 
 // Sans mot de passe ni fournisseur, personne ne pourrait se connecter
 if (!env.PASSWORD_LOGIN && !env.OIDC_ISSUER) {

@@ -4,15 +4,20 @@ import Galaxy from './components/Galaxy'
 import PersonCard from './components/PersonCard.jsx'
 import FirstPortraitButton from './components/FirstPortraitButton.jsx'
 import { FamilyWelcome, SelfAsk, SouvenirPicker } from './components/FamilyOnboarding.jsx'
+import FamilyAsk from './components/FamilyAsk.jsx'
+import AskFamilyDialog from './components/AskFamilyDialog.jsx'
 import { findSelfCandidates, hasAnsweredSelf, markSelfAnswered } from './utils/selfMatch.js'
 import { readContributorName, saveContributorName } from './utils/contributorName.js'
 import { datePrecisionsOf } from './utils/dateInput.js'
 import { HELP_URL } from './utils/siteLinks.js'
-import { fullNameLabel, setSurnameUppercase, shortNameLabel, surnameLabel } from './utils/personName.js'
+import { fullNameLabel, setSurnameUppercase, shortNameLabel, treeNameLabel } from './utils/personName.js'
 import { setPortraitShape } from './utils/portraitCrop.js'
 import { useUndoable } from './hooks/useUndoable.js'
 import { hasSeenFamilyWelcome, markFamilyWelcomeSeen } from './utils/familyWelcome'
-import { readShareKey } from './utils/shareKey.js'
+import { buildShareLink, readShareKey } from './utils/shareKey.js'
+import { areParents, askFollow, askLine, askLink, askQuestions, askRelatives, askTitle, buildForwardMessage, capitalized, isLiving, kinWord, makesPortraitOnAccept, missingOf, namedFaces, readAskToken, theirKin, yourKin } from './utils/familyAsk.js'
+import { shareText } from './utils/copyText.js'
+import { lifeYears } from './utils/candidateLine.js'
 import MediaViewer from './components/MediaViewer'
 import MediaManagerPanel from './components/MediaManagerPanel'
 import AdminPanel from './components/AdminPanel'
@@ -25,18 +30,27 @@ import TreeCreationWizard from './components/TreeCreationWizard'
 import KeepTreeSheet from './components/KeepTreeSheet'
 import PhotoStartPanel from './components/PhotoStartPanel.jsx'
 import ContributionPanel from './components/ContributionPanel'
+import InviteDialog from './components/InviteDialog'
+import WhoSeesDialog from './components/WhoSeesDialog.jsx'
+import LivingDialog from './components/LivingDialog.jsx'
+import { EyeOff } from 'lucide-react'
+import { discreetCount } from './utils/familyView.js'
 import EditModeOverlay from './components/EditSessionBar.jsx'
 import EditConfirmModal from './components/EditConfirmModal'
 import DraftRestoreBanner from './components/DraftRestoreBanner'
 import ProvisionalNotice from './components/ProvisionalNotice.jsx'
 import AddPersonPanel from './components/AddPersonPanel'
 import SearchSourcesPanel from './components/SearchSourcesPanel.jsx'
-import ContributionSessionModal from './components/ContributionSessionModal'
 import ContextualNavbar from './components/navbar/ContextualNavbar'
 import ZoomControl from './components/ZoomControl'
+import CentreBar from './components/CentreBar'
+import { AUTO_DEPTH, centredView, familyIndex } from './components/galaxy/centredView'
+import { useSelf } from './hooks/useSelf.js'
+import { nameWithYear, writeSelfId } from './utils/self.js'
 import ExpandableSearch from './components/search/ExpandableSearch'
 import { t, dateLocale } from './i18n/index.js'
-import { withShortcut } from './utils/shortcuts.js'
+import { notify, notifySent } from './utils/notify.js'
+import Toaster from './components/Toaster.jsx'
 import {
   createParentChildLink,
   updateParentChildLink,
@@ -61,12 +75,18 @@ import {
   saveAvatarCrop,
   uploadPersonAvatar,
   updatePerson,
+  updateTreeSettings,
   uploadAnnotationPhoto,
   reorderSiblings,
   uploadPersonMedia,
+  createFamilyAsk,
+  listFamilyAsks,
+  markFamilyAskSent,
+  renewFamilyAsk,
+  forwardFamilyAsk,
 } from './api/treeApi'
 import { getImmichErrorMessage, unassignImmichPerson } from './api/immichApi.js'
-import { fetchAuthOptions, oidcLinkUrl, oidcStartUrl, requestOidcLinkTicket } from './api/authApi'
+import { declineOidcClaim, fetchAuthOptions, oidcLinkUrl, oidcStartUrl, requestOidcLink } from './api/authApi'
 import { isInAppBrowser, providerBlockedHere } from './utils/inAppBrowser'
 import { useAuth } from './hooks/useAuth'
 import { useTreeAccess, getTreeTokenStorageKey, getSlugFromPathname, readTreeAccessRole, TREE_ID_FROM_ENV } from './hooks/useTreeAccess'
@@ -79,7 +99,7 @@ import { useAnnotations } from './hooks/useAnnotations'
 import AnnotationToolbar from './components/annotations/AnnotationToolbar'
 import TextInputOverlay from './components/annotations/TextInputOverlay'
 import { joinFirstNames, splitFirstNames } from './utils/firstNames.js'
-import { filiations, getChildren, getParents, getPersonUnions, medias, persons, replaceGraph, unions } from './data/mockData'
+import { addAnnotation, annotations, filiations, getChildren, getParents, getPersonById, getPersonMedias, getPersonUnions, medias, persons, replaceGraph, unions } from './data/mockData'
 import { gedcomSizeError, readGedcomFile } from './utils/gedcomText'
 import { readGedcomBundle, zipErrorMessage } from './utils/gedcomBundle.js'
 import { materializeFile } from './utils/zipReader.js'
@@ -108,7 +128,7 @@ import { ghostsFromChanges, hasGhosts, mergeGhosts } from './utils/ghosts'
 import { kinSlots, singleParentGroup } from './utils/kinSlots'
 import { buildAnnotationBatch, isEmptyBatch, newBatchKey, readPendingBatch, writePendingBatch, clearPendingBatch, isFinalFailure } from './utils/annotationBatch'
 import { kinAvailability, remainingParentSex } from './utils/kinForm'
-import { kinPeople } from './utils/kinPeople'
+import { kinLabel, kinPeople } from './utils/kinPeople'
 import ProposalCard from './components/ProposalCard'
 import { summarizeChanges } from './utils/proposalSummary'
 import { applyFavicon, resetFavicon, treeFaviconHref } from './utils/favicon.js'
@@ -161,10 +181,7 @@ function generateSecurePassword() {
   return Array.from(bytes, (byte) => byte.toString(16).padStart(2, '0')).join('')
 }
 
-// Sans compte (visiteur par mot de passe), le choix reste dans ce navigateur pour cet arbre
-function getAccountSelfPersonStorageKey(userEmail, treeId) {
-  return `account_self_person_${userEmail || 'visiteur'}_${treeId || 'none'}`
-}
+const ANNOTATION_DRAFT_KEYS = ['addedAnnotations', 'modifiedAnnotations', 'deletedAnnotations', 'annotationsData']
 
 function buildContributionChangesFromDraft(draft = {}) {
   const changes = []
@@ -344,6 +361,8 @@ function buildContributionChangesFromDraft(draft = {}) {
     if (Object.prototype.hasOwnProperty.call(source, 'deathYear')) after.deathDate = yearToIsoDate(source.deathYear)
     if (Object.prototype.hasOwnProperty.call(source, 'birthDatePrecision')) after.birthDatePrecision = source.birthDatePrecision || null
     if (Object.prototype.hasOwnProperty.call(source, 'deathDatePrecision')) after.deathDatePrecision = source.deathDatePrecision || null
+    if (Object.prototype.hasOwnProperty.call(source, 'birthDateEnd')) after.birthDateEnd = source.birthDateEnd || null
+    if (Object.prototype.hasOwnProperty.call(source, 'deathDateEnd')) after.deathDateEnd = source.deathDateEnd || null
     if (Object.prototype.hasOwnProperty.call(source, 'birthPlace')) after.birthPlace = (source.birthPlace || '').trim() || null
     if (Object.prototype.hasOwnProperty.call(source, 'deathPlace')) after.deathPlace = (source.deathPlace || '').trim() || null
     if (Object.prototype.hasOwnProperty.call(source, 'profession')) after.profession = (source.profession || '').trim() || null
@@ -468,52 +487,6 @@ function buildContributionChangesFromDraft(draft = {}) {
   return changes
 }
 
-function buildContribChangesList(draft = {}) {
-  const items = []
-  const addedPersonEntries = Array.isArray(draft.addedPersons) ? draft.addedPersons : []
-  const addedPersonIds = addedPersonEntries.filter((entry) => typeof entry !== 'object').map(String)
-
-  for (const entry of addedPersonEntries) {
-    const d = entry && typeof entry === 'object' ? entry : (draft.modifiedPersons?.[String(entry)] || {})
-    const name = fullNameLabel(d, { unknown: false }) || t('Nouvelle personne')
-    items.push({ entityType: 'person', action: 'create', label: name })
-  }
-
-  for (const [id, d] of Object.entries(draft.modifiedPersons || {})) {
-    if (addedPersonIds.includes(String(id))) continue
-    const name = fullNameLabel(d, { unknown: false }) || t('Personne')
-    items.push({ entityType: 'person', action: 'update', label: name })
-  }
-
-  for (let i = 0; i < (draft.deletedPersons || []).length; i++) {
-    items.push({ entityType: 'person', action: 'delete', label: t('Personne') })
-  }
-
-  const annData = Array.isArray(draft.annotationsData) ? draft.annotationsData : []
-  const addedAnnIds = new Set(Array.isArray(draft.addedAnnotations) ? draft.addedAnnotations : [])
-  const modifiedAnnIds = new Set(Array.isArray(draft.modifiedAnnotations) ? draft.modifiedAnnotations : [])
-  const deletedAnnCount = (Array.isArray(draft.deletedAnnotations) ? draft.deletedAnnotations : []).length
-  const annTypeLabel = (type) => ({ sticker: t('Sticker'), drawing: t('Dessin'), text: t('Texte'), photo: t('Photo') }[type] || t('Annotation'))
-
-  for (const ann of annData) {
-    if (addedAnnIds.has(ann.id)) items.push({ entityType: 'annotation', action: 'create', label: annTypeLabel(ann.type) })
-    else if (modifiedAnnIds.has(ann.id)) items.push({ entityType: 'annotation', action: 'update', label: annTypeLabel(ann.type) })
-  }
-  for (let i = 0; i < deletedAnnCount; i++) {
-    items.push({ entityType: 'annotation', action: 'delete', label: t('Annotation') })
-  }
-
-  for (let i = 0; i < (draft.addedRelations || []).length; i++) {
-    items.push({ entityType: 'relation', action: 'create', label: t('Relation') })
-  }
-  for (let i = 0; i < (draft.removedRelations || []).length; i++) {
-    items.push({ entityType: 'relation', action: 'delete', label: t('Relation') })
-  }
-
-  return items
-}
-
-
 // Retour du fournisseur OIDC : #oidc=<jeton de passage> ou #oidc_error=<code>. Lu une seule fois au chargement de
 // la page puis effacé de l'adresse (historique, partage d'écran).
 function readOidcReturn() {
@@ -524,8 +497,20 @@ function readOidcReturn() {
   return { code: params.get('oidc'), error: params.get('oidc_error') }
 }
 const OIDC_RETURN = readOidcReturn()
+
+function readRecovery() {
+  if (typeof window === 'undefined') return null
+  const params = new URLSearchParams(window.location.hash.slice(1))
+  const token = params.get('reset')
+  const code = params.get('oidc_claim')
+  if (!token && !code) return null
+  window.history.replaceState(null, '', `${window.location.pathname}${window.location.search}`)
+  return token ? { kind: 'reset', token } : { kind: 'claim', code }
+}
+const RECOVERY = readRecovery()
 // Lien de partage porteur du mot de passe (#cle=…, #247) : lu une fois, retiré de l'adresse
 const SHARE_KEY = readShareKey()
+const ASK_TOKEN = readAskToken()
 const KEY_FAILED_MESSAGE = () => t("Ce lien n'ouvre plus l'arbre : son mot de passe a changé. Demandez le nouveau lien à la personne qui vous l'a envoyé.")
 
 // Lien d'invitation à co-gérer un arbre (/invitation/<jeton>, issue #145) : lu une fois au chargement, la page
@@ -627,25 +612,8 @@ function App() {
   })
 
   const [adminPanelVisible, setAdminPanelVisible] = useState(false)
-  // Onglet de famille ouvert : l'adresse de la page le porte (?famille=<charnière>), et le lien à envoyer à la
-  // famille aussi, pour qu'il ouvre l'arbre sur cette famille
-  const [initialFamilyKey] = useState(() => new URLSearchParams(window.location.search).get('famille'))
-  const [openFamily, setOpenFamily] = useState(null)
-  const handleFamilyChange = useCallback((family) => {
-    setOpenFamily(family)
-    const url = new URL(window.location.href)
-    if (family) url.searchParams.set('famille', family.key)
-    else url.searchParams.delete('famille')
-    window.history.replaceState(window.history.state, '', `${url.pathname}${url.search}${url.hash}`)
-  }, [])
-  // Grandes belles-familles dans des onglets (réglage de ce navigateur, voir Paramètres de l'arbre)
-  const [familyTabs, setFamilyTabsState] = useState(() => { try { return localStorage.getItem('parenthese.familyTabs') !== 'off' } catch { return true } })
-  const setFamilyTabs = useCallback((on) => { setFamilyTabsState(on); try { localStorage.setItem('parenthese.familyTabs', on ? 'on' : 'off') } catch { /* navigateur sans stockage */ } }, [])
-  // Nom de famille sous le prénom dans l'arbre, celui de naissance s'il est connu (#168). Réglage de ce navigateur.
-  const [fullNames, setFullNamesState] = useState(() => { try { return localStorage.getItem('parenthese.fullNames') === 'on' } catch { return false } })
-  const setFullNames = useCallback((on) => { setFullNamesState(on); try { localStorage.setItem('parenthese.fullNames', on ? 'on' : 'off') } catch { /* navigateur sans stockage */ } }, [])
   // Premiers visages : fenêtre ouverte après un import GEDCOM, ou depuis les paramètres de l'arbre
-  const [photoStart, setPhotoStart] = useState({ visible: false, personsImported: null, refs: [], mediaRefs: [], faces: [], bundledFiles: [] })
+  const [photoStart, setPhotoStart] = useState({ visible: false, personsImported: null, refs: [], mediaRefs: [], webPhotos: null, faces: [], bundledFiles: [] })
   const photoStartDirtyRef = useRef(false)
   const [showConfirmModal, setShowConfirmModal] = useState(false)
   const [showDraftBanner, setShowDraftBanner] = useState(false)
@@ -654,13 +622,10 @@ function App() {
     try { return sessionStorage.getItem(PROVISIONAL_NOTICE_HIDDEN_KEY) === '1' } catch { return false }
   })
   const [accountPanelVisible, setAccountPanelVisible] = useState(false)
+  const [whoSeesVisible, setWhoSeesVisible] = useState(false)
+  const [livingVisible, setLivingVisible] = useState(false)
   const [searchPanelVisible, setSearchPanelVisible] = useState(false)
-  const [linkedSelfPersonId, setLinkedSelfPersonId] = useState('')
-  const [relationFeedback, setRelationFeedback] = useState({
-    loading: false,
-    success: '',
-    error: '',
-  })
+  const [relationFeedback, setRelationFeedback] = useState({ loading: false, error: '' })
   const [avatarActionState, setAvatarActionState] = useState({
     loading: false,
     error: '',
@@ -669,6 +634,7 @@ function App() {
   // Icône de l'arbre du lien partagé, montrée par la porte (jamais la photo, lisible sans mot de passe)
   const [gateTreeIcon, setGateTreeIcon] = useState(null)
   const [accountEntryMode, setAccountEntryMode] = useState('login')
+  const [recovery, setRecovery] = useState(RECOVERY)
   // Options de l'instance. Inscription fermée (ALLOW_REGISTRATION=false, #113) ou mot de passe désactivé
   // (PASSWORD_LOGIN=false, #115) : plus de « Créer un compte » nulle part. oidc : le bouton du fournisseur.
   const [authOptions, setAuthOptions] = useState({ registration: true, passwordLogin: true, oidc: null, provisional: false, signupPrompts: false })
@@ -711,6 +677,7 @@ function App() {
   const [keepSheet, setKeepSheet] = useState(null)
   const [treeWizardLoading, setTreeWizardLoading] = useState(false)
   const [contribInviteState, setContribInviteState] = useState({
+    visible: false,
     shareUrl: '',
     knownPasswords: {
       share: '',
@@ -745,6 +712,16 @@ function App() {
     treeContext: tree.treeContext,
     authenticated: auth.authenticated,
   })
+  const me = useSelf({
+    treeId: tree.treeContext.treeId,
+    accountEmail: auth.userAuth.user?.email || '',
+    isOwner: userRole.isOwner,
+    persons,
+    unions,
+    filiations,
+    rootPersonId: tree.treeContext.rootPersonId,
+    revision: tree.graphRevision,
+  })
 
   // Famille arrivée par le lien (mot de passe de partage, avec ou sans compte)
   const isFamilyVisitor = userRole.navbarType === 'contributor_anon' || userRole.navbarType === 'contributor_auth'
@@ -757,16 +734,108 @@ function App() {
   const [selfAskTick, setSelfAskTick] = useState(0)
   const [souvenirPickerVisible, setSouvenirPickerVisible] = useState(false)
   const [pendingMediaPersonId, setPendingMediaPersonId] = useState(null)
-  // Message bref (toast) : enregistrement automatique d'une fiche, erreurs d'ordre des fratries
-  const [draftNotice, setDraftNotice] = useState('')
   // Fiche en modification : elle enregistre ses changements avant qu'on la quitte (PersonCard, saveOnLeaveRef)
   const personSaveOnLeaveRef = useRef(null)
+  const kinGraph = useMemo(() => ({
+    persons,
+    getParents,
+    getChildren,
+    getPartners: (id) => getPersonUnions(id)
+      .map((union) => (String(union.partner1Id) === String(id) ? union.partner2Id : union.partner1Id))
+      .map((partnerId) => persons.find((person) => String(person.id) === String(partnerId)))
+      .filter(Boolean),
+  }), [tree.graphRevision]) // eslint-disable-line react-hooks/exhaustive-deps
+  const missingFor = useCallback((person) => missingOf(person, getPersonMedias(person.id)), [tree.graphRevision]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  const [ask, setAsk] = useState(null)
+  const askReady = Boolean(ask && isFamilyVisitor && tree.bootState === 'ready')
+  const askView = useMemo(() => {
+    if (!askReady) return null
+    const recipient = ask.to ? getPersonById(ask.to) : null
+    const asker = ask.from ? getPersonById(ask.from) : null
+    const questions = askQuestions(ask.questions, getPersonById, getPersonMedias)
+    const asked = [...new Set(questions.map((question) => question.person))]
+    const kinFrom = (person) => (recipient ? yourKin(kinLabel(kinGraph, recipient.id, person.id)) : '')
+    const askerName = asker ? shortNameLabel(asker) : tree.treeContext.treeOwnerName
+    return {
+      recipient,
+      guestName: ask.name || '',
+      asker,
+      askerName,
+      title: askTitle({ askerName, about: asked, parents: areParents(asked, recipient?.id, getParents) }),
+      rows: asked.map((person) => {
+        const kin = kinFrom(person)
+        return { person, label: kin ? `${shortNameLabel(person)}, ${kin}` : treeNameLabel(person), line: askLine(questions.filter((question) => question.person === person)) }
+      }),
+      questions: questions.map((question) => ({ ...question, line: [capitalized(kinFrom(question.person)), lifeYears(question.person)].filter(Boolean).join(' · ') })),
+    }
+  }, [askReady]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  const endAsk = useCallback(() => {
+    setAsk(null)
+    if (tree.treeContext.treeId) markFamilyWelcomeSeen(tree.treeContext.treeId)
+  }, [tree.treeContext.treeId])
 
   useEffect(() => {
-    if (isFamilyVisitor && arrivedByKey && tree.bootState === 'ready' && !hasSeenFamilyWelcome(tree.treeContext.treeId)) {
+    if (!askView) return undefined
+    if (!askView.questions.length) {
+      endAsk()
+      return undefined
+    }
+    const { recipient } = askView
+    if (recipient) {
+      if (!me.selfId) me.setSelf(recipient.id)
+      markSelfAnswered(tree.treeContext.treeId)
+    } else if (askView.guestName) markSelfAnswered(tree.treeContext.treeId)
+    const frame = requestAnimationFrame(() => galaxyZoomApiRef.current?.focusPerson?.(recipient?.id ?? askView.questions[0].person.id))
+    return () => cancelAnimationFrame(frame)
+  }, [askView]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  const askSigner = (typed = '') => {
+    const name = askView?.guestName || (askView?.recipient ? shortNameLabel(askView.recipient) : '') || auth.userAuth.user?.name || typed || visitorName || ''
+    return name.trim() || null
+  }
+
+  const sendAskMedia = async (fields, typed) => {
+    media.setUploadVia('family_ask')
+    const sent = await media.handleUploadPersonMedia({ ...fields, submittedByLabel: askSigner(typed), refresh: false })
+    media.setUploadVia('card')
+    return sent
+  }
+
+  const sendAskPhoto = (person, file, typed) => sendAskMedia({ file, mediaType: 'photo', personId: person.id, people: [{ personId: String(person.id) }] }, typed)
+
+  const sendAskMemory = (person, { file = null, text = '' }, typed) => sendAskMedia(
+    file ? { file, mediaType: 'audio', personId: person.id } : { mediaType: 'citation', citationText: text, personId: person.id },
+    typed,
+  )
+
+  const sendAskFaces = async (item, named, typed) => {
+    const signer = askSigner(typed)
+    if (signer) saveContributorName(signer)
+    try {
+      return Boolean(await media.handleUpdateMediaPeople(item.personId, item.id, namedFaces(item.people, named)))
+    } catch {
+      return false
+    }
+  }
+
+  const forwardAsk = async (person) => {
+    let link
+    try {
+      link = askLink(`${window.location.origin}${window.location.pathname}`, (await forwardFamilyAsk(tree.treeContext.treeId, ASK_TOKEN, [String(person.id)])).token)
+    } catch {
+      notify(t('Le lien de la demande n’a pas pu être créé. Réessayez.'))
+      return
+    }
+    if (await shareText(buildForwardMessage({ askerName: askView?.askerName, person, link }))) notify(t('Message copié'))
+  }
+
+  useEffect(() => {
+    if (isFamilyVisitor && arrivedByKey && tree.bootState === 'ready' && !ask && !hasSeenFamilyWelcome(tree.treeContext.treeId)) {
       setFamilyWelcomeVisible(true)
     }
-  }, [isFamilyVisitor, arrivedByKey, tree.bootState, tree.treeContext.treeId])
+  }, [isFamilyVisitor, arrivedByKey, tree.bootState, tree.treeContext.treeId, ask])
 
   // La personne choisie dans « Pour qui ? » est sélectionnée : ouvrir ses souvenirs
   useEffect(() => {
@@ -782,6 +851,15 @@ function App() {
       return Boolean(await tree.handleUnlock(treeId, key, { ...options, rethrow: true }))
     } catch (error) {
       return error?.status === 401 ? false : 'error'
+    }
+  }
+  const unlockWithAsk = async (treeId, options) => {
+    try {
+      const access = await tree.handleOpenAsk(treeId, ASK_TOKEN, { ...options, rethrow: true })
+      if (access?.ask) setAsk(access.ask)
+      return Boolean(access)
+    } catch (error) {
+      return error?.status === 404 ? false : 'error'
     }
   }
   // La porte après une clé : refusée, elle le dit ; panne ou tentatives, elle garde le message de handleUnlock
@@ -805,54 +883,127 @@ function App() {
   }, [tree.treeContext.treeId]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // « C'est vous, Claire ? » : la famille qui a donné son prénom, pas encore reconnue ni interrogée sur cet arbre
-  const selfCandidates = useMemo(() => {
-    const treeId = tree.treeContext.treeId
-    if (!isFamilyVisitor || tree.bootState !== 'ready' || familyWelcomeVisible || linkedSelfPersonId) return []
-    if (!visitorName || hasAnsweredSelf(treeId)) return []
-    return findSelfCandidates(persons, visitorName)
-  }, [isFamilyVisitor, tree.bootState, tree.treeContext.treeId, tree.graphRevision, familyWelcomeVisible, linkedSelfPersonId, visitorName, selfAskTick]) // eslint-disable-line react-hooks/exhaustive-deps
+  const selfAskOpen = useMemo(() => (
+    isFamilyVisitor && tree.bootState === 'ready' && !familyWelcomeVisible && !ask && !me.selfId && !hasAnsweredSelf(tree.treeContext.treeId)
+  ), [isFamilyVisitor, tree.bootState, tree.treeContext.treeId, familyWelcomeVisible, ask, me.selfId, selfAskTick]) // eslint-disable-line react-hooks/exhaustive-deps
+  const selfCandidates = useMemo(() => (
+    selfAskOpen && visitorName ? findSelfCandidates(persons, visitorName) : []
+  ), [selfAskOpen, tree.graphRevision, visitorName]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const selfAskShownRef = useRef('')
   useEffect(() => {
     const treeId = tree.treeContext.treeId
-    if (!selfCandidates.length || selfAskShownRef.current === treeId) return
+    if (!selfAskOpen || selfAskShownRef.current === treeId) return
     selfAskShownRef.current = treeId
     trackAppEvent('self_ask_shown', { candidates: sizeBucket(selfCandidates.length), tree_id: toOpaqueTreeId(treeId) })
-  }, [selfCandidates.length, tree.treeContext.treeId])
+  }, [selfAskOpen, selfCandidates.length, tree.treeContext.treeId])
 
   const answerSelfAsk = useCallback((person = null) => {
     trackAppEvent('self_ask_answered', { answer: person ? 'yes' : 'no', candidates: sizeBucket(selfCandidates.length), tree_id: toOpaqueTreeId(tree.treeContext.treeId) })
-    if (person) handleSelectSelfPerson(person.id)
+    if (person) {
+      galaxyZoomApiRef.current?.frame?.(person.id)
+      me.setSelf(person.id)
+    }
     markSelfAnswered(tree.treeContext.treeId)
     setSelfAskTick((tick) => tick + 1)
   }, [tree.treeContext.treeId, selfCandidates.length]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const accountUser = auth.userAuth.user || null
-  const linkedSelfPerson = useMemo(() => (
-    persons.find((candidate) => String(candidate.id) === String(linkedSelfPersonId)) || null
-  ), [linkedSelfPersonId, tree.graphRevision, tree.treeContext.treeId])
 
   // Les visages à demander en premier : la famille proche de « Moi » (ou de la personne de départ),
   // sinon les générations les plus récentes
-  const computeFirstFaces = useCallback(() => pickFirstFaces({
+  const computeFirstFaces = useCallback((limit) => pickFirstFaces({
     persons,
-    selfId: linkedSelfPersonId || tree.treeContext.rootPersonId || null,
+    limit,
+    selfId: me.homeId,
     getParents,
     getChildren,
     getPartners: (id) => getPersonUnions(id)
       .map((union) => (union.partner1Id === id ? union.partner2Id : union.partner1Id))
       .map((partnerId) => persons.find((person) => person.id === partnerId))
       .filter(Boolean),
-  }), [linkedSelfPersonId, tree.treeContext.rootPersonId])
+  }), [me.homeId])
 
-  // bundledFiles : les photos et actes d'un zip importé, rapprochés tout de suite sans demander de dossier
-  const openPhotoStart = useCallback(({ personsImported = null, refs = null, mediaRefs = null, treeId = null, bundledFiles = [] } = {}) => {
+  const askDialogOpen = contribInviteState.visible === 'ask'
+  const askPeople = useMemo(() => {
+    if (!askDialogOpen) return null
+    const everyone = kinPeople(kinGraph, me.homeId)
+      .filter((entry) => !entry.self && isLiving(entry.person))
+      .map(({ person, label }) => ({ person, label: me.selfId ? yourKin(label) : label }))
+    return { close: everyone.slice(0, 6), everyone }
+  }, [askDialogOpen, kinGraph, me.homeId, me.selfId])
+  const askerKin = useCallback((person) => kinLabel(kinGraph, me.homeId, person.id), [kinGraph, me.homeId])
+  const describeForAsker = useCallback((person) => {
+    const label = askerKin(person)
+    return { person, missing: missingFor(person), relation: me.selfId ? yourKin(label) : kinWord(label) }
+  }, [askerKin, missingFor, me.selfId])
+  const askRelativesFor = useCallback((recipientId) => (recipientId == null
+    ? askRelatives(me.homeId, null, kinGraph, missingFor).map(({ person }) => describeForAsker(person))
+    : askRelatives(recipientId, me.homeId, kinGraph, missingFor)
+      .map(({ person, missing }) => ({ person, missing, relation: theirKin(kinLabel(kinGraph, recipientId, person.id), person.sex) }))), [kinGraph, missingFor, me.homeId, describeForAsker])
+  const createAskLink = useCallback(async ({ to = null, name = null, about }) => {
+    const { id, token } = await createFamilyAsk(tree.treeContext.treeId, { to: to && String(to), name, about: about.map(String), from: me.selfId }, tree.treeContext.accessToken)
+    return { id, link: askLink(contribInviteState.shareUrl, token) }
+  }, [tree.treeContext.treeId, tree.treeContext.accessToken, me.selfId, contribInviteState.shareUrl])
+  const treeShareLink = buildShareLink(contribInviteState.shareUrl, contribInviteState.knownPasswords.share)
+
+  const [askList, setAskList] = useState(null)
+  const loadAsks = useCallback(async () => {
+    try {
+      const asks = await listFamilyAsks(tree.treeContext.treeId, tree.treeContext.accessToken)
+      setAskList(asks)
+      return asks.length > 0
+    } catch {
+      setAskList((current) => current || [])
+      return false
+    }
+  }, [tree.treeContext.treeId, tree.treeContext.accessToken])
+  useEffect(() => {
+    if (!askDialogOpen) {
+      setAskList(null)
+      return
+    }
+    loadAsks()
+    contrib.refreshContributionSessions()
+  }, [askDialogOpen]) // eslint-disable-line react-hooks/exhaustive-deps
+  const askFollows = useMemo(() => (askList || []).flatMap((entry) => {
+    const recipient = entry.to ? getPersonById(entry.to) : null
+    if (entry.to && !recipient) return []
+    const kinOf = (person) => (recipient ? theirKin(kinLabel(kinGraph, recipient.id, person.id), person.sex) : yourKin(askerKin(person)))
+    const follow = askFollow(entry, getPersonById)
+    const items = follow.items.map((item) => {
+      const session = item.answer?.kind === 'photo' && contrib.contribState.sessions.find((candidate) => candidate.id === item.answer.sessionId)
+      const change = session && session.changes.find((candidate) => candidate.entityType === 'media' && candidate.entityId === item.answer.mediaId)
+      return { ...item, kin: kinOf(item.person), portrait: Boolean(change) && makesPortraitOnAccept(change, session.changes, persons) }
+    })
+    if (!items.length) return []
+    return [{ ...follow, items, ask: entry, recipient, name: recipient ? shortNameLabel(recipient) : entry.name }]
+  }), [askList, kinGraph, askerKin, contrib.contribState.sessions]) // eslint-disable-line react-hooks/exhaustive-deps
+  const reviewAskAnswer = async (sessionId, decision) => {
+    await reviewProposal(sessionId, { decision }, 'ask')
+    if (decision === 'approved') await loadAsks()
+  }
+  const markAskSent = useCallback(async (askId) => {
+    try {
+      await markFamilyAskSent(tree.treeContext.treeId, askId, tree.treeContext.accessToken)
+    } catch {
+      return false
+    }
+    return loadAsks()
+  }, [tree.treeContext.treeId, tree.treeContext.accessToken, loadAsks])
+  const renewAskLink = useCallback(async (askId) => (
+    askLink(contribInviteState.shareUrl, (await renewFamilyAsk(tree.treeContext.treeId, askId, tree.treeContext.accessToken)).token)
+  ), [tree.treeContext.treeId, tree.treeContext.accessToken, contribInviteState.shareUrl])
+  const askMediaUrl = useCallback((mediaId) => buildMediaUrl(`/trees/${encodeURIComponent(tree.treeContext.treeId)}/media/${encodeURIComponent(mediaId)}`, import.meta.env.VITE_API_BASE_URL || '/api'), [tree.treeContext.treeId])
+
+  const openPhotoStart = useCallback(({ personsImported = null, refs = null, mediaRefs = null, webPhotos = null, treeId = null, bundledFiles = [] } = {}) => {
     photoStartDirtyRef.current = false
     setPhotoStart({
       visible: true,
       personsImported,
       refs: refs ?? loadPhotoRefs(treeId || tree.treeContext.treeId),
       mediaRefs: mediaRefs ?? loadMediaRefs(treeId || tree.treeContext.treeId),
+      webPhotos,
       faces: computeFirstFaces(),
       bundledFiles,
     })
@@ -860,8 +1011,8 @@ function App() {
 
 
   const accountDisplayName = useMemo(() => {
-    if (linkedSelfPerson) {
-      const fullName = fullNameLabel(linkedSelfPerson, { unknown: false })
+    if (me.self) {
+      const fullName = fullNameLabel(me.self, { unknown: false })
       if (fullName) {
         return fullName
       }
@@ -878,10 +1029,10 @@ function App() {
     }
 
     return String(email).split('@')[0] || t('Compte')
-  }, [accountUser?.email, accountUser?.firstName, accountUser?.name, linkedSelfPerson])
+  }, [accountUser?.email, accountUser?.firstName, accountUser?.name, me.self])
 
   const accountEmail = accountUser?.email || ''
-  const accountAvatarPhoto = linkedSelfPerson?.photo || ''
+  const accountAvatarPhoto = me.self?.photo || ''
   const activeAccountTreeName = useMemo(() => {
     const activeTree = auth.accountTrees.find(
       (candidate) => String(candidate.id) === String(tree.treeContext.treeId),
@@ -946,8 +1097,8 @@ function App() {
     }
     // Cases à remplir : les parents et grands-parents qui manquent autour de soi, pour qui gère l'arbre. Seulement
     // autour de la personne reliée à « C'est vous ? » : la racine d'un arbre importé est souvent un ancêtre
-    if (tree.canEditCurrentTree && linkedSelfPersonId) {
-      list.push(kinSlots({ selfId: linkedSelfPersonId, persons, unions, filiations }))
+    if (tree.canEditCurrentTree && me.selfId) {
+      list.push(kinSlots({ selfId: me.selfId, persons, unions, filiations }))
     }
     const merged = mergeGhosts(list)
     // Photo posée sur l'arbre : l'adresse se refait depuis son chemin, seulement pour une photo de cet arbre
@@ -965,7 +1116,7 @@ function App() {
       }
     }).filter(Boolean)
     return hasGhosts(merged) ? merged : null
-  }, [ghostTreeId, isDemoMode, userRole.isAdmin, tree.canSubmitContribution, tree.canEditCurrentTree, linkedSelfPersonId, tree.treeContext.rootPersonId, contrib.contribState.sessions, contrib.sentProposals, editMode.hasDraft, editMode.draftRevision, tree.graphRevision]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [ghostTreeId, isDemoMode, userRole.isAdmin, tree.canSubmitContribution, tree.canEditCurrentTree, me.selfId, tree.treeContext.rootPersonId, contrib.contribState.sessions, contrib.sentProposals, editMode.hasDraft, editMode.draftRevision, tree.graphRevision]) // eslint-disable-line react-hooks/exhaustive-deps
   const [selectedGhost, setSelectedGhost] = useState(null)
   // Une proposition relue (ou un brouillon envoyé) emporte son fantôme : la carte ouverte se ferme
   useEffect(() => {
@@ -1093,48 +1244,8 @@ function App() {
     trackAppEvent('demo_interaction', { type, embed: new URLSearchParams(window.location.search).has('embed') })
   }, [isDemoMode, auth.authenticated])
 
-  useEffect(() => {
-    const treeId = tree.treeContext.treeId
-    if (!treeId) {
-      setLinkedSelfPersonId('')
-      return
-    }
-
-    try {
-      let saved = localStorage.getItem(getAccountSelfPersonStorageKey(accountEmail, treeId)) || ''
-      // Compte provisoire gardé (#259) : son choix était rangé sans email. Le propriétaire le reprend sous son email
-      if (!saved && accountEmail && userRole.isOwner) {
-        const provisionalKey = getAccountSelfPersonStorageKey('', treeId)
-        saved = localStorage.getItem(provisionalKey) || ''
-        if (saved) {
-          localStorage.setItem(getAccountSelfPersonStorageKey(accountEmail, treeId), saved)
-          localStorage.removeItem(provisionalKey)
-        }
-      }
-      setLinkedSelfPersonId(saved)
-    } catch {
-      setLinkedSelfPersonId('')
-    }
-  }, [accountEmail, tree.treeContext.treeId, userRole.isOwner])
-
-  useEffect(() => {
-    if (!linkedSelfPersonId || !tree.treeContext.treeId) {
-      return
-    }
-
-    const exists = persons.some((candidate) => String(candidate.id) === String(linkedSelfPersonId))
-    if (!exists) {
-      setLinkedSelfPersonId('')
-      try {
-        localStorage.removeItem(getAccountSelfPersonStorageKey(accountEmail, tree.treeContext.treeId))
-      } catch {
-        // Ignore storage failures
-      }
-    }
-  }, [accountEmail, linkedSelfPersonId, tree.graphRevision, tree.treeContext.treeId])
-
   // Annotations canvas (dessin, stickers, texte). La galaxie remplit annotationViewRef à chaque image :
-  // centres des portraits de l'onglet affiché et annotations dessinées, pour poser et toucher au bon endroit
+  // centres des portraits affichés et annotations dessinées, pour poser et toucher au bon endroit
   const annotationViewRef = useRef(null)
   const annot = useAnnotations({
     editModeActive: editMode.isActive,
@@ -1163,9 +1274,9 @@ function App() {
     const saveOnLeave = personSaveOnLeaveRef.current
     if (!current || !saveOnLeave || isDemoMode) return true
     const outcome = await saveOnLeave()
-    if (outcome === 'saved') setDraftNotice(t('Modifications de {name} enregistrées', { name: shortNameLabel(current) }))
+    if (outcome === 'saved' && tree.canEditCurrentTree) notify(t('Modifications de {name} enregistrées', { name: shortNameLabel(current) }))
     return outcome !== 'blocked'
-  }, [tree.selectedPerson, isDemoMode])
+  }, [tree.selectedPerson, tree.canEditCurrentTree, isDemoMode])
 
   const chooseSelectedPerson = useCallback(async (next) => {
     if (!(await leaveSelectedPerson())) return false
@@ -1178,13 +1289,79 @@ function App() {
   const savesOnLeave = userRole.isAdmin && !isDemoMode
   const editSubmitRef = useRef(null)
   const deactivateEditMode = useCallback(async () => {
-    if (savesOnLeave) {
-      await editSubmitRef.current?.()
+    await editSubmitRef.current?.()
+  }, [])
+
+  const familyPreview = Boolean(tree.treeContext.familyPreview)
+  const livingPrivacy = tree.treeContext.livingPrivacy || null
+  const saveLivingChoice = async (save) => {
+    const token = tree.treeContext.accessToken || auth.userAuth.token
+    try {
+      await save(token)
+    } catch {
+      notify(t('Le changement n’est pas enregistré. Réessayez.'))
       return
     }
-    if (!(await leaveSelectedPerson())) return
-    editMode.deactivate()
-  }, [leaveSelectedPerson, editMode.deactivate, savesOnLeave])
+    await refreshTreeAndKeepSelection(tree.selectedPerson?.id ?? null, { relayout: false })
+  }
+  const setPersonShownToFamily = (person, show) => saveLivingChoice((token) => updatePerson(tree.treeContext.treeId, person.id, { familyView: show ? 'full' : 'discreet' }, token))
+  const answerLivingProposal = (discreet) => saveLivingChoice((token) => updateTreeSettings(tree.treeContext.treeId, { livingDiscreet: discreet }, token))
+  const startFamilyPreview = async () => {
+    if (editMode.isActive) await deactivateEditMode()
+    setLivingVisible(false)
+    setAdminPanelVisible(false)
+    setContribInviteState((current) => ({ ...current, visible: false }))
+    await tree.refreshCurrentTreeGraph({ asFamily: true })
+    tree.setSelectedPerson(null)
+  }
+  const endFamilyPreview = async () => {
+    await tree.refreshCurrentTreeGraph({ asFamily: false })
+    tree.setSelectedPerson(null)
+  }
+
+  const [depth, setDepthState] = useState(AUTO_DEPTH)
+  const [centreId, setCentreId] = useState(null)
+  const [centreFor, setCentreFor] = useState(`${tree.treeContext.treeId}:${me.selfId}`)
+  if (centreFor !== `${tree.treeContext.treeId}:${me.selfId}`) { setCentreFor(`${tree.treeContext.treeId}:${me.selfId}`); setCentreId(null) }
+  const homeId = me.homeId
+  const kinOf = useMemo(() => {
+    const known = new Map()
+    return (id) => {
+      const key = String(id)
+      if (homeId == null) return ''
+      if (!known.has(key)) known.set(key, kinLabel(kinGraph, homeId, key))
+      return known.get(key)
+    }
+  }, [homeId, kinGraph])
+  const kinShown = (id) => {
+    const label = kinOf(id)
+    return label && me.selfId && String(me.selfId) === String(homeId) ? yourKin(label) : label
+  }
+  const centreView = useMemo(() => {
+    const byId = (id) => (id == null ? null : persons.find((candidate) => String(candidate.id) === String(id)) || null)
+    const home = byId(homeId)
+    const current = centreId && String(centreId) !== String(homeId) ? byId(centreId) : null
+    const label = current ? kinShown(current.id) : ''
+    return {
+      centreId: current ? String(current.id) : homeId != null ? String(homeId) : null,
+      home: home ? { id: String(home.id), name: nameWithYear(home, persons), isSelf: Boolean(me.selfId) } : null,
+      current: current ? { id: String(current.id), name: treeNameLabel(current), label } : null,
+    }
+  }, [centreId, homeId, me.selfId, kinOf]) // eslint-disable-line react-hooks/exhaustive-deps
+  const recentre = useCallback((personId) => {
+    const target = personId == null ? homeId : personId
+    if (target == null || String(target) === String(centreView.centreId)) return
+    if (!persons.some((person) => String(person.id) === String(target))) return
+    galaxyZoomApiRef.current?.willRecentre?.(target)
+    setCentreId(String(target) === String(homeId) ? null : String(target))
+  }, [homeId, centreView.centreId])
+
+  const setDepth = useCallback((value) => {
+    galaxyZoomApiRef.current?.keepPersonInPlace?.(centreView.centreId)
+    setDepthState(value)
+    const shown = centredView(familyIndex({ persons, unions, filiations }), centreView.centreId, value).personIds?.size ?? persons.length
+    notify(shown === 1 ? t('1 personne affichée') : t('{n} personnes affichées', { n: shown }), { duration: 1500 })
+  }, [centreView.centreId])
 
   const handlePersonSelect = useCallback(async (personLike) => {
     const personId = personLike && typeof personLike === 'object' ? personLike.id : personLike
@@ -1217,12 +1394,13 @@ function App() {
     setAddPersonPanelVisible(false)
 
     tree.setSelectedPerson(freshPerson)
-    if (freshPerson?.id != null) setKinTargetId(String(freshPerson.id))
-    // Sur téléphone, la fiche couvre le bas : la personne touchée remonte dans le tiers du haut (#188)
-    if (freshPerson && window.matchMedia?.('(max-width: 768px)').matches) galaxyZoomApiRef.current?.focusPerson?.(freshPerson.id)
+    if (freshPerson?.id != null && !personLike?.keepCentre) recentre(freshPerson.id)
+    // Sur téléphone, la fiche couvre le bas : la personne touchée remonte dans le tiers du haut (#188). Sur
+    // ordinateur, elle ne glisse que si la fiche, à gauche, la couvre
+    if (freshPerson) galaxyZoomApiRef.current?.focusPerson?.(freshPerson.id, { ifCovered: !window.matchMedia?.('(max-width: 768px)').matches })
     trackTreeInteraction('text')
     trackDemoInteraction('person')
-  }, [chooseSelectedPerson, leaveSelectedPerson, tree.setSelectedPerson, trackTreeInteraction, trackDemoInteraction]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [chooseSelectedPerson, leaveSelectedPerson, tree.setSelectedPerson, trackTreeInteraction, trackDemoInteraction, recentre]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const handleMediaSelectFresh = useCallback(async (media, personLike) => {
     const personId = personLike && typeof personLike === 'object' ? personLike.id : personLike
@@ -1240,36 +1418,13 @@ function App() {
   const galaxyTransformReadRef = useRef(null)
   // Ref exposant l'API zoom de Galaxy au ZoomControl
   const galaxyZoomApiRef = useRef(null)
-  // « C'est vous, Claire ? » : l'arbre montre la personne trouvée, sélectionnée comme quand on la touche. Sur
-  // ordinateur, la question s'accroche sous son prénom ; sur téléphone, elle reste en bas, au pouce.
-  const selfFocusId = selfCandidates.length === 1 ? selfCandidates[0].id : null
-  const [selfAnchor, setSelfAnchor] = useState(null)
+  const [selfPreviewId, setSelfPreviewId] = useState(null)
+  const selfShownId = !selfAskOpen ? null : persons.some((person) => String(person.id) === String(selfPreviewId)) ? selfPreviewId : selfCandidates[0]?.id ?? null
   useEffect(() => {
-    if (!selfFocusId) { setSelfAnchor(null); return undefined }
-    const frame = requestAnimationFrame(() => {
-      galaxyZoomApiRef.current?.focusPerson?.(selfFocusId)
-      const desktop = window.matchMedia?.('(min-width: 769px)').matches
-      setSelfAnchor(desktop ? galaxyZoomApiRef.current?.labelBottomOf?.(selfFocusId) ?? null : null)
-    })
+    if (selfShownId == null) return undefined
+    const frame = requestAnimationFrame(() => galaxyZoomApiRef.current?.focusPerson?.(selfShownId))
     return () => cancelAnimationFrame(frame)
-  }, [selfFocusId])
-  // L'arbre bouge (glisser, molette, fenêtre redimensionnée) : la question quitte le prénom pour le bas de l'écran,
-  // plutôt que de rester accrochée à un endroit où la personne n'est plus
-  useEffect(() => {
-    if (!selfAnchor) return undefined
-    const release = (event) => {
-      if (event?.target?.closest?.('.fo-self')) return
-      setSelfAnchor(null)
-    }
-    window.addEventListener('pointerdown', release, true)
-    window.addEventListener('wheel', release, { capture: true, passive: true })
-    window.addEventListener('resize', release)
-    return () => {
-      window.removeEventListener('pointerdown', release, true)
-      window.removeEventListener('wheel', release, { capture: true })
-      window.removeEventListener('resize', release)
-    }
-  }, [selfAnchor])
+  }, [selfShownId])
 
   // Called by AnnotationToolbar when user picks a photo file for canvas annotation
   const handleAnnotationPhotoFile = useCallback(async (file) => {
@@ -1307,37 +1462,41 @@ function App() {
       img.src = URL.createObjectURL(file)
     } catch (error) {
       // Avant la 1.5.1, l'échec passait sous silence : la photo n'apparaissait pas et rien ne disait pourquoi
-      setDraftNotice(getAccountErrorMessage(error) || t("La photo n'a pas pu être envoyée. Réessayez."))
+      notify(getAccountErrorMessage(error) || t("La photo n'a pas pu être envoyée. Réessayez."))
     }
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tree.treeContext.treeId, tree.treeContext.accessToken, auth.userAuth.token])
 
-  // Un brouillon resté d'une visite précédente : le bandeau « Restaurer » à l'ouverture de l'arbre. Le brouillon est lu
-  // dans le navigateur : au premier rendu, l'arbre n'est pas encore chargé et useEditMode ne le connaît pas encore
   useEffect(() => {
     const treeId = tree.treeContext.treeId
     if (!treeId || editMode.isActive) return
     try {
-      if (localStorage.getItem(`edit-draft-${treeId}`)) {
-        draftBannerReasonRef.current = 'reload'
-        setShowDraftBanner(true)
+      const stored = localStorage.getItem(`edit-draft-${treeId}`)
+      if (!stored) return
+      if (buildContributionChangesFromDraft(JSON.parse(stored)).length === 0) {
+        localStorage.removeItem(`edit-draft-${treeId}`)
+        return
       }
+      if (!tree.canEditCurrentTree && tree.canSubmitContribution && !isDemoMode) return
+      draftBannerReasonRef.current = 'reload'
+      setShowDraftBanner(true)
     } catch {
-      // Stockage indisponible : pas de bandeau
+      return
     }
   }, [tree.treeContext.treeId]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // Toggle édition avec confirmation si draft en cours
   const handleEditToggle = useCallback(() => {
-    if (editMode.isActive && editMode.hasDraft && !savesOnLeave) {
+    if (editMode.isActive && editMode.hasDraft && isDemoMode) {
       setShowConfirmModal(true)
     } else if (editMode.isActive) {
       deactivateEditMode()
     } else {
       trackDemoInteraction('edit')
       editMode.toggle()
+      if (isFamilyVisitor && !tree.selectedPerson) notify(t("Touchez une personne pour corriger sa fiche, ou dessinez sur l'arbre."))
     }
-  }, [editMode.isActive, editMode.hasDraft, editMode.toggle, deactivateEditMode, trackDemoInteraction, savesOnLeave]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [editMode.isActive, editMode.hasDraft, editMode.toggle, deactivateEditMode, trackDemoInteraction, isDemoMode, isFamilyVisitor, tree.selectedPerson]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // Actions de la modal de confirmation
   const handleConfirmContinue = useCallback(() => {
@@ -1350,7 +1509,7 @@ function App() {
     if (!left) return
     editMode.saveDraft()
     editMode.deactivate()
-    if (isDemoMode && signupPrompts) setDraftNotice(demoSignupMessage(t('Votre essai reste dans la démo.')))
+    if (isDemoMode && signupPrompts) notify(demoSignupMessage(t('Votre essai reste dans la démo.')), { duration: 6000 })
   }, [leaveSelectedPerson, editMode.saveDraft, editMode.deactivate, isDemoMode, signupPrompts]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const handleConfirmDiscard = useCallback(() => {
@@ -1380,17 +1539,6 @@ function App() {
   }, [editMode.clearDraft]) // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
-    if (!relationFeedback.success) return undefined
-
-    // Le message de la démo qui porte l'invitation (lien vers l'inscription) reste le temps de le lire et de cliquer
-    const timeout = setTimeout(() => {
-      setRelationFeedback((current) => ({ ...current, success: '' }))
-    }, typeof relationFeedback.success === 'string' ? 2500 : 6000)
-
-    return () => clearTimeout(timeout)
-  }, [relationFeedback.success])
-
-  useEffect(() => {
     setAvatarActionState({ loading: false, error: '' })
   }, [tree.selectedPerson?.id])
 
@@ -1409,10 +1557,11 @@ function App() {
   // À qui le « + » ajoute un proche : la dernière personne touchée dans l'arbre, soi par défaut
   const [kinTargetId, setKinTargetId] = useState(null)
   useEffect(() => { setKinTargetId(null) }, [tree.treeContext.treeId])
+  useEffect(() => { if (tree.selectedPerson?.id != null) setKinTargetId(String(tree.selectedPerson.id)) }, [tree.selectedPerson?.id])
   const kinTarget = useMemo(() => {
     const byId = (id) => (id == null ? null : persons.find((candidate) => String(candidate.id) === String(id)) || null)
-    return byId(kinTargetId) || byId(linkedSelfPersonId) || byId(tree.treeContext.rootPersonId) || persons[0] || null
-  }, [kinTargetId, linkedSelfPersonId, tree.treeContext.rootPersonId, tree.graphRevision]) // eslint-disable-line react-hooks/exhaustive-deps
+    return byId(kinTargetId) || me.home
+  }, [kinTargetId, me.home, tree.graphRevision]) // eslint-disable-line react-hooks/exhaustive-deps
   const kinChoicesFor = useCallback((person) => (person ? kinAvailability(getParents(person.id)) : null), [tree.graphRevision]) // eslint-disable-line react-hooks/exhaustive-deps
   // « Pour qui ? » : calculé à l'ouverture de la liste seulement
   const getKinPeople = useCallback(() => kinPeople({
@@ -1423,7 +1572,7 @@ function App() {
       .map((union) => (String(union.partner1Id) === String(id) ? union.partner2Id : union.partner1Id))
       .map((partnerId) => persons.find((person) => String(person.id) === String(partnerId)))
       .filter(Boolean),
-  }, linkedSelfPersonId || tree.treeContext.rootPersonId), [linkedSelfPersonId, tree.treeContext.rootPersonId, tree.graphRevision]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, me.homeId).map((entry) => (me.selfId ? entry : { ...entry, label: '', self: false })), [me.homeId, me.selfId, tree.graphRevision]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // Par où l'on ajoute une personne, pour les compteurs d'édition (aucun contenu de l'arbre ne part)
   const addPersonViaRef = useRef('menu')
@@ -1444,7 +1593,7 @@ function App() {
   const openKinForm = useCallback(async ({ type, person, sex = null, query = '', via = 'menu' }) => {
     if (!person) return
     const [first = '', ...rest] = String(query).trim().split(/\s+/)
-    const personName = fullNameLabel(person, { unknown: false })
+    const personName = treeNameLabel(person, { unknown: false })
     const parents = type === 'parent' ? getParents(person.id) : []
     // Le second parent : son sexe se déduit du premier, et les deux forment un couple
     const coParent = parents.length === 1 ? parents[0] : null
@@ -1518,7 +1667,7 @@ function App() {
           const links = getSiblingParentLinks(rel.personId, filiations, unions)
           if (links.length === 0) {
             const sibling = persons.find((person) => String(person.id) === String(rel.personId))
-            const siblingName = fullNameLabel(sibling, { unknown: false })
+            const siblingName = treeNameLabel(sibling, { unknown: false })
             setAddPersonError(siblingName
               ? t("Ajoutez d'abord un parent à {name} pour pouvoir lui rattacher un frère ou une sœur.", { name: siblingName })
               : t("Ajoutez d'abord un parent à cette personne pour pouvoir lui rattacher un frère ou une sœur."))
@@ -1654,12 +1803,8 @@ function App() {
           ]
           editMode.updateDraft({ addedPersons })
           trackAppEvent('person_added', { via: addPersonViaRef.current, role: 'family', relations: relationCount, tree_id: opaqueTreeId, ...batch })
-          // La personne apparaît en fantôme « Brouillon » : la famille peut en ajouter d'autres, puis envoyer une
-          // fois avec le bouton « Envoyer » de la barre (Patch, 25/10). Avant, la fenêtre d'envoi s'ouvrait d'office,
-          // seule façon de montrer qu'un ajout invisible comptait.
           setAddPersonPanelVisible(false)
-          setDraftNotice(t("{name} est sur l'arbre, en brouillon. Envoyez quand vous avez fini.", { name: fullNameLabel(formData, { unknown: false }) || t('Nouvelle personne') }))
-          return { proposed: true, id: isDemoMode ? null : `ghost:brouillon:${ref}`, demoPerson: isDemoMode ? persons[persons.length - 1] : null }
+          return { id: isDemoMode ? null : `ghost:brouillon:${ref}`, demoPerson: isDemoMode ? persons[persons.length - 1] : null }
         }
 
         if (!auth.userAuth.token) return
@@ -1753,10 +1898,6 @@ function App() {
       if (!added.length) return null
       closeIfKin(added[0])
       const addedIds = added.map((result) => result.demoPerson?.id ?? result.id).filter((id) => id != null)
-      if (added[0].proposed) {
-        const names = joinFirstNames(firstNames.slice(0, added.length), t('et'))
-        setDraftNotice(t("{names} sont sur l'arbre, en brouillon. Envoyez quand vous avez fini.", { names: [names, surnameLabel(formData.lastName)].filter(Boolean).join(' ') }))
-      }
       // Sur téléphone, une fiche ouverte couvrirait la fratrie : pas de fiche, la caméra les cadre tous
       if (window.matchMedia?.('(max-width: 768px)').matches) {
         tree.setSelectedPerson(null)
@@ -1772,13 +1913,6 @@ function App() {
     }
     return null
   }, [auth.userAuth.token, tree.canEditCurrentTree, tree.treeContext.treeId, isDemoMode, makeLocalId]) // eslint-disable-line react-hooks/exhaustive-deps
-
-  // Modal session contribution (contributeurs)
-  const [showContribModal, setShowContribModal] = useState(false)
-  const [contribChanges, setContribChanges] = useState([])
-  const [contribSubmitLoading, setContribSubmitLoading] = useState(false)
-  const [contribSubmitError, setContribSubmitError] = useState('')
-  const [contribSuccess, setContribSuccess] = useState(false)
 
   // Ordre d'une fratrie (glisser dans l'arbre ou flèches de la fiche) : appliqué tout de suite, enregistré ensuite.
   // L'arbre a déjà glissé à la nouvelle place ; en cas d'échec il revient en arrière et on le dit.
@@ -1800,7 +1934,7 @@ function App() {
     } catch (error) {
       for (const [filiation, values] of previous) Object.assign(filiation, values)
       setSiblingOrderRevision((current) => current + 1)
-      setDraftNotice(t("L'ordre n'a pas pu être enregistré. Réessayez."))
+      notify(t("L'ordre n'a pas pu être enregistré. Réessayez."))
       throw error
     }
   }, [isDemoMode, tree.treeContext.treeId, tree.treeContext.accessToken, auth.userAuth.token])
@@ -1811,11 +1945,6 @@ function App() {
     const personId = tree.selectedPerson?.id
     setSiblingPlace(personId != null && canReorderSiblings ? galaxyZoomApiRef.current?.getSiblingPlace?.(personId) ?? null : null)
   }, [tree.selectedPerson?.id, canReorderSiblings, siblingOrderRevision, tree.graphRevision])
-  useEffect(() => {
-    if (!draftNotice) return undefined
-    const timer = setTimeout(() => setDraftNotice(''), 4500)
-    return () => clearTimeout(timer)
-  }, [draftNotice])
 
   // Soumission des modifications
   const handleEditSubmit = useCallback(async () => {
@@ -1825,9 +1954,7 @@ function App() {
       // Démo: édition locale uniquement, jamais de persistance serveur.
       editMode.saveDraft()
       editMode.deactivate()
-      setContribSubmitError('')
-      setShowContribModal(false)
-      if (signupPrompts) setDraftNotice(demoSignupMessage(t('Votre essai reste dans la démo.')))
+      if (signupPrompts) notify(demoSignupMessage(t('Votre essai reste dans la démo.')), { duration: 6000 })
       return
     }
 
@@ -1852,6 +1979,8 @@ function App() {
           if (Object.prototype.hasOwnProperty.call(rawChanges, 'deathYear')) payload.deathDate = yearToIsoDate(rawChanges.deathYear)
           if (Object.prototype.hasOwnProperty.call(rawChanges, 'birthDatePrecision')) payload.birthDatePrecision = rawChanges.birthDatePrecision || null
           if (Object.prototype.hasOwnProperty.call(rawChanges, 'deathDatePrecision')) payload.deathDatePrecision = rawChanges.deathDatePrecision || null
+          if (Object.prototype.hasOwnProperty.call(rawChanges, 'birthDateEnd')) payload.birthDateEnd = rawChanges.birthDateEnd || null
+          if (Object.prototype.hasOwnProperty.call(rawChanges, 'deathDateEnd')) payload.deathDateEnd = rawChanges.deathDateEnd || null
           if (Object.prototype.hasOwnProperty.call(rawChanges, 'birthPlace')) payload.birthPlace = (rawChanges.birthPlace || '').trim() || null
           if (Object.prototype.hasOwnProperty.call(rawChanges, 'deathPlace')) payload.deathPlace = (rawChanges.deathPlace || '').trim() || null
           if (Object.prototype.hasOwnProperty.call(rawChanges, 'profession')) payload.profession = (rawChanges.profession || '').trim() || null
@@ -1918,12 +2047,9 @@ function App() {
       editMode.clearDraft()
       editMode.deactivate()
     } else {
-      // Contributeur → ouvrir modal session nommée
-      setContribSubmitError('')
-      setContribChanges(buildContribChangesList(editMode.restoreDraft()))
-      setShowContribModal(true)
+      if (await sendProposalRef.current?.({ withAnnotations: true })) editMode.deactivate()
     }
-  }, [userRole.isAdmin, auth.userAuth.token, tree.treeContext.treeId, isDemoMode]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [leaveSelectedPerson, userRole.isAdmin, auth.userAuth.token, tree.treeContext.treeId, isDemoMode]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { editSubmitRef.current = handleEditSubmit }, [handleEditSubmit])
 
   // Quitter la page en pleine modification (#253) : le brouillon est écrit tout de suite, sans attendre les 15 s de
@@ -1989,55 +2115,63 @@ function App() {
     return () => window.removeEventListener('pageshow', onPageShow)
   }, [tree.treeContext.treeId, auth.userAuth.token, savesOnLeave]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  const handleContribSessionSubmit = useCallback(async ({ comment, name }) => {
-    setContribSubmitLoading(true)
-    setContribSubmitError('')
-
-    try {
-      const draft = editMode.restoreDraft()
-      const changes = buildContributionChangesFromDraft(draft)
-
-      if (changes.length === 0) {
-        setContribSubmitError(t('Aucune modification à soumettre.'))
-        return
-      }
-
-      const now = new Date()
-      const dateStr = now.toLocaleDateString(dateLocale, { day: '2-digit', month: '2-digit', year: 'numeric' })
-      const contributorName = (name || auth.userAuth.user?.name || '').trim()
-      if (name) saveContributorName(name)
+  const sendingProposalRef = useRef(null)
+  const sendProposal = useCallback(async ({ withAnnotations = false } = {}) => {
+    if (sendingProposalRef.current) await sendingProposalRef.current
+    const draft = JSON.parse(JSON.stringify(editMode.restoreDraft()))
+    const sent = withAnnotations ? draft : Object.fromEntries(Object.entries(draft).filter(([key]) => !ANNOTATION_DRAFT_KEYS.includes(key)))
+    const changes = buildContributionChangesFromDraft(sent)
+    if (changes.length === 0) return true
+    const run = (async () => {
+      const dateStr = new Date().toLocaleDateString(dateLocale, { day: '2-digit', month: '2-digit', year: 'numeric' })
+      const contributorName = (auth.userAuth.user?.name || readContributorName() || '').trim()
       const title = (contributorName
         ? t('Contribution de {name} · {date}', { name: contributorName, date: dateStr })
         : t('Contribution de la famille · {date}', { date: dateStr })).slice(0, 120)
-
       const result = await contrib.handleSubmitContributionSession({
         title,
-        comment: comment || null,
         ...(contributorName ? { submittedByLabel: contributorName } : {}),
         changes,
       })
-
       if (!result?.ok) {
-        setContribSubmitError(result?.error || t("Erreur lors de l'envoi des contributions"))
-        return
+        editMode.saveDraft()
+        notify(result?.error || t("Erreur lors de l'envoi des contributions"))
+        return false
       }
-
-      editMode.clearDraft()
-      editMode.deactivate()
-      // Les ajouts du brouillon (dessins, photos) restaient affichés comme acceptés : l'arbre est relu, et ce qui
-      // vient d'être envoyé revient en fantôme « En attente »
-      await tree.refreshCurrentTreeGraph({ relayout: false }).catch(() => {})
-      setShowContribModal(false)
-      setContribSubmitError('')
-      setContribSuccess(true)
-      setDraftNotice('')
-      setTimeout(() => setContribSuccess(false), 6000)
-    } catch (err) {
-      setContribSubmitError(err.message || t("Erreur lors de l'envoi des contributions"))
+      editMode.forgetSent(sent)
+      await refreshKeepingSelection({ relayout: false }).catch(() => {})
+      notifySent()
+      return true
+    })()
+    sendingProposalRef.current = run
+    try {
+      return await run
     } finally {
-      setContribSubmitLoading(false)
+      if (sendingProposalRef.current === run) sendingProposalRef.current = null
     }
   }, [contrib, editMode, auth.userAuth.user]) // eslint-disable-line react-hooks/exhaustive-deps
+  const sendProposalRef = useRef(null)
+  useEffect(() => { sendProposalRef.current = sendProposal }, [sendProposal])
+
+  const sendsProposals = editMode.isActive && !userRole.isAdmin && !isDemoMode && tree.canSubmitContribution
+  const sendsLeftover = !tree.canEditCurrentTree && tree.canSubmitContribution && !isDemoMode && Boolean(tree.treeContext.accessToken)
+  useEffect(() => {
+    if (sendsLeftover) sendProposalRef.current?.({ withAnnotations: true })
+  }, [sendsLeftover, tree.treeContext.treeId])
+
+  useEffect(() => {
+    if (!sendsProposals) return
+    const pending = (editMode.restoreDraft().annotationsData || []).filter((ann) => !annotations.some((shown) => shown.id === ann.id))
+    if (!pending.length) return
+    pending.forEach(addAnnotation)
+    tree.bumpGraphRevision()
+  }, [tree.graphRevision]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  useEffect(() => {
+    if (!sendsProposals || !editMode.hasDraft) return undefined
+    const timer = setTimeout(() => { sendProposalRef.current?.() }, 1500)
+    return () => clearTimeout(timer)
+  }, [sendsProposals, editMode.hasDraft, editMode.draftRevision])
 
   const resolveContributionShareUrl = useCallback(async () => {
     const slugFromPath = getSlugFromPathname()
@@ -2072,7 +2206,7 @@ function App() {
     }
   }, [auth.userAuth.token, tree.treeContext.accessToken, tree.treeContext.treeId])
 
-  const handleOpenContributionPanel = useCallback(async (from = 'button') => {
+  const openInvite = useCallback(async (from = 'button', dialog = 'invite') => {
     const treeId = tree.treeContext.treeId
     trackAppEvent('share_panel_opened', { from: typeof from === 'string' ? from : 'button', tree_id: toOpaqueTreeId(treeId) })
     await resolveContributionShareUrl()
@@ -2087,21 +2221,46 @@ function App() {
     }
     setContribInviteState((current) => ({
       ...current,
+      visible: dialog,
       knownPasswords: { share },
       error: '',
       message: '',
     }))
-    await contrib.handleOpenContributionPanel()
-  }, [contrib, resolveContributionShareUrl, tree.treeContext.treeId, tree.canEditCurrentTree, tree.treeContext.accessToken, auth.userAuth.token]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [resolveContributionShareUrl, tree.treeContext.treeId, tree.canEditCurrentTree, tree.treeContext.accessToken, auth.userAuth.token]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Accepter ou refuser une proposition depuis son fantôme. Une proposition se relit en entier ; « Voir le
-  // détail » ouvre le panneau pour trier changement par changement.
+  const reviewProposal = (sessionId, reviewPayload, from = 'panel') => {
+    const refused = reviewPayload.decision === 'rejected' && !reviewPayload.changeDecisions?.some((entry) => entry.decision === 'approved')
+    if (!refused) {
+      const changes = contrib.contribState.sessions.find((session) => session.id === sessionId)?.changes || []
+      const accepted = (id) => (reviewPayload.changeDecisions
+        ? reviewPayload.changeDecisions.some((entry) => entry.changeId === id && entry.decision === 'approved')
+        : reviewPayload.decision === 'approved')
+      const portraits = changes.filter((change) => accepted(change.id) && makesPortraitOnAccept(change, changes, persons))
+      return contrib.handleReviewContributionSession(sessionId, reviewPayload, from).then(async (done) => {
+        if (!done) return
+        for (const change of portraits) {
+          await handleMakePortrait(change.afterJson.personId, buildMediaUrl(`/trees/${encodeURIComponent(tree.treeContext.treeId)}/media/${encodeURIComponent(change.entityId)}`, import.meta.env.VITE_API_BASE_URL || '/api'))
+        }
+      })
+    }
+    if (from === 'tree') setSelectedGhost(null)
+    contrib.setAside(sessionId, true)
+    undoable.start({
+      message: t('Refusé'),
+      commit: async ({ keepalive = false } = {}) => {
+        await contrib.handleReviewContributionSession(sessionId, reviewPayload, from, { keepalive })
+        contrib.setAside(sessionId, false)
+      },
+      undo: () => contrib.setAside(sessionId, false),
+    })
+  }
+
   const reviewFromTree = (sessionId) => ({
     busy: contrib.contribState.reviewingSessionId === sessionId,
-    error: contrib.contribState.error,
-    onAccept: () => contrib.handleReviewContributionSession(sessionId, { decision: 'approved' }, 'tree'),
-    onReject: () => contrib.handleReviewContributionSession(sessionId, { decision: 'rejected' }, 'tree'),
-    onOpenDetails: () => { setSelectedGhost(null); handleOpenContributionPanel('proposal') },
+    error: contrib.contribState.errorSessionId === sessionId ? contrib.contribState.error : '',
+    onAccept: () => reviewProposal(sessionId, { decision: 'approved' }, 'tree'),
+    onReject: () => reviewProposal(sessionId, { decision: 'rejected' }, 'tree'),
+    onOpenDetails: () => { setSelectedGhost(null); contrib.handleOpenContributionPanel() },
   })
 
   const handleContributionPasswordRemember = useCallback(async ({ password }) => {
@@ -2198,6 +2357,10 @@ function App() {
       const modifiedPersons = draft.modifiedPersons || {}
       modifiedPersons[personId] = { ...modifiedPersons[personId], ...changes }
       editMode.updateDraft({ modifiedPersons })
+      if (!isDemoMode) {
+        if (!(await sendProposalRef.current?.({ withAnnotations: true }))) throw new Error('proposal not sent')
+        editMode.deactivate()
+      }
 
       const localPerson = persons.find((candidate) => String(candidate.id) === String(personId))
       if (localPerson) {
@@ -2218,6 +2381,8 @@ function App() {
         }
         if (Object.prototype.hasOwnProperty.call(changes, 'birthDatePrecision')) localPerson.birthDatePrecision = changes.birthDatePrecision || null
         if (Object.prototype.hasOwnProperty.call(changes, 'deathDatePrecision')) localPerson.deathDatePrecision = changes.deathDatePrecision || null
+        if (Object.prototype.hasOwnProperty.call(changes, 'birthDateEnd')) localPerson.birthDateEnd = changes.birthDateEnd || null
+        if (Object.prototype.hasOwnProperty.call(changes, 'deathDateEnd')) localPerson.deathDateEnd = changes.deathDateEnd || null
         if (Object.prototype.hasOwnProperty.call(changes, 'birthPlace')) localPerson.birthPlace = changes.birthPlace || null
         if (Object.prototype.hasOwnProperty.call(changes, 'deathPlace')) localPerson.deathPlace = changes.deathPlace || null
         if (Object.prototype.hasOwnProperty.call(changes, 'profession')) localPerson.profession = changes.profession || null
@@ -2252,6 +2417,8 @@ function App() {
     if (Object.prototype.hasOwnProperty.call(changes, 'deathYear')) payload.deathDate = yearToIsoDate(changes.deathYear)
     if (Object.prototype.hasOwnProperty.call(changes, 'birthDatePrecision')) payload.birthDatePrecision = changes.birthDatePrecision || null
     if (Object.prototype.hasOwnProperty.call(changes, 'deathDatePrecision')) payload.deathDatePrecision = changes.deathDatePrecision || null
+    if (Object.prototype.hasOwnProperty.call(changes, 'birthDateEnd')) payload.birthDateEnd = changes.birthDateEnd || null
+    if (Object.prototype.hasOwnProperty.call(changes, 'deathDateEnd')) payload.deathDateEnd = changes.deathDateEnd || null
     if (Object.prototype.hasOwnProperty.call(changes, 'birthPlace')) payload.birthPlace = (changes.birthPlace || '').trim() || null
     if (Object.prototype.hasOwnProperty.call(changes, 'deathPlace')) payload.deathPlace = (changes.deathPlace || '').trim() || null
     if (Object.prototype.hasOwnProperty.call(changes, 'profession')) payload.profession = (changes.profession || '').trim() || null
@@ -2313,6 +2480,13 @@ function App() {
       return null
     }
   }, [auth.userAuth.token, tree.treeContext.accessToken, tree.treeContext.treeId, refreshTreeAndKeepSelection])
+
+  const handleMakePortrait = useCallback(async (personId, url) => {
+    const response = await fetch(url)
+    if (!response.ok) return false
+    const blob = await response.blob()
+    return Boolean(await handlePersonAvatarUpload(personId, new File([blob], 'portrait.jpg', { type: blob.type || 'image/jpeg' })))
+  }, [handlePersonAvatarUpload])
 
   // Recadrage du portrait enregistré : true si c'est fait, la fenêtre se ferme alors
   const handlePersonAvatarCrop = useCallback(async (personId, crop) => {
@@ -2418,7 +2592,7 @@ function App() {
           } catch {
             if (keepalive) return
             await refreshKeepingSelection({ relayout: true })
-            setDraftNotice(sex === 'female'
+            notify(sex === 'female'
               ? t("{name} n'a pas pu être supprimée. Réessayez.", { name })
               : sex === 'male'
                 ? t("{name} n'a pas pu être supprimé. Réessayez.", { name })
@@ -2476,7 +2650,7 @@ function App() {
         } catch {
           if (keepalive) return
           await refreshKeepingSelection({ relayout: false })
-          setDraftNotice(t('La suppression n’a pas abouti. Réessayez dans un instant.'))
+          notify(t('La suppression n’a pas abouti. Réessayez dans un instant.'))
         }
       },
       undo: () => refreshKeepingSelection({ relayout: false }),
@@ -2528,7 +2702,7 @@ function App() {
       }
 
       if (!relationAdded) {
-        setRelationFeedback({ loading: false, success: '', error: t('Lien déjà présent') })
+        setRelationFeedback({ loading: false, error: t('Lien déjà présent') })
         return
       }
 
@@ -2536,7 +2710,8 @@ function App() {
       const addedRelations = [...(draft.addedRelations || []), { sourcePersonId, targetPersonId, relationType }]
       editMode.updateDraft({ addedRelations })
       tree.bumpGraphRevision()
-      setRelationFeedback({ loading: false, success: signupPrompts ? demoSignupMessage(t('Lien ajouté à la démo.')) : t('Lien familial ajouté (démo locale)'), error: '' })
+      setRelationFeedback({ loading: false, error: '' })
+      notify(signupPrompts ? demoSignupMessage(t('Lien ajouté à la démo.')) : t('Lien familial ajouté (démo locale)'), { duration: 6000 })
       return
     }
 
@@ -2544,14 +2719,14 @@ function App() {
       const draft = editMode.restoreDraft()
       const addedRelations = [...(draft.addedRelations || []), { sourcePersonId, targetPersonId, relationType }]
       editMode.updateDraft({ addedRelations })
-      setRelationFeedback({ loading: false, success: t('Lien ajouté à la contribution'), error: '' })
+      setRelationFeedback({ loading: false, error: '' })
       return
     }
 
     const accessToken = tree.treeContext.accessToken || auth.userAuth.token
     if (!accessToken || !tree.treeContext.treeId) return
 
-    setRelationFeedback({ loading: true, success: '', error: '' })
+    setRelationFeedback({ loading: true, error: '' })
 
     try {
       if (relationType === 'parent') {
@@ -2582,9 +2757,10 @@ function App() {
       editMode.updateDraft({ addedRelations })
 
       await refreshTreeAndKeepSelection(sourcePersonId, { relayout: true })
-      setRelationFeedback({ loading: false, success: t('Lien familial ajouté'), error: '' })
+      setRelationFeedback({ loading: false, error: '' })
+      notify(t('Lien familial ajouté'))
     } catch (err) {
-      setRelationFeedback({ loading: false, success: '', error: getAccountErrorMessage(err) })
+      setRelationFeedback({ loading: false, error: getAccountErrorMessage(err) })
       console.error('Failed to add relation:', err)
     }
   }, [auth.userAuth.token, tree.canEditCurrentTree, tree.treeContext.accessToken, tree.treeContext.treeId, refreshTreeAndKeepSelection, isDemoMode, makeLocalId]) // eslint-disable-line react-hooks/exhaustive-deps
@@ -2601,7 +2777,8 @@ function App() {
     if (isDemoMode) {
       for (const link of childLinks) link.parentageType = parentageType
       tree.bumpGraphRevision()
-      setRelationFeedback({ loading: false, success: signupPrompts ? demoSignupMessage(t('Lien modifié dans la démo.')) : t('Lien modifié (démo locale)'), error: '' })
+      setRelationFeedback({ loading: false, error: '' })
+      notify(signupPrompts ? demoSignupMessage(t('Lien modifié dans la démo.')) : t('Lien modifié (démo locale)'), { duration: 6000 })
       return
     }
 
@@ -2610,23 +2787,24 @@ function App() {
       const parentageChanges = { ...(draft.parentageChanges || {}), [String(childPersonId)]: parentageType }
       editMode.updateDraft({ parentageChanges })
       setPendingParentage((prev) => ({ ...prev, [String(childPersonId)]: parentageType }))
-      setRelationFeedback({ loading: false, success: t('Modification ajoutée à la contribution'), error: '' })
+      setRelationFeedback({ loading: false, error: '' })
       return
     }
 
     const accessToken = tree.treeContext.accessToken || auth.userAuth.token
     if (!accessToken || !tree.treeContext.treeId) return
 
-    setRelationFeedback({ loading: true, success: '', error: '' })
+    setRelationFeedback({ loading: true, error: '' })
     try {
       for (const link of childLinks) {
         if (String(link.id).startsWith('local-') || (link.parentageType || 'biologique') === parentageType) continue
         await updateParentChildLink(tree.treeContext.treeId, link.id, { parentageType }, accessToken)
       }
       await refreshTreeAndKeepSelection(childPersonId, { relayout: true })
-      setRelationFeedback({ loading: false, success: t('Lien modifié'), error: '' })
+      setRelationFeedback({ loading: false, error: '' })
+      notify(t('Lien modifié'))
     } catch (err) {
-      setRelationFeedback({ loading: false, success: '', error: getAccountErrorMessage(err) })
+      setRelationFeedback({ loading: false, error: getAccountErrorMessage(err) })
       console.error('Failed to update parentage:', err)
     }
   }, [auth.userAuth.token, tree.canEditCurrentTree, tree.treeContext.accessToken, tree.treeContext.treeId, refreshTreeAndKeepSelection, isDemoMode]) // eslint-disable-line react-hooks/exhaustive-deps
@@ -2670,7 +2848,7 @@ function App() {
       }
 
       if (!relationRemoved) {
-        setRelationFeedback({ loading: false, success: '', error: t('Relation introuvable pour suppression') })
+        setRelationFeedback({ loading: false, error: t('Relation introuvable pour suppression') })
         return
       }
 
@@ -2678,7 +2856,8 @@ function App() {
       const removedRelations = [...(draft.removedRelations || []), { sourcePersonId, targetPersonId, relationType }]
       editMode.updateDraft({ removedRelations })
       tree.bumpGraphRevision()
-      setRelationFeedback({ loading: false, success: signupPrompts ? demoSignupMessage(t('Lien retiré de la démo.')) : t('Lien familial supprimé (démo locale)'), error: '' })
+      setRelationFeedback({ loading: false, error: '' })
+      notify(signupPrompts ? demoSignupMessage(t('Lien retiré de la démo.')) : t('Lien familial supprimé (démo locale)'), { duration: 6000 })
       return
     }
 
@@ -2686,14 +2865,14 @@ function App() {
       const draft = editMode.restoreDraft()
       const removedRelations = [...(draft.removedRelations || []), { sourcePersonId, targetPersonId, relationType }]
       editMode.updateDraft({ removedRelations })
-      setRelationFeedback({ loading: false, success: t('Suppression de lien ajoutée à la contribution'), error: '' })
+      setRelationFeedback({ loading: false, error: '' })
       return
     }
 
     const accessToken = tree.treeContext.accessToken || auth.userAuth.token
     if (!accessToken || !tree.treeContext.treeId) return
 
-    setRelationFeedback({ loading: true, success: '', error: '' })
+    setRelationFeedback({ loading: true, error: '' })
 
     try {
       let relationRemoved = false
@@ -2741,7 +2920,7 @@ function App() {
       }
 
       if (!relationRemoved) {
-        setRelationFeedback({ loading: false, success: '', error: t('Relation introuvable pour suppression') })
+        setRelationFeedback({ loading: false, error: t('Relation introuvable pour suppression') })
         return
       }
 
@@ -2750,9 +2929,10 @@ function App() {
       editMode.updateDraft({ removedRelations })
 
       await refreshTreeAndKeepSelection(sourcePersonId, { relayout: true })
-      setRelationFeedback({ loading: false, success: t('Lien familial supprimé'), error: '' })
+      setRelationFeedback({ loading: false, error: '' })
+      notify(t('Lien familial supprimé'))
     } catch (err) {
-      setRelationFeedback({ loading: false, success: '', error: getAccountErrorMessage(err) })
+      setRelationFeedback({ loading: false, error: getAccountErrorMessage(err) })
       console.error('Failed to remove relation:', err)
     }
   }, [auth.userAuth.token, tree.canEditCurrentTree, tree.treeContext.accessToken, tree.treeContext.treeId, refreshTreeAndKeepSelection, isDemoMode]) // eslint-disable-line react-hooks/exhaustive-deps
@@ -2849,6 +3029,13 @@ function App() {
         })
         .catch(() => {})
 
+      if (RECOVERY) {
+        await authOptionsReady
+        if (!active) return
+        tree.setBootState('account')
+        return
+      }
+
       // Retour du fournisseur OIDC (lu une fois au chargement, voir OIDC_RETURN). Le jeton de passage ne sert qu'une
       // fois : un second passage du démarrage (React en développement) attend le même échange.
       if (OIDC_RETURN) {
@@ -2892,12 +3079,9 @@ function App() {
       // Lien porteur de la clé : ouvre l'arbre sans passer par la porte. null = pas de clé, true = ouvert,
       // false = clé refusée (mot de passe changé), 'error' = panne ou trop de tentatives (la porte garde ce message)
       const openWithShareKey = async (treeId, userToken) => {
-        if (!SHARE_KEY) return null
-        const access = await unlockWithKey(treeId, SHARE_KEY, {
-          userToken,
-          treeName: resolvedTreeName,
-          treeDescription: resolvedTreeDescription,
-        })
+        if (!SHARE_KEY && !ASK_TOKEN) return null
+        const options = { userToken, treeName: resolvedTreeName, treeDescription: resolvedTreeDescription }
+        const access = ASK_TOKEN ? await unlockWithAsk(treeId, options) : await unlockWithKey(treeId, SHARE_KEY, options)
         if (access !== true) return access
         shareEntryRef.current = 'key'
         setArrivedByKey(true)
@@ -2977,7 +3161,7 @@ function App() {
 
           if (resolvedTreeId) {
             const resolvedTree = trees.find((entry) => String(entry.id) === String(resolvedTreeId))
-            if (resolvedTree) {
+            if (resolvedTree && !(ASK_TOKEN && resolvedTree.accessMode === 'share')) {
               try {
                 await openAccountTree(resolvedTree, userToken, { promptWizard: true })
                 return
@@ -3038,7 +3222,7 @@ function App() {
 
       if (resolvedTreeId) {
         const shareToken = localStorage.getItem(getTreeTokenStorageKey(resolvedTreeId))
-        if (shareToken) {
+        if (shareToken && !ASK_TOKEN) {
           try {
             await tree.openTreeGraph(resolvedTreeId, shareToken, {
               treeName: resolvedTreeName,
@@ -3184,7 +3368,7 @@ function App() {
       return
     }
     const reason = !auth.provisional && auth.authenticated && OIDC_RETURN?.code ? OIDC_KEEP_REASON : ''
-    if (reason === 'share' && userRole.isAdmin) handleOpenContributionPanel('after_keep')
+    if (reason === 'share' && userRole.isAdmin) openInvite('after_keep')
   }, [tree.bootState, auth.provisional, auth.authenticated]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const ownTreeAfterSignupRef = useRef(false)
@@ -3248,30 +3432,28 @@ function App() {
     tree.setBootState('need-access')
   }
 
-  // Après connexion ou création de compte depuis un arbre partagé : rattacher l'accès au compte
-  // (jeton d'arbre déjà en poche) et rouvrir l'arbre ; sans jeton, retour à la grille d'accès de
-  // cet arbre, où le mot de passe fera le rattachement. Renvoie true si le retour a été géré.
   const resumePendingSharedTree = async (token) => {
     const pending = pendingSharedTreeRef.current
     if (!pending?.treeId) {
       return false
     }
 
-    // Le ref reste posé jusqu'à la fin : il bloque l'assistant "votre arbre" pendant le rattachement
+    const findPending = (trees) => trees.find((candidate) => String(candidate.id) === String(pending.treeId))
     try {
-      const shareToken = localStorage.getItem(getTreeTokenStorageKey(pending.treeId))
-      if (shareToken) {
-        try {
+      let entry = null
+      try {
+        entry = findPending((await auth.loadAccountTrees(token)).trees)
+        const shareToken = entry ? null : localStorage.getItem(getTreeTokenStorageKey(pending.treeId))
+        if (shareToken) {
           await linkTreeAccess(pending.treeId, shareToken, token)
-          const { trees } = await auth.loadAccountTrees(token)
-          const entry = trees.find((candidate) => String(candidate.id) === String(pending.treeId))
-          if (entry) {
-            await openAccountTree(entry, token, { promptWizard: false })
-            return 'opened'
-          }
-        } catch {
-          // Jeton expiré ou refusé : on repasse par le mot de passe
+          entry = findPending((await auth.loadAccountTrees(token)).trees)
         }
+        if (entry) {
+          await openAccountTree(entry, token, { promptWizard: false })
+          return 'opened'
+        }
+      } catch {
+        entry = null
       }
 
       tree.setTreeContext(buildEmptyTreeContext(pending))
@@ -3288,10 +3470,17 @@ function App() {
     const keepReason = auth.provisional ? pendingKeepReasonRef.current || 'menu' : ''
     pendingKeepReasonRef.current = ''
     const success = await auth.handleLogin(email, password, { keepReason, from: pendingSharedTreeRef.current?.treeId ? 'shared_tree' : 'account' })
-    if (!success) {
-      return
-    }
+    if (success) await openAfterSignIn()
+  }
 
+  const finishRecovery = async (signedIn, message) => {
+    if (!signedIn) return
+    setRecovery(null)
+    await openAfterSignIn()
+    notify(message)
+  }
+
+  const openAfterSignIn = async () => {
     const token = auth.restoreUserToken()
     if (!token) {
       tree.setBootState('account')
@@ -3459,11 +3648,13 @@ function App() {
           persons: sizeBucket(imported.personsCreated || 0),
           photo_refs: sizeBucket(refs.length),
           media_refs: sizeBucket(mediaRefs.length),
+          web_photos: sizeBucket(imported.webPhotos?.count || 0),
+          web_photos_site: imported.webPhotos?.site || 'aucun',
           software: imported.software || 'inconnu',
           zipped: gedcom.zipped,
           via: 'wizard',
         })
-        openPhotoStart({ personsImported: (imported.personsCreated || 0) + (imported.personsReused || 0), refs, mediaRefs, bundledFiles })
+        openPhotoStart({ personsImported: (imported.personsCreated || 0) + (imported.personsReused || 0), refs, mediaRefs, webPhotos: imported.webPhotos, bundledFiles })
         return null
       }
 
@@ -3486,11 +3677,7 @@ function App() {
           token,
         )
         // « Commencez par vous » : la personne saisie est celle qui crée l'arbre, reliée à « C'est vous ? »
-        try {
-          localStorage.setItem(getAccountSelfPersonStorageKey(accountEmail, createdTree.id), String(createdSelf.id))
-        } catch {
-          // Stockage indisponible : « C'est vous ? » se choisira dans le menu
-        }
+        writeSelfId(localStorage, { email: accountEmail, treeId: createdTree.id }, createdSelf.id)
       }
 
       await auth.loadAccountTrees(token)
@@ -3520,19 +3707,16 @@ function App() {
     }
   }
 
-  // Envoyer l'arbre demande un compte : quelqu'un doit relire ce que la famille propose
-  const handleShareClick = (from = 'button') => {
+  const handleShareClick = (from = 'button', dialog = 'invite') => {
     if (auth.provisional) {
       trackAppEvent('share_panel_opened', { from: typeof from === 'string' ? from : 'button', blocked_by_keep: true, tree_id: opaqueTreeId })
-      setKeepSheet({ reason: 'share' })
+      setKeepSheet({ reason: 'share', dialog })
       return
     }
-    handleOpenContributionPanel(from)
+    openInvite(from, dialog)
   }
 
-  // La session de compte remplace la session provisoire, que le serveur ferme : l'arbre ouvert prend le nouveau
-  // jeton, puis l'envoi reprend au rendu suivant, avec lui
-  const shareAfterKeepRef = useRef(false)
+  const shareAfterKeepRef = useRef('')
   const handleKeepTree = async (email, password) => {
     const reason = keepSheet?.reason
     answerKeepPrompt('password')
@@ -3540,22 +3724,21 @@ function App() {
     if (!kept) return
     const token = auth.restoreUserToken()
     tree.setTreeContext((current) => ({ ...current, accessToken: token }))
-    shareAfterKeepRef.current = reason === 'share'
+    shareAfterKeepRef.current = reason === 'share' ? keepSheet?.dialog || 'invite' : ''
     setKeepSheet(null)
   }
   useEffect(() => {
     if (!shareAfterKeepRef.current || auth.provisional) return
-    shareAfterKeepRef.current = false
-    handleOpenContributionPanel('after_keep')
+    const dialog = shareAfterKeepRef.current
+    shareAfterKeepRef.current = ''
+    openInvite('after_keep', dialog)
   }, [tree.treeContext.accessToken, auth.provisional, accountEmail]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Par le fournisseur depuis un arbre provisoire : le ticket de rattachement désigne le compte provisoire, qui devient
-  // le compte au retour, ou rejoint avec ses arbres le compte déjà relié à cette identité
   const startProviderKeepingTree = async (reason) => {
-    const ticket = await requestOidcLinkTicket(auth.userAuth.token)
+    await requestOidcLink(auth.userAuth.token)
     rememberPendingKeepReason(reason)
     trackAppEvent('oidc_started', { purpose: 'keep', reason })
-    window.location.assign(oidcLinkUrl(ticket))
+    window.location.assign(oidcLinkUrl())
   }
   const handleKeepWithProvider = async () => {
     answerKeepPrompt('oidc')
@@ -3706,12 +3889,14 @@ function App() {
       persons: sizeBucket(result?.personsCreated || 0),
       photo_refs: sizeBucket(refs.length),
       media_refs: sizeBucket(mediaRefs.length),
+      web_photos: sizeBucket(result?.webPhotos?.count || 0),
+      web_photos_site: result?.webPhotos?.site || 'aucun',
       software: result?.software || 'inconnu',
       zipped: bundledFiles.length > 0,
       via: 'admin',
     })
     setAdminPanelVisible(false)
-    openPhotoStart({ personsImported: (result?.personsCreated || 0) + (result?.personsReused || 0), refs, mediaRefs, bundledFiles })
+    openPhotoStart({ personsImported: (result?.personsCreated || 0) + (result?.personsReused || 0), refs, mediaRefs, webPhotos: result?.webPhotos, bundledFiles })
   }, [refreshTreeAndKeepSelection, openPhotoStart, tree.treeContext.treeId])
 
   // Un portrait envoyé sans recharger l'arbre (rechargé une fois, à la fermeture de la fenêtre).
@@ -3817,28 +4002,6 @@ function App() {
     }
   }, [refreshTreeAndKeepSelection])
 
-  const handleSelectSelfPerson = (personId) => {
-    const treeId = tree.treeContext.treeId
-    if (!treeId) {
-      return
-    }
-
-    const nextValue = personId ? String(personId) : ''
-    setLinkedSelfPersonId(nextValue)
-
-    try {
-      const storageKey = getAccountSelfPersonStorageKey(accountEmail, treeId)
-      if (nextValue) {
-        localStorage.setItem(storageKey, nextValue)
-      } else {
-        localStorage.removeItem(storageKey)
-      }
-    } catch {
-      // Ignore storage failures
-    }
-  }
-
-
   if (INVITATION_TOKEN) {
     return (
       <div className="app">
@@ -3914,6 +4077,14 @@ function App() {
           canRegister={registrationOpen}
           passwordLogin={authOptions.passwordLogin !== false}
           oidcName={authOptions.oidc?.name || ''}
+          mailEnabled={authOptions.mail === true}
+          instanceContact={authOptions.contact || ''}
+          recovery={recovery}
+          onResetPassword={async (token, password) => finishRecovery(await auth.handlePasswordReset(token, password), t('Mot de passe changé.'))}
+          onConfirmClaim={async (code) => finishRecovery(await auth.handleOidcClaim(code), t('Désormais, {name} suffit pour entrer.', { name: authOptions.oidc?.name || '' }))}
+          onDeclineClaim={(code) => { declineOidcClaim(code).catch(() => {}) }}
+          onLeaveRecovery={() => setRecovery(null)}
+          onClearError={() => auth.setAccountError('')}
           onOidcLogin={providerAvailable ? async () => {
             // « Se connecter » depuis un arbre provisoire : l'arbre suit, comme avec le mot de passe
             if (auth.provisional && auth.userAuth.token) {
@@ -3928,13 +4099,15 @@ function App() {
             window.location.assign(oidcStartUrl(getSlugFromPathname() ? window.location.pathname : '/'))
           } : undefined}
           hasPassword={auth.userAuth.user?.hasPassword !== false}
+          accountFirstName={auth.userAuth.user?.firstName || ''}
+          onUpdateFirstName={auth.handleUpdateFirstName}
           oidcLinked={auth.userAuth.user?.oidcLinked === true}
           onLinkOidc={providerAvailable && auth.userAuth.user?.oidcLinked === false ? async () => {
-            // Relier le fournisseur au compte : le serveur donne un ticket court, le départ OIDC le porte
             try {
-              window.location.assign(oidcLinkUrl(await requestOidcLinkTicket(auth.userAuth.token)))
+              await requestOidcLink(auth.userAuth.token)
+              window.location.assign(oidcLinkUrl())
             } catch (error) {
-              auth.setAccountError(getAccountErrorMessage(error))
+              auth.setAccountError(getAccountErrorMessage(error, authOptions.oidc?.name || ''))
             }
           } : undefined}
           pendingTreeName={pendingSharedTreeName}
@@ -3974,6 +4147,7 @@ function App() {
           if (!fullPerson) return
           trackDemoInteraction('search')
           if (!(await chooseSelectedPerson(fullPerson))) return
+          recentre(fullPerson.id)
           galaxyZoomApiRef.current?.focusPerson?.(fullPerson.id)
         }}
       />
@@ -3994,12 +4168,8 @@ function App() {
       />
       {/* Edit Mode Overlay */}
       <EditModeOverlay
-        active={editMode.isActive}
-        hasDraft={editMode.hasDraft}
-        draftTimestamp={editMode.draftTimestamp}
+        active={editMode.isActive && !familyPreview}
         role={userRole.isAdmin ? 'admin' : 'contributor'}
-        onDeactivate={deactivateEditMode}
-        onSubmit={savesOnLeave ? null : handleEditSubmit}
       />
       {/* Confirmation Modal (quitter mode édition avec draft) */}
       <EditConfirmModal
@@ -4018,31 +4188,31 @@ function App() {
         onSubmit={handleAddPersonSubmit}
         onClose={handleCloseAddPerson}
         prefill={addPersonPrefill}
+        onWhoSees={() => setWhoSeesVisible(true)}
+        discreetByDefault={Boolean(livingPrivacy?.discreetByDefault)}
         onOpenPerson={(person) => {
           trackAppEvent('duplicate_opened', { tree_id: opaqueTreeId })
           setAddPersonPanelVisible(false)
           handlePersonSelect(person)
         }}
       />
-      {/* Modal Session Contribution (contributeurs) */}
-      <ContributionSessionModal
-        visible={showContribModal}
-        changes={contribChanges}
-        recap={(() => {
-          const d = editMode.restoreDraft()
-          return {
-            added: (d.addedPersons || []).length + (d.addedAnnotations || []).length,
-            modified: Object.keys(d.modifiedPersons || {}).length + (d.modifiedAnnotations || []).length,
-            deleted: (d.deletedPersons || []).length + (d.deletedAnnotations || []).length,
-          }
-        })()}
-        loading={contribSubmitLoading}
-        error={contribSubmitError}
-        askName={!auth.userAuth.user?.name}
-        onSubmit={handleContribSessionSubmit}
-        onCancel={() => setShowContribModal(false)}
+      <FamilyAsk
+        open={Boolean(askView) && !tree.selectedPerson && !tree.selectedMedia && !media.mediaManagerState.visible}
+        title={askView?.title}
+        asker={askView?.asker}
+        recipient={askView?.recipient}
+        rows={askView?.rows}
+        questions={askView?.questions}
+        guestName={askView?.guestName}
+        askName={!askView?.recipient && !askView?.guestName && !auth.userAuth.token && !visitorName}
+        chipsFor={(person) => [...new Set([person, ...kinGraph.getPartners(person.id), ...getChildren(person.id), ...getParents(person.id)])].slice(0, 5)}
+        everyone={persons}
+        onPhoto={sendAskPhoto}
+        onFaces={sendAskFaces}
+        onMemory={sendAskMemory}
+        onForward={forwardAsk}
+        onClose={endAsk}
       />
-      {/* Toast succès contribution */}
       <FamilyWelcome
         visible={familyWelcomeVisible && !souvenirPickerVisible}
         treeName={tree.treeContext.treeName}
@@ -4050,31 +4220,24 @@ function App() {
         onLook={closeFamilyWelcome}
       />
       {!tree.selectedPerson && !tree.selectedMedia && !media.mediaManagerState.visible && !souvenirPickerVisible && (
-        <SelfAsk candidates={selfCandidates} anchor={selfAnchor} parentsOf={(person) => getParents(person.id)} onConfirm={answerSelfAsk} onDecline={() => answerSelfAsk(null)} />
+        <SelfAsk open={selfAskOpen} candidates={selfCandidates} people={persons} previewId={selfShownId} parentsOf={(person) => getParents(person.id)} onPreview={setSelfPreviewId} onConfirm={answerSelfAsk} onDecline={() => answerSelfAsk(null)} />
       )}
       <SouvenirPicker
         visible={souvenirPickerVisible}
         persons={persons}
-        rootPersonId={tree.treeContext.rootPersonId}
+        homeId={me.homeId}
         onPick={handleSouvenirPick}
         onAddPerson={handleSouvenirPickerAddPerson}
         onClose={() => setSouvenirPickerVisible(false)}
       />
-      {undoable.message && (
-        <div className="contrib-success-toast undo-toast" role="status">
-          <span>{undoable.message}</span>
-          <button type="button" className="undo-toast-btn" onClick={undoable.undo} title={withShortcut(t('Annuler la modification'), 'cmd', 'z')}>{t('Annuler')}</button>
+      <Toaster />
+      {familyPreview ? (
+        <div className="lvd-preview-bar" role="status">
+          <EyeOff size={16} strokeWidth={2} aria-hidden="true" />
+          <span>{t('Vous voyez l’arbre comme la famille')}</span>
+          <button type="button" className="pz-btn pz-btn--sm" onClick={endFamilyPreview}>{t('Revenir')}</button>
         </div>
-      )}
-      {draftNotice && !undoable.message && !contribSuccess && !showContribModal && (
-        <div className="contrib-success-toast" role="status">{draftNotice}</div>
-      )}
-      {contribSuccess && (
-        <div className="contrib-success-toast" role="status">
-          {t("Merci, c'est envoyé ! C'est en pointillés sur l'arbre jusqu'à la relecture.")}
-        </div>
-      )}
-      {/* Navbar contextuelle */}
+      ) : (
       <ContextualNavbar
         userRole={userRole}
         pendingContributions={contrib.contribState.sessions?.length || 0}
@@ -4086,7 +4249,9 @@ function App() {
         onAddSouvenirClick={isFamilyVisitor || userRole.isAdmin ? handleOpenSouvenirPicker : undefined}
         onSearchClick={isFamilyVisitor || userRole.isAdmin ? () => setSearchPanelVisible(true) : undefined}
         helpUrl={HELP_URL}
-        onShareClick={userRole.isAdmin ? handleShareClick : undefined}
+        onContributionsClick={userRole.isAdmin ? contrib.handleOpenContributionPanel : undefined}
+        onInviteClick={userRole.isAdmin ? () => handleShareClick('add_menu') : undefined}
+        onAskFamilyClick={userRole.isAdmin ? () => handleShareClick('ask_menu', 'ask') : undefined}
         onTreeSelect={handleOpenTreeFromAccount}
         onCreateTree={handleOpenTreeWizard}
         onProfileClick={handleUseAccount}
@@ -4095,12 +4260,13 @@ function App() {
         onAccountClick={() => (auth.provisional ? setKeepSheet({ reason: 'menu' }) : setAccountPanelVisible(true))}
         provisional={auth.provisional}
         onSettingsClick={() => setAdminPanelVisible(true)}
+        onWhoSeesClick={() => setWhoSeesVisible(true)}
         onLogout={handleLogout}
         userDisplayName={accountDisplayName}
         userEmail={accountEmail}
         userAvatarPhoto={accountAvatarPhoto}
-        userAvatarCrop={linkedSelfPerson?.avatarCrop ?? null}
-        linkedPersonName={linkedSelfPerson ? fullNameLabel(linkedSelfPerson, { unknown: false }) : ''}
+        userAvatarCrop={me.self?.avatarCrop ?? null}
+        linkedPersonName={me.self ? fullNameLabel(me.self, { unknown: false }) : ''}
         activeTreeName={activeAccountTreeName}
         annotationTools={editMode.isActive ? {
           activeTool: annot.activeTool,
@@ -4120,35 +4286,48 @@ function App() {
         getKinPeople={getKinPeople}
         onKinAdd={(type, person) => openKinForm({ type, person })}
         onKinTargetChange={(person) => setKinTargetId(String(person.id))}
-        addHint={userRole.isOwner && !isDemoMode}
+        addHint={userRole.isOwner && !isDemoMode && tree.bootState === 'ready' ? (persons.length < 10 ? 'add' : 'share') : null}
       />
+      )}
       <Galaxy
         onPersonSelect={handlePersonSelect}
         onMediaSelect={handleMediaSelectFresh}
         // La famille reconnue (« C'est vous ? », puis « C'est moi ») ressort comme une personne sélectionnée
-        selectedPersonId={tree.selectedPerson?.id || selfFocusId || (isFamilyVisitor ? linkedSelfPersonId : null) || null}
+        selectedPersonId={tree.selectedPerson?.id || selfShownId || null}
+        selfPersonId={me.selfId}
         searchHighlightIds={search.matchedPersonIds}
         graphRevision={tree.graphRevision}
-        annotationHandlers={editMode.isActive ? annot : null}
+        annotationHandlers={editMode.isActive && !familyPreview ? annot : null}
         transformReadRef={galaxyTransformReadRef}
         zoomApiRef={galaxyZoomApiRef}
-        focusPersonId={tree.treeContext.rootPersonId}
+        focusPersonId={centreView.centreId}
+        depth={depth}
+        onRecentre={recentre}
         assetRevision={tree.assetRevision}
         reorderEnabled={canReorderSiblings}
         onReorderSiblings={handleReorderSiblings}
-        familyTabs={familyTabs}
-        fullNames={fullNames}
+        fullNames={tree.treeContext.surnameShown}
         surnameUppercase={tree.treeContext.surnameUppercase}
         portraitShape={tree.treeContext.portraitShape}
         annotationViewRef={annotationViewRef}
         onAnnotationsAnchored={persistAnnotationAnchors}
-        selfPersonId={linkedSelfPersonId || null}
-        ghosts={ghosts}
-        initialFamilyKey={initialFamilyKey}
-        onFamilyChange={handleFamilyChange}
+        ghosts={familyPreview ? null : ghosts}
       />
+      {centreView.home && tree.bootState === 'ready' && (
+        <CentreBar
+          home={centreView.home}
+          current={centreView.current}
+          depth={depth}
+          onDepthChange={setDepth}
+          lowered={editMode.isActive}
+          total={persons.length}
+          onRecentre={recentre}
+          onFrame={(id) => galaxyZoomApiRef.current?.frame?.(id)}
+          onLeave={() => chooseSelectedPerson(null)}
+        />
+      )}
       <ZoomControl zoomApiRef={galaxyZoomApiRef} />
-      {selectedGhost && !tree.selectedPerson && (
+      {selectedGhost && !tree.selectedPerson && !familyPreview && (
         <ProposalCard
           person={selectedGhost}
           summary={selectedGhost.ghost?.summary || ''}
@@ -4159,12 +4338,15 @@ function App() {
       {tree.selectedPerson && (
         <PersonCard
           person={tree.selectedPerson}
+          onCentre={String(tree.selectedPerson.id) === String(centreView.centreId) ? undefined : recentre}
+          kin={kinShown(tree.selectedPerson.id)}
+          onWhoSees={() => setWhoSeesVisible(true)}
           onUndoable={undoable.start}
           onClose={() => chooseSelectedPerson(null)}
           onMediaSelect={handleMediaSelectFresh}
           saveOnLeaveRef={personSaveOnLeaveRef}
-          editMode={editMode.isActive}
-          canManageMedia={tree.canSubmitContribution || tree.canEditCurrentTree}
+          editMode={editMode.isActive && !familyPreview}
+          canManageMedia={(tree.canSubmitContribution || tree.canEditCurrentTree) && !familyPreview}
           onManageMedia={media.handleOpenMediaManager}
           onAvatarUpload={tree.canEditCurrentTree ? handlePersonAvatarUpload : undefined}
           onAvatarDelete={tree.canEditCurrentTree ? handlePersonAvatarDelete : undefined}
@@ -4174,31 +4356,29 @@ function App() {
           onImmichChange={tree.canEditCurrentTree ? handleImmichChange : undefined}
           avatarActionLoading={avatarActionState.loading}
           avatarActionError={avatarActionState.error}
-          isAdmin={userRole.isAdmin}
+          isAdmin={userRole.isAdmin && !familyPreview}
           onSave={handlePersonSave}
           onDelete={handlePersonDelete}
           onAddRelation={handleAddRelation}
           onRemoveRelation={handleRemoveRelation}
           onSetParentage={handleSetParentage}
           pendingParentage={pendingParentage[String(tree.selectedPerson.id)] ?? null}
-          onCreateRelative={tree.canEditCurrentTree || tree.canSubmitContribution || isDemoMode ? handleCreateRelative : null}
-          proposal={ghosts?.patches.get(String(tree.selectedPerson.id)) || null}
-          proposalReview={userRole.isAdmin && ghosts?.patches.get(String(tree.selectedPerson.id))?.ghost?.source === 'pending'
-            ? reviewFromTree(ghosts.patches.get(String(tree.selectedPerson.id)).ghost.sessionId)
-            : null}
+          onCreateRelative={(tree.canEditCurrentTree || tree.canSubmitContribution || isDemoMode) && !familyPreview ? handleCreateRelative : null}
+          proposals={familyPreview ? [] : ghosts?.proposals.get(String(tree.selectedPerson.id)) || []}
+          proposalReview={userRole.isAdmin && !familyPreview ? (patch) => (patch.ghost.source === 'pending' ? reviewFromTree(patch.ghost.sessionId) : null) : null}
           relationActionLoading={relationFeedback.loading}
-          relationActionSuccess={relationFeedback.success}
           relationActionError={relationFeedback.error}
           siblingPlace={siblingPlace}
           onMoveSibling={(delta) => galaxyZoomApiRef.current?.moveSibling?.(tree.selectedPerson.id, delta)}
-          onUploadMomentFile={tree.canEditCurrentTree || tree.canSubmitContribution ? media.uploadMomentFile : undefined}
+          onUploadMomentFile={(tree.canEditCurrentTree || tree.canSubmitContribution) && !familyPreview ? media.uploadMomentFile : undefined}
           onMomentSaved={media.refreshMomentMedia}
           onOpenPerson={async (personId) => {
             const target = persons.find((p) => String(p.id) === String(personId))
             if (!target || !(await chooseSelectedPerson(target))) return
+            recentre(target.id)
             galaxyZoomApiRef.current?.focusPerson?.(target.id)
           }}
-          onQuickEdit={tree.canEditCurrentTree && userRole.isAdmin && !isDemoMode ? handleEditToggle : undefined}
+          onQuickEdit={((tree.canEditCurrentTree && userRole.isAdmin) || tree.canSubmitContribution) && !isDemoMode && !familyPreview ? handleEditToggle : undefined}
         />
       )}
       {/* Crayon de modification masqué en démo : rien n'y est enregistré */}
@@ -4233,6 +4413,7 @@ function App() {
             if (!target) return
             tree.setSelectedMedia(null)
             if (!(await chooseSelectedPerson(target))) return
+            recentre(target.id)
             galaxyZoomApiRef.current?.focusPerson?.(target.id)
           }}
         />
@@ -4245,18 +4426,13 @@ function App() {
         medias={media.selectedPersonMedias}
         loading={media.mediaManagerState.loading}
         errorMessage={media.mediaManagerState.error}
-        notice={media.mediaManagerState.notice}
         canManage={tree.canEditCurrentTree}
         allPersons={persons}
         getPerson={(id) => persons.find((p) => p.id === id) || null}
         onClose={media.handleCloseMediaManager}
         onSent={() => {
-          // La famille a envoyé : la feuille se ferme, la relecture revient à qui gère l'arbre
           media.handleCloseMediaManager()
-          const owner = tree.treeContext.treeOwnerName
-          setDraftNotice(owner
-            ? t("Envoyé. {name} le verra et l'ajoutera à l'arbre.", { name: owner })
-            : t("Envoyé. La personne qui gère l'arbre le verra et l'ajoutera."))
+          notifySent()
         }}
         onUpload={media.handleUploadPersonMedia}
         onMove={media.handleMovePersonMedia}
@@ -4268,20 +4444,58 @@ function App() {
         canModerate={tree.canEditCurrentTree}
         loading={contrib.contribState.loading}
         errorMessage={contrib.contribState.error}
-        inviteShareUrl={contribInviteState.shareUrl && openFamily ? `${contribInviteState.shareUrl}?famille=${encodeURIComponent(openFamily.key)}` : contribInviteState.shareUrl}
-        inviteFamilyName={openFamily?.label || ''}
-        inviteKnownPasswords={contribInviteState.knownPasswords}
-        inviteSaving={contribInviteState.loading}
-        inviteError={contribInviteState.error}
-        inviteMessage={contribInviteState.message}
         sessions={contrib.contribState.sessions}
         reviewingSessionId={contrib.contribState.reviewingSessionId}
         onClose={contrib.handleCloseContributionPanel}
         onRefresh={contrib.refreshContributionSessions}
-        onRotatePasswords={handleContributionPasswordRotate}
+        onReviewSession={reviewProposal}
+        onShowPerson={(personId) => { contrib.handleCloseContributionPanel(); handlePersonSelect(personId) }}
+        onMakePortrait={handleMakePortrait}
+      />
+      <AskFamilyDialog
+        visible={askDialogOpen && Boolean(askPeople) && askList !== null}
+        recipients={askPeople?.close}
+        everyone={askPeople?.everyone}
+        people={persons}
+        relativesFor={askRelativesFor}
+        describe={describeForAsker}
+        kinOf={askerKin}
+        isParents={(about, recipientId) => areParents(about, recipientId ?? me.homeId, getParents)}
+        buildLink={createAskLink}
+        treeLink={treeShareLink}
+        follows={askFollows}
+        mediaUrl={askMediaUrl}
+        onReview={reviewAskAnswer}
+        onRenew={renewAskLink}
+        onSent={markAskSent}
+        onClose={() => setContribInviteState((current) => ({ ...current, visible: false }))}
+      />
+      <InviteDialog
+        visible={contribInviteState.visible === 'invite'}
+        treeId={tree.treeContext.treeId}
+        shareUrl={contribInviteState.shareUrl}
+        knownPassword={contribInviteState.knownPasswords.share}
+        saving={contribInviteState.loading}
+        error={contribInviteState.error}
+        message={contribInviteState.message}
+        seasonal={signupPrompts}
+        onClose={() => setContribInviteState((current) => ({ ...current, visible: false }))}
+        onRotatePassword={handleContributionPasswordRotate}
         onRememberPassword={handleContributionPasswordRemember}
-        onReviewSession={contrib.handleReviewContributionSession}
-        seasonalInvite={signupPrompts}
+        onWhoSees={() => setWhoSeesVisible(true)}
+        livingPrivacy={livingPrivacy}
+        livingCount={contribInviteState.visible === 'invite' ? persons.filter((person) => isLiving(person)).length : 0}
+        discreetCount={contribInviteState.visible === 'invite' ? discreetCount(persons) : 0}
+        onChooseLiving={() => setLivingVisible(true)}
+        onAnswerLiving={answerLivingProposal}
+      />
+      <WhoSeesDialog visible={whoSeesVisible} onClose={() => setWhoSeesVisible(false)} />
+      <LivingDialog
+        visible={livingVisible && Boolean(livingPrivacy)}
+        people={persons}
+        onToggle={setPersonShownToFamily}
+        onPreview={startFamilyPreview}
+        onClose={() => setLivingVisible(false)}
       />
       <SearchSourcesPanel
         visible={searchPanelVisible}
@@ -4293,10 +4507,6 @@ function App() {
         proposes={!tree.canEditCurrentTree}
         onApply={async (personId, changes) => {
           await handlePersonSave(personId, changes)
-          if (tree.canEditCurrentTree) return
-          setContribSubmitError('')
-          setContribChanges(buildContribChangesList(editMode.restoreDraft()))
-          setShowContribModal(true)
         }}
         onCreate={handleAddPersonSubmit}
         createError={addPersonError}
@@ -4306,10 +4516,10 @@ function App() {
         visible={accountPanelVisible}
         userDisplayName={accountDisplayName}
         userEmail={accountEmail}
-        linkedPerson={linkedSelfPerson}
-        selectedPersonId={linkedSelfPersonId}
+        linkedPerson={me.self}
+        selectedPersonId={me.selfId}
         people={persons}
-        onSelectPerson={handleSelectSelfPerson}
+        onSelectPerson={me.setSelf}
         onManageAccount={accountEmail ? () => handleUseAccount('login') : undefined}
         onClose={() => setAccountPanelVisible(false)}
       />
@@ -4331,11 +4541,12 @@ function App() {
         }}
         onGedcomImported={handleGedcomImported}
         onOpenPhotoStart={() => { setAdminPanelVisible(false); openPhotoStart() }}
+        livingCount={adminPanelVisible ? persons.filter((person) => isLiving(person)).length : 0}
+        discreetCount={adminPanelVisible ? discreetCount(persons) : 0}
+        onOpenLiving={livingPrivacy ? () => setLivingVisible(true) : null}
         onClose={() => setAdminPanelVisible(false)}
-        familyTabs={familyTabs}
-        onFamilyTabsChange={setFamilyTabs}
-        fullNames={fullNames}
-        onFullNamesChange={setFullNames}
+        surnameShown={tree.treeContext.surnameShown}
+        onSurnameShownChange={(on) => tree.setTreeContext((current) => ({ ...current, surnameShown: on }))}
         surnameUppercase={tree.treeContext.surnameUppercase}
         onSurnameUppercaseChange={(on) => { setSurnameUppercase(on); tree.setTreeContext((current) => ({ ...current, surnameUppercase: on })) }}
         portraitShape={tree.treeContext.portraitShape}
@@ -4346,6 +4557,7 @@ function App() {
         personsImported={photoStart.personsImported}
         photoRefs={photoStart.refs}
         mediaRefs={photoStart.mediaRefs}
+        webPhotos={photoStart.webPhotos}
         bundledFiles={photoStart.bundledFiles}
         faces={photoStart.faces}
         onUploadOne={handlePhotoStartUploadOne}
@@ -4353,6 +4565,7 @@ function App() {
         onBulkMedia={handlePhotoStartMedia}
         onRefsChange={(refs) => savePhotoRefs(tree.treeContext.treeId, refs)}
         onMediaRefsChange={(refs) => saveMediaRefs(tree.treeContext.treeId, refs)}
+        onAskFamily={userRole.isAdmin ? () => { handlePhotoStartClose(); handleShareClick('photo_start', 'ask') } : undefined}
         onClose={handlePhotoStartClose}
       />
       {/* Annotation Toolbar (visible uniquement en mode édition) */}

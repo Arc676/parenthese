@@ -119,6 +119,7 @@ describe('buildGraphPayload', () => {
     expect(graph.persons[0].birthName).toBe('Durand')
     expect(graph.persons[0].nickname).toBe('Zozo')
     expect(graph.persons[0].avatarUrlPath).toBe('/trees/t-1/persons/p-2/avatar')
+    expect(graph.persons[0].avatarThumbUrlPath).toBe('/trees/t-1/persons/p-2/avatar/thumbnail')
     // L'identifiant Immich ne part jamais dans le graphe : il ne sert qu'aux administrateurs.
     // Seule l'origine du portrait (fichier préfixé « immich- ») est publiée.
     expect(graph.persons[0]).not.toHaveProperty('immichPersonId')
@@ -128,6 +129,8 @@ describe('buildGraphPayload', () => {
     expect(graph.persons[1].avatarFromImmich).toBe(false)
     expect(graph.persons[2].avatarFromImmich).toBe(true)
     expect(graph.persons[1].avatarUrlPath).toBeNull()
+    expect(graph.persons[1].avatarThumbUrlPath).toBeNull()
+    expect(graph.medias[0].thumbUrlPath).toBeNull()
     expect(graph.unions[0].id).toBe('u-1')
     expect(graph.filiations[0].viaUnionId).toBe('u-1')
     expect(graph.medias[0].source).toBe('Archives départementales')
@@ -193,6 +196,12 @@ describe('buildGraphPayload, personnes identifiées sur un souvenir', () => {
       { personId: 'p-2', x: 0.3, y: 0.6 },
       { personId: 'p-1', x: null, y: null },
     ])
+  })
+
+  it("gives a photo its thumbnail next to the original", () => {
+    const graph = buildGraphPayload('t-1', [person('p-1')] as any, [], [], [media] as any)
+    expect(graph.medias[0].urlPath).toBe('/trees/t-1/media/m-1')
+    expect(graph.medias[0].thumbUrlPath).toBe('/trees/t-1/media/m-1/thumbnail')
   })
 
   it('gives an empty list when nobody is identified', () => {

@@ -44,7 +44,7 @@ export default function BootLoader() {
   return (
     <div className={`pz-boot${phase === 'out' ? ' is-out' : ''}`} role="status">
       <PzMark state={markState} />
-      <span className="pz-sr">{booting ? t("Ouverture de l'arbre") : t('Arbre prêt')}</span>
+      <span className="pz-sr">{booting ? t('Ouverture de l’arbre') : t('Arbre prêt')}</span>
     </div>
   )
 }

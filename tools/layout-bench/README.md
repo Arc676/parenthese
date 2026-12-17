@@ -24,6 +24,14 @@ La largeur totale ne départage qu'une égalité parfaite. Pas de score composit
 - `SRC=<dossier frontend/src> TAG=<nom>` mesure une autre version du code (un autre worktree) et nomme le rapport. `npm run diff -- <tag A> <tag B>` compare deux rapports, arbre par arbre.
 - Sorties dans `out/` : `rapport-<tag>.json`, `<archétype>.txt`, `<arbre>.svg` pour les gros arbres.
 
+## Voir une vue
+
+`voir.mjs` dessine une vue lisible : noms, rangées, tracé de l'app, défauts numérotés. Il écrit aussi un texte qui nomme chaque défaut. Le trajet complet (export depuis l'app, rejeu sur une autre version du code) est dans `frontend/src/components/galaxy/PLACEMENT.md`.
+
+- `node --import ./register.mjs voir.mjs <placement.json>` : un placement exporté par l'app (`Alt+Maj+P`, ou `window.parenthesePlacement()`). `--rejouer` le recalcule avec le code de `SRC`.
+- `node --import ./register.mjs voir.mjs <arbre> --centre <prénom nom> --vue auto|lignee|tout|<n>` : une vue recalculée depuis un arbre du banc, sans sentiers.
+- `node recevoir.mjs` écoute sur le port 5878 et écrit dans `out/` ce que la page lui envoie : `fetch('http://localhost:5878', { method: 'POST', body: JSON.stringify(window.parenthesePlacement()) })`. Utile pour exporter sans passer par le dossier des téléchargements.
+
 ## Arbres
 
 - Archétypes : dans le dépôt, personnes fictives.
@@ -33,6 +41,6 @@ La largeur totale ne départage qu'une égalité parfaite. Pas de score composit
 ## Performance, parcours compte
 
 - `TREE_PASSWORD='...' node perf-probe.mjs <url d'un arbre>` : temps main thread par frame au repos, en drag et en zoom, appels canvas par frame, profil CPU. Brave ou Chrome headless piloté en CDP.
-- `node --import ./register.mjs layout-time.mjs [arbre ...]` : temps du placement sans écran (liste des onglets, arbre de départ, arbre entier, chaque onglet) et une empreinte des positions, arêtes, couples et onglets. Avant toute optimisation du placement, relever les empreintes, puis vérifier qu'elles sortent identiques (`SRC=` pour mesurer l'autre version).
-- `node load-probe.mjs <url> [nom] [répétitions]` : temps jusqu'à l'arbre utilisable et jusqu'à la barre des onglets, médiane des répétitions, fonctions les plus coûteuses au chargement. Sur un build (`vite build --minify false`, `vite preview`), pas en mode dev. `CPU=4` simule un téléphone moyen. Sur une machine occupée, les temps varient du simple au double : comparer deux versions en alternant les passes.
+- `node --import ./register.mjs layout-time.mjs [arbre ...]` : temps du placement sans écran et une empreinte des positions, arêtes et couples. Avant toute optimisation du placement, relever les empreintes, puis vérifier qu'elles sortent identiques (`SRC=` pour mesurer l'autre version).
+- `node load-probe.mjs <url> [nom] [répétitions]` : temps jusqu'à l'arbre utilisable, médiane des répétitions, fonctions les plus coûteuses au chargement. Sur un build (`vite build --minify false`, `vite preview`), pas en mode dev. `CPU=4` simule un téléphone moyen. Sur une machine occupée, les temps varient du simple au double : comparer deux versions en alternant les passes.
 - `node e2e-account.mjs <front> <api>` : scénario complet sur un backend local (lien partagé, compte créé, rattachement, contributions). `CLEANUP=1` supprime l'arbre de test.

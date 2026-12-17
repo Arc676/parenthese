@@ -1,5 +1,3 @@
-/* Premier portrait d'un arbre vide. Mesures en px du canevas (variables posées par FirstPortraitButton.jsx
-   depuis galaxy/constants.js), le tout agrandi au zoom d'arrivée : centre du portrait au centre de l'écran. */
 .first-portrait {
   position: fixed;
   top: 50%;
@@ -12,7 +10,7 @@
   transform-origin: 50% var(--fp-half);
   padding: 0;
   border: 0;
-  border-radius: 6px;
+  border-radius: var(--pz-radius-inner);
   background: none;
   color: var(--fp-ink);
   cursor: pointer;
@@ -27,7 +25,6 @@
   height: calc(var(--fp-half) * 2);
 }
 
-/* Comme les libellés d'un nœud (textBaseline middle) : centre de la ligne sur sa hauteur */
 .first-portrait-name,
 .first-portrait-line {
   position: absolute;
@@ -41,12 +38,12 @@
 
 .first-portrait-name {
   top: var(--fp-name-y);
-  font: 400 13px/1 'Newsreader', Georgia, serif;
+  font: 400 var(--pz-text-meta)/1 'Newsreader', Georgia, serif;
 }
 
 .first-portrait-line {
   top: var(--fp-line-y);
-  font: 400 11px/1 'DM Sans', system-ui, sans-serif;
+  font: 400 var(--pz-text-badge)/1 'DM Sans', system-ui, sans-serif;
   color: var(--fp-muted);
 }
 
@@ -54,7 +51,6 @@
   color: var(--fp-hover);
 }
 
-/* Anneau de focus des boutons de l'app (.pz-btn) */
 .first-portrait:focus-visible {
   outline: 2px solid var(--pz-a500);
   outline-offset: 3px;

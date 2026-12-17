@@ -1,5 +1,3 @@
-// Traductions anglaises, clé = texte français exact passé à t().
-// Panneau « Chercher quelqu'un » (components/SearchSourcesPanel.jsx, data/searchLinks.js) et son entrée de menu
 export default {
   'Chercher': 'Search',
   "Quelqu'un ailleurs": 'Someone elsewhere',
@@ -7,8 +5,6 @@ export default {
   "Chercher <em>quelqu'un</em>": 'Search for <em>someone</em>',
   'Né(e) vers': 'Born around',
   'année': 'year',
-  'Où chercher': 'Where to search',
-  "Ce serveur n'interroge aucune source : aucun nom ne quitte l'instance. Les liens plus bas ouvrent les sites dans votre navigateur.": "This server queries no source: no name leaves the instance. The links below open the sites in your browser.",
   'Décès en France depuis 1970': 'Deaths in France since 1970',
   "Fichier de l'INSEE, par matchID. Date et lieu de décès, rien avant 1970. Une femme se cherche sous son nom de naissance.": "INSEE death records, via matchID. Date and place of death, nothing before 1970. Search women under their maiden name.",
   "Envoie le nom, le prénom et l'année de naissance à matchid.io": 'Sends the last name, first name and birth year to matchid.io',
@@ -61,7 +57,6 @@ export default {
   "L'ajout n'a pas marché. Réessayez.": "Adding didn't work. Try again.",
   'Seuls les champs vides sont remplis. La personne passe « à vérifier », et la source va dans sa note.': 'Only empty fields are filled. The person is marked "needs checking", and the source goes into their note.',
   'Chercher aussi sur': 'Also search on',
-  "Ces sites s'ouvrent dans votre navigateur, avec le nom déjà tapé quand ils le permettent. Rien ne passe par Parenthèse.": 'These sites open in your browser, with the name already typed in when they allow it. Nothing goes through Parenthèse.',
   'France': 'France',
   'Belgique, Pays-Bas': 'Belgium, Netherlands',
   'Ailleurs': 'Elsewhere',
@@ -78,7 +73,6 @@ export default {
   'Arbre mondial tenu par ses membres': 'Worldwide tree kept by its members',
   'Angleterre et pays de Galles': 'England and Wales',
   'Registres du monde entier, compte gratuit': 'Records from around the world, free account',
-  // Lien de parenté au milieu d'une phrase (« Marie Dupont, enfant de Jean Dupont »)
   'parent de': 'parent of',
   'enfant de': 'child of',
   'conjoint·e de': 'partner of',

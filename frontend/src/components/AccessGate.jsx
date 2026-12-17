@@ -12,7 +12,6 @@ import TreeMark from './TreeMark.jsx'
 const AccessGate = ({
   initialTreeId,
   treeName,
-  // Icône de l'arbre, donnée par la porte publique : la famille reconnaît son arbre. Jamais la photo ici.
   treeIcon = null,
   treeDescription = '',
   treeOwnerName = '',
@@ -28,7 +27,6 @@ const AccessGate = ({
 }) => {
   const [treeId, setTreeId] = useState(initialTreeId || '')
   const [password, setPassword] = useState('')
-  // Facultatif : la personne qui partage l'arbre voit qui est passé (onglet Visites)
   const [firstName, setFirstName] = useState(() => readContributorName())
 
   useEffect(() => {
@@ -45,7 +43,6 @@ const AccessGate = ({
     await onSubmit(treeId.trim(), password)
   }
 
-  // Jamais d'adresse email avant le mot de passe : seul un nom explicite peut s'afficher
   const ownerLabel = treeOwnerName || ''
 
   return (
@@ -61,18 +58,11 @@ const AccessGate = ({
               <>
                 {treeName && <TreeMark base="gate-tree-mark" name={treeName} icon={treeIcon} />}
                 <h1 className="pz-title">
-                  {/* Le nom de l'arbre seul, sous son visuel : le verbe reste sur le bouton « Voir l'arbre » (Patch, 21/11) */}
                 {treeName || richText(t('Ouvrir un arbre *partagé*'))}
                 </h1>
               </>
             )}
-            <p className="pz-sub">
-              {treeNotFound
-                ? t("Le lien est peut-être incomplet, ou l'arbre a été supprimé. Demandez un nouveau lien à la personne qui vous l'a envoyé.")
-                : treeName
-                  ? t("Touchez à nouveau le lien reçu dans votre message, il ouvre l'arbre. Ou tapez le mot de passe de l'arbre.")
-                  : t('Entrez le code et le mot de passe reçus avec votre lien de partage.')}
-            </p>
+            {treeNotFound && <p className="pz-sub">{t('Le lien est peut-être incomplet, ou l’arbre a été supprimé. Demandez un nouveau lien à la personne qui vous l’a envoyé.')}</p>}
           </div>
 
           {!treeNotFound && (ownerLabel || treeDescription) && (
@@ -92,21 +82,19 @@ const AccessGate = ({
               {connected && (
                 <div className="access-gate-session" role="status">
                   {connectedName ? (
-                    /^[aeiouyàâäéèêëîïôöùûüh]/i.test(connectedName)
-                      ? t("Vous êtes sur le compte d'{name}", { name: connectedName })
-                      : t('Vous êtes sur le compte de {name}', { name: connectedName })
+                    t('Vous êtes sur le compte de {name}', { name: connectedName })
                   ) : (
                     t('Vous êtes sur votre compte.')
                   )}
                   <span className="access-gate-session-step">
-                    {t("Touchez le lien reçu, ou tapez une fois le mot de passe de l'arbre. Ensuite, l'arbre s'ouvrira directement.")}
+                    {t('Touchez le lien reçu, ou tapez une fois le mot de passe de l’arbre. Ensuite, l’arbre s’ouvrira directement.')}
                   </span>
                 </div>
               )}
 
               {!initialTreeId && (
                 <div className="pz-field">
-                  <label htmlFor="treeId">{t("Code de l'arbre")}</label>
+                  <label htmlFor="treeId">{t('Code de l’arbre')}</label>
                   <input
                     id="treeId"
                     type="text"
@@ -121,7 +109,7 @@ const AccessGate = ({
               )}
 
               <div className="pz-field">
-                <label htmlFor="sharePassword">{t("Mot de passe de l'arbre")}</label>
+                <label htmlFor="sharePassword">{t('Mot de passe de l’arbre')}</label>
                 <input
                   id="sharePassword"
                   type="password"
@@ -133,7 +121,6 @@ const AccessGate = ({
                 />
               </div>
 
-              {/* Compte connecté : son prénom sert déjà, on ne le redemande pas */}
               {!connected && (
                 <div className="pz-field">
                   <label htmlFor="visitorFirstName">{t('Votre prénom (facultatif)')}</label>
@@ -146,7 +133,6 @@ const AccessGate = ({
                     autoComplete="given-name"
                     maxLength={60}
                   />
-                  <p className="pz-hint">{t("Il sert à savoir qui est venu voir l'arbre.")}</p>
                 </div>
               )}
             </div>
@@ -156,11 +142,10 @@ const AccessGate = ({
 
           {!treeNotFound && (
             <button type="submit" className="pz-btn pz-btn--primary pz-btn--block" disabled={loading}>
-              <PzBusy busy={loading} busyLabel={t("Ouverture de l'arbre")}>{t("Voir l'arbre")}</PzBusy>
+              <PzBusy busy={loading} busyLabel={t('Ouverture de l’arbre')}>{t('Voir l’arbre')}</PzBusy>
             </button>
           )}
 
-          {/* Inscription fermée : un compte existant crée encore ses arbres, un visiteur ne peut que se connecter */}
           {treeNotFound && onUseAccount && (canRegister || connected) && (
             <button type="button" className="pz-btn pz-btn--primary pz-btn--block" onClick={() => onUseAccount('register')} disabled={loading}>
               {t('Créer mon propre arbre')}
@@ -177,7 +162,7 @@ const AccessGate = ({
         {connected && onNotMyAccount && !treeNotFound && (
           <div className="pz-account-foot">
             <button type="button" className="pz-btn pz-btn--ghost pz-btn--sm" onClick={onNotMyAccount} disabled={loading}>
-              {t("Ce n'est pas mon compte")}
+              {t('Ce n’est pas mon compte')}
             </button>
           </div>
         )}
@@ -185,11 +170,11 @@ const AccessGate = ({
         {!connected && onUseAccount && !treeNotFound && (
           <div className="pz-account-foot">
             <button type="button" className="pz-btn pz-btn--ghost pz-btn--sm" onClick={() => onUseAccount('login')} disabled={loading}>
-              {t("J'ai déjà un compte")}
+              {t('J’ai déjà un compte')}
             </button>
             {canRegister && (
               <button type="button" className="pz-btn pz-btn--ghost pz-btn--sm" onClick={() => onUseAccount('register')} disabled={loading}>
-                {t("Je n'ai pas de compte")}
+                {t('Je n’ai pas de compte')}
               </button>
             )}
           </div>

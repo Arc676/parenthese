@@ -1,4 +1,3 @@
-// Traduzioni italiane, chiave = testo francese esatto passato a t().
 export default {
   'Chercher': 'Cerca',
   "Quelqu'un ailleurs": 'Qualcun altro',
@@ -6,8 +5,6 @@ export default {
   "Chercher <em>quelqu'un</em>": 'Cerca <em>qualcuno</em>',
   'Né(e) vers': 'Nato/a circa',
   'année': 'anno',
-  'Où chercher': 'Dove cercare',
-  "Ce serveur n'interroge aucune source : aucun nom ne quitte l'instance. Les liens plus bas ouvrent les sites dans votre navigateur.": 'Questo server non interroga alcuna fonte: nessun nome lascia l’istanza. I link in basso aprono i siti nel tuo browser.',
   'Décès en France depuis 1970': 'Decessi in Francia dal 1970',
   "Fichier de l'INSEE, par matchID. Date et lieu de décès, rien avant 1970. Une femme se cherche sous son nom de naissance.": 'Registro dell’INSEE tramite matchID. Date e luogo del decesso, nulla prima del 1970. Una donna va cercata con il cognome di nascita.',
   "Envoie le nom, le prénom et l'année de naissance à matchid.io": 'Invia cognome, nome e anno di nascita a matchid.io',
@@ -60,7 +57,6 @@ export default {
   "L'ajout n'a pas marché. Réessayez.": 'Aggiunta non riuscita. Riprova.',
   'Seuls les champs vides sont remplis. La personne passe « à vérifier », et la source va dans sa note.': 'Vengono compilati solo i campi vuoti. La persona passa a «da verificare» e la fonte viene aggiunta alle sue note.',
   'Chercher aussi sur': 'Cerca anche su',
-  "Ces sites s'ouvrent dans votre navigateur, avec le nom déjà tapé quand ils le permettent. Rien ne passe par Parenthèse.": 'Questi siti si aprono nel tuo browser con il nome già inserito, quando possibile. Nulla passa attraverso Parenthèse.',
   'France': 'Francia',
   'Belgique, Pays-Bas': 'Belgio, Paesi Bassi',
   'Ailleurs': 'Altrove',

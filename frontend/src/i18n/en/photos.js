@@ -1,11 +1,7 @@
-// Traductions anglaises, clé = texte français exact passé à t().
-// Lot « photos » : premiers visages après un import, photos retrouvées, import dès la création de l'arbre.
 export default {
-  // Fenêtre des premiers visages (PhotoStartPanel)
   "Import terminé": "Import complete",
   "Il manque les <em>visages</em>": "The <em>faces</em> are missing",
-  "{n} personnes sont dans votre arbre. Avec une photo, la famille se reconnaît tout de suite.": "{n} people are in your tree. With a photo, the family recognises each other straight away.",
-  "Avec une photo, la famille se reconnaît tout de suite.": "With a photo, the family recognises each other straight away.",
+  "{n} personnes sont dans votre arbre.": "{n} people are in your tree.",
   "Vos photos sont déjà sur votre ordinateur": "Your photos are already on your computer",
   "Votre logiciel associait une photo à 1 personne. Choisissez le dossier où il la range, Parenthèse place le portrait.": "Your software had a photo for 1 person. Choose the folder where it keeps it, and Parenthèse places the portrait.",
   "Votre logiciel associait une photo à {n} personnes. Choisissez le dossier où il les range, Parenthèse place chaque portrait.": "Your software had a photo for {n} people. Choose the folder where it keeps them, and Parenthèse places each portrait.",
@@ -24,7 +20,6 @@ export default {
   "{n} portraits placés.": "{n} portraits placed.",
   "{f} n'ont pas pu être envoyés (format non pris en charge ou fichier trop lourd).": "{f} couldn't be sent (unsupported format or file too large).",
   "Seules les photos qui correspondent à une personne sont envoyées, vers votre arbre uniquement.": "Only the photos that match a person are sent, and only to your tree.",
-  // Autres fichiers cités par le logiciel (actes, photos de famille) : des souvenirs
   "Votre logiciel citait 1 fichier, un acte ou une photo de famille. Choisissez le dossier où il le range, Parenthèse l’ajoute aux souvenirs.": "Your software listed 1 file, a record or a family photo. Choose the folder where it keeps it, Parenthèse adds it to the memories.",
   "Votre logiciel citait {n} fichiers, actes ou photos de famille. Choisissez le dossier où il les range, Parenthèse les ajoute aux souvenirs de chaque personne.": "Your software listed {n} files, records or family photos. Choose the folder where it keeps them, Parenthèse adds them to each person's memories.",
   "1 fichier retrouvé sur {k}.": "1 file found out of {k}.",
@@ -43,31 +38,25 @@ export default {
   "Seuls les fichiers cités par votre logiciel sont envoyés, vers votre arbre uniquement.": "Only the files listed by your software are sent, and only to your tree.",
   "Ou commencez par ces visages": "Or start with these faces",
   "Commencez par ces visages": "Start with these faces",
+  "Les demander à la famille": "Ask the family for them",
   "Envoi": "Sending",
   "Ajoutée": "Added",
   "1 photo ajoutée.": "1 photo added.",
   "{n} photos ajoutées.": "{n} photos added.",
-  "Vous pourrez en ajouter plus tard depuis chaque fiche.": "You can add more later from each profile.",
-  "Voir l'arbre": "See the tree",
+  'Voir l’arbre': "See the tree",
   "Session expirée, reconnectez-vous.": "Session expired, please sign in again.",
 
-  // Portrait vide sur l'arbre, au survol
   "photo": "photo",
 
-  // Paramètres de l'arbre
   "Ajouter des portraits": "Add portraits",
-  "Retrouver les photos de votre ancien logiciel, ou ajouter les premiers visages un par un.": "Bring back the photos from your old software, or add the first faces one by one.",
 
-  // Création de l'arbre, « J'ai déjà un arbre »
   "Point de départ": "Starting point",
   "Je pars de moi": "Start with me",
   "J'ai déjà un arbre": "I already have a tree",
   "Importez <em>votre arbre</em>": "Import <em>your tree</em>",
   "Choisir le fichier .ged": "Choose the .ged file",
   "Cliquez pour en choisir un autre": "Click to choose another one",
-  // Création de l'arbre, où trouver le fichier selon son logiciel
   "Votre arbre est sur": "Your tree is on",
-  "Parenthèse reprend les personnes, les liens et les dates de votre logiciel.": "Parenthèse brings in the people, links and dates from your software.",
   "Les photos restent sur {site}, vous les ajouterez ensuite.": "The photos stay on {site}, you will add them afterwards.",
   "Menu à côté du titre de l’arbre, « Exporter & Restaurer », puis « Exports et sauvegardes ».": "Open the menu next to your tree’s title, then the export and backup section.",
   "Choisissez votre arbre en ligne, au format GEDCOM.": "Choose your online tree, in GEDCOM format.",
@@ -83,16 +72,12 @@ export default {
   "FamilySearch n’exporte pas son arbre lui-même. Reliez-le à RootsMagic ou Ancestral Quest.": "FamilySearch does not export its tree itself. Link it to RootsMagic or Ancestral Quest.",
   "Exportez-le en GEDCOM depuis ce logiciel.": "Export it as GEDCOM from that software.",
   "Arbres familiaux, Exporter, puis GEDCOM.": "Family Trees, Export, then GEDCOM.",
-  "Pour les photos, mettez le .ged et leur dossier dans un zip.": "For the photos, put the .ged and their folder in a zip.",
   "Autre logiciel": "Other",
   "Cherchez « Exporter » puis « GEDCOM » dans le menu Fichier ou les réglages de l’arbre.": "Look for “Export” then “GEDCOM” in the File menu or the tree settings.",
   "Si vos photos sont dans un dossier, mettez-le dans un zip avec le .ged.": "If your photos are in a folder, put it in a zip with the .ged.",
   "Importer mon arbre": "Import my tree",
-  // Import d’un zip (GEDCOM et ses photos)
-  'Ajoute les personnes et les liens du fichier à cet arbre. Un fichier .ged, ou un zip qui contient le .ged et ses photos.': 'Adds the people and links from the file to this tree. A .ged file, or a zip with the .ged and its photos.',
   'Aucun fichier du zip ne correspond à ceux que votre logiciel citait. Choisissez le dossier où il les range.': 'No file in the zip matches the ones your software listed. Choose the folder where it keeps them.',
   'Choisir le fichier .ged ou le zip': 'Choose the .ged file or the zip',
-  'Exporté depuis votre logiciel. Un zip avec le .ged et ses photos fait tout en une fois.': 'Exported from your software. A zip with the .ged and its photos does it all at once.',
   'Ce zip est protégé par un mot de passe. Refaites-le sans mot de passe, puis réessayez.': 'This zip is password protected. Make it again without a password, then try again.',
   'Ce zip est trop gros pour être lu ici (plus de 4 Go). Importez le fichier .ged seul, puis ajoutez les photos depuis leur dossier.': 'This zip is too large to read here (over 4 GB). Import the .ged file alone, then add the photos from their folder.',
   'Ce zip ne contient pas de fichier .ged. Il faut l’export GEDCOM de votre logiciel, avec ses photos à côté.': 'This zip has no .ged file. It needs the GEDCOM export from your software, with its photos alongside.',
@@ -104,4 +89,25 @@ export default {
   'Votre zip contient le fichier .ged et les photos ou actes qu’il cite. Parenthèse les a retrouvés, il ne reste qu’à les ajouter. Les portraits vont sur chaque fiche, le reste rejoint les souvenirs.': 'Your zip holds the .ged file and the photos or records it lists. Parenthèse found them, you only need to add them. Portraits go on each profile, the rest joins the memories.',
   '1 autre fichier, un acte ou une photo de famille': '1 other file, a record or a family photo',
   '{n} autres fichiers, actes ou photos de famille': '{n} other files, records or family photos',
+  "Vous les ajouterez ensuite.": "You will add them afterwards.",
+  "Geneanet donne les médias dans un zip à part, sans lien avec les fiches.": "Geneanet gives the media in a separate zip, not linked to the profiles.",
+  "Fichier, Exporter, puis GEDCOM.": "File, Export, then GEDCOM.",
+  "Arbre, « Gérer arbres », puis « Exporter vers GEDCOM », en incluant les photos.": "Family tree, “Manage trees”, then “Export to GEDCOM”, including the photos.",
+  "Ouvrez ce fichier dans Family Tree Builder, le logiciel gratuit de MyHeritage : il télécharge les photos.": "Open this file in Family Tree Builder, MyHeritage’s free software: it downloads the photos.",
+  "Exportez-le en GEDCOM, avec le sous-dossier des photos.": "Export it to GEDCOM, with the photos subfolder.",
+  "Ancestry bloque la copie de ses photos par d’autres services. Enregistrez-les une par une depuis sa galerie, puis ajoutez-les ici.": "Ancestry blocks other services from copying its photos. Save them one by one from its gallery, then add them here.",
+  "FamilySearch n’exporte pas les photos.": "FamilySearch does not export photos.",
+  "Mettez le .ged et le dossier des photos dans un zip.": "Put the .ged and the photos folder in a zip.",
+  "Vos photos": "Your photos",
+  "Sans les photos": "Without the photos",
+  "Avec les photos": "With the photos",
+  "1 photo est restée sur {site}": "1 photo stayed on {site}",
+  "{n} photos sont restées sur {site}": "{n} photos stayed on {site}",
+  "1 photo est restée en ligne": "1 photo stayed online",
+  "{n} photos sont restées en ligne": "{n} photos stayed online",
+  "Rien n’est perdu, elle reste dans votre arbre d’origine.": "Nothing is lost, it stays in your original tree.",
+  "Elles concernent 1 personne. Rien n’est perdu, elles restent dans votre arbre d’origine.": "They belong to 1 person. Nothing is lost, they stay in your original tree.",
+  "Elles concernent {n} personnes. Rien n’est perdu, elles restent dans votre arbre d’origine.": "They belong to {n} people. Nothing is lost, they stay in your original tree.",
+  "Comment la récupérer": "How to get it back",
+  "Comment les récupérer": "How to get them back",
 }

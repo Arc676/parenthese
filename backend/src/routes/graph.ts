@@ -1,6 +1,7 @@
 import type { FastifyInstance, FastifyPluginAsync, FastifyRequest } from 'fastify'
 import { z } from 'zod'
 
+import { actorAskId, discreetIds, isDiscreet, revealedByAsk, treeLivingDiscreet, withoutRevealed } from '../lib/family-view.js'
 import { signMediaToken } from '../lib/tree-access.js'
 import { portraitShapeOf } from '../lib/tree-display.js'
 import { TREE_VISUAL_SELECT, treeImageOf } from '../lib/tree-visual.js'
@@ -12,7 +13,7 @@ const treeIdParamSchema = z.object({
 })
 
 type ReadAccess =
-  | { ok: true; rootPersonId: string | null; visitKind: VisitAccessKind }
+  | { ok: true; rootPersonId: string | null; visitKind: VisitAccessKind; manager: boolean }
   | { ok: false; status: number; error: string }
 
 // Qui peut lire un arbre : un accès par mot de passe de cet arbre, un membre, ou un compte avec qui il est
@@ -20,6 +21,7 @@ type ReadAccess =
 async function resolveReadAccess(app: FastifyInstance, actor: FastifyRequest['actor'], treeId: string): Promise<ReadAccess> {
   let rootPersonId: string | null = null
   let visitKind: VisitAccessKind = 'share'
+  let manager = false
   if (!actor) {
     return { ok: false, status: 401, error: 'authentication_required' }
   }
@@ -68,6 +70,7 @@ async function resolveReadAccess(app: FastifyInstance, actor: FastifyRequest['ac
     if (membership && !membership.tree.deletedAt) {
       rootPersonId = membership.tree.rootPersonId
       visitKind = 'member'
+      manager = membership.role === 'owner' || membership.role === 'admin'
     } else {
       const shared = await app.prisma.userTreeAccess.findUnique({
         where: {
@@ -95,7 +98,7 @@ async function resolveReadAccess(app: FastifyInstance, actor: FastifyRequest['ac
     }
   }
 
-  return { ok: true, rootPersonId, visitKind }
+  return { ok: true, rootPersonId, visitKind, manager }
 }
 
 export const graphRoutes: FastifyPluginAsync = async (app) => {
@@ -107,6 +110,7 @@ export const graphRoutes: FastifyPluginAsync = async (app) => {
 
     const treeId = params.data.id
     const actor = request.actor
+    const asFamily = z.object({ as: z.literal('family').optional() }).safeParse(request.query).data?.as === 'family'
     let rootPersonId: string | null = null
     let visitKind: VisitAccessKind = 'share'
 
@@ -165,25 +169,30 @@ export const graphRoutes: FastifyPluginAsync = async (app) => {
       }),
       app.prisma.treeSettings.findUnique({
         where: { treeId },
-        select: { surnameUppercase: true, portraitShape: true },
+        select: { surnameUppercase: true, surnameShown: true, portraitShape: true, livingDiscreet: true, livingAskedAt: true },
       }),
       app.prisma.tree.findUnique({ where: { id: treeId }, select: { id: true, owner: { select: { firstName: true } }, ...TREE_VISUAL_SELECT } }),
     ])
 
-    const graph = buildGraphPayload(treeId, persons, unions, links, medias, annotations, mediaPeople)
+    const livingDiscreet = Boolean(settings?.livingDiscreet)
+    const graph = buildGraphPayload(treeId, persons, unions, links, medias, annotations, mediaPeople, {
+      discreet: withoutRevealed(discreetIds(persons, livingDiscreet), await revealedByAsk(app, treeId, actorAskId(actor))),
+      masked: !access.manager || asFamily,
+    })
 
     return reply.send({
       treeId,
       rootPersonId,
       graph,
       // Réglages d'affichage choisis par les gestionnaires, les mêmes pour tous ceux qui ouvrent l'arbre
-      display: { surnameUppercase: Boolean(settings?.surnameUppercase), portraitShape: portraitShapeOf(settings?.portraitShape) },
+      display: { surnameUppercase: Boolean(settings?.surnameUppercase), surnameShown: Boolean(settings?.surnameShown), portraitShape: portraitShapeOf(settings?.portraitShape) },
       // Prénom de la personne qui gère l'arbre, jamais son adresse : « Lucie les verra » après un envoi de la famille
       ownerFirstName: owner?.owner?.firstName?.trim() || null,
       // Visuel de l'arbre (icône ou photo, sinon la lettre) : l'onglet du navigateur le reprend
       visual: owner ? { icon: owner.imagePath ? null : owner.icon, image: treeImageOf(owner) } : null,
       // Pour l'adresse des images (<img src> n'envoie pas la session) : lecture des médias de cet arbre seulement
       mediaToken: signMediaToken(app, treeId, actor),
+      livingPrivacy: access.manager ? { discreetByDefault: livingDiscreet, proposed: livingDiscreet || Boolean(settings?.livingAskedAt) } : null,
     })
   })
 
@@ -204,11 +213,16 @@ export const graphRoutes: FastifyPluginAsync = async (app) => {
       where: { id: personId, treeId, deletedAt: null },
       select: {
         id: true, birthDatePrecision: true, birthDateEnd: true, deathDatePrecision: true, deathDateEnd: true,
-        deathPlace: true, nickname: true,
+        deathPlace: true, nickname: true, birthDate: true, deathDate: true, isDeceased: true, familyView: true,
       },
     })
     if (!person) {
       return reply.code(404).send({ error: 'person_not_found' })
+    }
+    const livingDiscreet = access.manager ? false : await treeLivingDiscreet(app, treeId)
+    const revealed = await revealedByAsk(app, treeId, actorAskId(request.actor))
+    if (!access.manager && isDiscreet(person, livingDiscreet) && !revealed.has(person.id)) {
+      return reply.code(403).send({ error: 'person_discreet' })
     }
 
     const unions = await app.prisma.union.findMany({
@@ -216,7 +230,16 @@ export const graphRoutes: FastifyPluginAsync = async (app) => {
       select: { id: true, partner1PersonId: true, partner2PersonId: true, startDate: true, startPlace: true, startDatePrecision: true, endDate: true },
       orderBy: [{ displayOrder: 'asc' }, { createdAt: 'asc' }],
     })
-    const unionIds = unions.map((union) => union.id)
+    const partnerIds = unions.map((union) => (union.partner1PersonId === personId ? union.partner2PersonId : union.partner1PersonId)).filter((id): id is string => Boolean(id))
+    const hiddenPartners = access.manager || partnerIds.length === 0
+      ? new Set<string>()
+      : withoutRevealed(discreetIds(await app.prisma.person.findMany({
+        where: { id: { in: partnerIds }, treeId, deletedAt: null },
+        select: { id: true, birthDate: true, deathDate: true, isDeceased: true, familyView: true },
+      }), livingDiscreet), revealed)
+    const partnerOf = (union: (typeof unions)[number]) => (union.partner1PersonId === personId ? union.partner2PersonId : union.partner1PersonId)
+    const hiddenUnionIds = new Set(unions.filter((union) => hiddenPartners.has(partnerOf(union) ?? '')).map((union) => union.id))
+    const unionIds = unions.map((union) => union.id).filter((id) => !hiddenUnionIds.has(id))
     const events = await app.prisma.lifeEvent.findMany({
       where: { treeId, deletedAt: null, status: 'approved', OR: [{ personId }, ...(unionIds.length ? [{ unionId: { in: unionIds } }] : [])] },
       select: {
@@ -250,14 +273,17 @@ export const graphRoutes: FastifyPluginAsync = async (app) => {
         deathPlace: person.deathPlace,
         nickname: person.nickname,
       },
-      unions: unions.map((union) => ({
-        id: union.id,
-        partnerId: union.partner1PersonId === personId ? union.partner2PersonId : union.partner1PersonId,
-        startDate: day(union.startDate),
-        startPlace: union.startPlace,
-        startDatePrecision: union.startDatePrecision,
-        endDate: day(union.endDate),
-      })),
+      unions: unions.map((union) => {
+        const hidden = hiddenUnionIds.has(union.id)
+        return {
+          id: union.id,
+          partnerId: partnerOf(union),
+          startDate: hidden ? null : day(union.startDate),
+          startPlace: hidden ? null : union.startPlace,
+          startDatePrecision: hidden ? null : union.startDatePrecision,
+          endDate: hidden ? null : day(union.endDate),
+        }
+      }),
       // L'ancienne colonne mediaId est reprise par media_items.lifeEventId (migration du 17/10)
       events: events.map(({ mediaId: _legacy, ...event }) => ({
         ...event,

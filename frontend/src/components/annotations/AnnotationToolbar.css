@@ -1,17 +1,16 @@
 .annotation-toolbar {
   position: fixed;
-  right: 20px;
+  right: var(--pz-space-20);
   top: 50%;
   transform: translateY(-50%);
   z-index: 1050;
   display: flex;
   flex-direction: row-reverse;
   align-items: flex-start;
-  gap: 8px;
+  gap: var(--pz-space-8);
   pointer-events: auto;
 }
 
-/* Let mouse events pass through to canvas during drag */
 .annotation-toolbar--dragging {
   pointer-events: none;
 }
@@ -19,42 +18,40 @@
 .annotation-toolbar__tools {
   display: flex;
   flex-direction: column;
-  gap: 4px;
-  padding: 8px 6px;
-  border-radius: 16px;
-  background: rgba(255, 255, 255, 0.95);
+  gap: var(--pz-space-4);
+  padding: var(--pz-space-8);
+  border-radius: var(--pz-radius-card);
+  background: color-mix(in srgb, var(--pz-surface) 95%, transparent);
   backdrop-filter: blur(24px);
   -webkit-backdrop-filter: blur(24px);
-  border: 1px solid rgba(147, 64, 42, 0.18);
-  box-shadow: 0 8px 32px rgba(42, 38, 34, 0.15);
+  border: 1px solid color-mix(in srgb, var(--pz-a700) 18%, transparent);
 }
 
 .annotation-toolbar__btn {
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 40px;
-  height: 40px;
+  width: var(--pz-control-height-compact);
+  height: var(--pz-control-height-compact);
   border: none;
-  border-radius: 10px;
+  border-radius: var(--pz-radius-control);
   background: transparent;
   cursor: pointer;
   transition: all 0.15s ease;
-  color: #2A2622;
+  color: var(--pz-ink);
 }
 
 .annotation-toolbar__btn:hover:not(:disabled) {
-  background: rgba(147, 64, 42, 0.1);
+  background: color-mix(in srgb, var(--pz-a700) 10%, transparent);
 }
 
 .annotation-toolbar__btn--active {
-  background: #2a2622;
-  color: #ffffff;
-  box-shadow: 0 2px 8px rgba(147, 64, 42, 0.3);
+  background: var(--pz-ink);
+  color: var(--pz-surface);
 }
 
 .annotation-toolbar__btn--active:hover:not(:disabled) {
-  background: linear-gradient(135deg, #93402a, #3d3731);
+  background: linear-gradient(135deg, var(--pz-a700), var(--pz-ink-hover));
 }
 
 .annotation-toolbar__btn--delete:disabled {
@@ -63,8 +60,8 @@
 }
 
 .annotation-toolbar__btn--delete:not(:disabled):hover {
-  background: rgba(192, 57, 43, 0.1);
-  color: #C0392B;
+  background: color-mix(in srgb, var(--pz-danger) 10%, transparent);
+  color: var(--pz-danger);
 }
 
 .annotation-toolbar__btn svg {
@@ -72,41 +69,37 @@
   transition: all 0.2s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-/* Drag target: subtle hint that trash is available */
 .annotation-toolbar__btn--drag-target {
   opacity: 1 !important;
   cursor: default;
-  color: #C0392B;
-  background: rgba(192, 57, 43, 0.05);
+  color: var(--pz-danger);
+  background: color-mix(in srgb, var(--pz-danger) 5%, transparent);
   transition: all 0.25s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-/* Drag over: confirm drop zone */
 .annotation-toolbar__btn--drag-over {
   opacity: 1 !important;
-  background: rgba(192, 57, 43, 0.14) !important;
-  color: #C0392B !important;
+  background: color-mix(in srgb, var(--pz-danger) 14%, transparent) !important;
+  color: var(--pz-danger) !important;
   transform: scale(1.15);
-  box-shadow: 0 0 0 3px rgba(192, 57, 43, 0.12);
+  outline: 3px solid color-mix(in srgb, var(--pz-danger) 12%, transparent);
   transition: all 0.15s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .annotation-toolbar__separator {
   width: 28px;
   height: 1px;
-  margin: 4px auto;
-  background: rgba(147, 64, 42, 0.2);
+  margin: var(--pz-space-4) auto;
+  background: color-mix(in srgb, var(--pz-a700) 20%, transparent);
 }
 
-/* Sub-panel (options) */
 .annotation-toolbar__panel {
-  padding: 12px;
-  border-radius: 14px;
-  background: rgba(255, 255, 255, 0.96);
+  padding: var(--pz-space-12);
+  border-radius: var(--pz-radius-card);
+  background: color-mix(in srgb, var(--pz-surface) 96%, transparent);
   backdrop-filter: blur(24px);
   -webkit-backdrop-filter: blur(24px);
-  border: 1px solid rgba(147, 64, 42, 0.18);
-  box-shadow: 0 8px 32px rgba(42, 38, 34, 0.15);
+  border: 1px solid color-mix(in srgb, var(--pz-a700) 18%, transparent);
   min-width: 180px;
   animation: annotation-panel-in 0.18s cubic-bezier(0.22, 1, 0.36, 1);
 }
@@ -122,7 +115,6 @@
   }
 }
 
-/* Mobile: hidden — annotation tools are integrated into ContextualNavbar */
 @media (max-width: 768px) {
   .annotation-toolbar {
     display: none;

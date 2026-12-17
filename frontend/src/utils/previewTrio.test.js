@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { EXAMPLE_TRIO, pickPreviewTrio, previewFamilies } from './previewTrio.js'
+import { EXAMPLE_TRIO, pickPreviewTrio } from './previewTrio.js'
 
 // Aperçu de l'Affichage (Patch, 23/11) : un couple et leur enfant pris dans l'arbre, sinon un exemple sans photo
 const person = (id, extra = {}) => ({ id, firstName: `P${id}`, lastName: 'Aaa', ...extra })
@@ -36,13 +36,5 @@ describe('le trio de l aperçu des réglages d affichage', () => {
     expect(pickPreviewTrio({ persons: [person(1)] })).toBe(EXAMPLE_TRIO)
     expect(pickPreviewTrio()).toBe(EXAMPLE_TRIO)
     expect([EXAMPLE_TRIO.left, EXAMPLE_TRIO.right, EXAMPLE_TRIO.child].some((p) => p.photo)).toBe(false)
-  })
-
-  it('nomme les onglets : la famille de l enfant, puis celle de l autre parent', () => {
-    expect(previewFamilies(EXAMPLE_TRIO)).toEqual(['Durand', 'Martin'])
-    const same = { left: person(1), right: person(2), child: person(3) }
-    expect(previewFamilies(same)).toEqual(['Aaa', ''])
-    const born = { left: person(1), right: person(2, { birthName: 'Bbb' }), child: person(3) }
-    expect(previewFamilies(born)).toEqual(['Aaa', 'Bbb'])
   })
 })

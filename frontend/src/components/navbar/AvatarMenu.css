@@ -1,19 +1,18 @@
-/* Menu du compte : contenu propre, la coque (popover ou feuille) vit dans NavMenu.css */
 .navm-head {
-  min-height: 60px;
-  padding: 10px;
-  border-radius: 12px;
+  min-height: var(--pz-row-height);
+  padding: var(--pz-space-12);
+  border-radius: var(--pz-radius-card);
 }
 .navm-head strong {
   display: block;
-  font: 400 18px/1.2 var(--pz-serif);
+  font: 400 var(--pz-text-name)/1.2 var(--pz-serif);
   color: var(--pz-ink);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 .navm-head small {
-  font: 400 12.5px var(--pz-sans);
+  font: 400 var(--pz-text-meta) var(--pz-sans);
   color: var(--pz-muted);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -25,12 +24,11 @@
   flex: none;
   display: grid;
   place-items: center;
-  border-radius: 50%;
+  border-radius: var(--pz-radius-round);
   background: var(--pz-a100);
   color: var(--pz-a700);
-  font: 400 19px/1 var(--pz-serif);
+  font: 400 var(--pz-text-heading)/1 var(--pz-serif);
 }
-/* Une personne de l'arbre (#244) : sa photo ou la silhouette, rognées au rond */
 .navm-head-mono--portrait { overflow: hidden; background: var(--pz-line-soft); }
 .navm-chevron { color: var(--pz-faint); flex: none; }
 
@@ -39,17 +37,15 @@
   height: 26px;
   display: grid;
   place-items: center;
-  border-radius: 8px;
+  border-radius: var(--pz-radius-control);
   background: var(--pz-a100);
   color: var(--pz-a700);
-  font: 400 14px/1 var(--pz-serif);
+  font: 400 var(--pz-text-meta)/1 var(--pz-serif);
 }
 .navm-check { color: var(--pz-a700); }
 .navm-current { cursor: default; }
 .navm-current:hover { background: transparent !important; }
-/* Arbre en cours : désactivé pour le clavier et le clic, mais texte à sa couleur normale (pas la mise en retrait de .navm-item:disabled) */
 .navm-item.navm-current:disabled { opacity: 1; cursor: default; color: var(--pz-ink); }
 
-/* Arbre avec une icône choisie : l'emoji seul, sans la pastille de couleur de la lettre */
-.navm-tree-mono--emoji { background: transparent; font-size: 17px; line-height: 1; }
+.navm-tree-mono--emoji { background: transparent; font-size: var(--pz-text-name); line-height: 1; }
 .navm-tree-mono--photo { background: transparent; overflow: hidden; }

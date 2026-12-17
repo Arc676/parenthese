@@ -1,7 +1,7 @@
 import type { FastifyInstance } from 'fastify'
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 
-// Prénom du compte : renvoyé à l'inscription, à la connexion et sur /me.
+// Prénom du compte : renvoyé à l'inscription, à la connexion et sur /me, modifiable depuis le compte.
 const { prismaMock } = vi.hoisted(() => ({
   prismaMock: {
     // Sessions fermées (lib/token-revocation.ts), rechargées au démarrage
@@ -13,6 +13,7 @@ const { prismaMock } = vi.hoisted(() => ({
     user: {
       findUnique: vi.fn(),
       create: vi.fn(),
+      update: vi.fn(),
       count: vi.fn(),
     },
     $disconnect: vi.fn(),
@@ -120,6 +121,37 @@ describe('prénom du compte', () => {
     expect(me.json().user).toEqual({ id: 'user-1', email: 'anais@example.com', firstName: 'Anaïs', hasPassword: true, oidcLinked: false, provisional: false })
 
     const anonymous = await app.inject({ method: 'GET', url: '/auth/me' })
+    expect(anonymous.statusCode).toBe(401)
+  })
+
+  it('le prénom se change depuis le compte, sans espaces autour, jamais vide', async () => {
+    const { hashPassword } = await import('../src/lib/auth.js')
+    prismaMock.user.findUnique.mockResolvedValue({
+      id: 'user-1',
+      email: 'anais@example.com',
+      firstName: 'Anne',
+      passwordHash: await hashPassword('securepass123'),
+    })
+    const login = await app.inject({
+      method: 'POST',
+      url: '/auth/login',
+      payload: { email: 'anais@example.com', password: 'securepass123' },
+    })
+    const headers = { authorization: `Bearer ${login.json().token}` }
+    prismaMock.user.update.mockResolvedValue({ firstName: 'Anaïs' })
+
+    const renamed = await app.inject({ method: 'PATCH', url: '/auth/me', headers, payload: { firstName: '  Anaïs ' } })
+    expect(renamed.statusCode).toBe(200)
+    expect(renamed.json().user).toEqual({ firstName: 'Anaïs' })
+    expect(prismaMock.user.update).toHaveBeenCalledWith(expect.objectContaining({ where: { id: 'user-1' }, data: { firstName: 'Anaïs' } }))
+
+    const empty = await app.inject({ method: 'PATCH', url: '/auth/me', headers, payload: { firstName: '   ' } })
+    expect(empty.statusCode).toBe(400)
+    const tooLong = await app.inject({ method: 'PATCH', url: '/auth/me', headers, payload: { firstName: 'a'.repeat(61) } })
+    expect(tooLong.statusCode).toBe(400)
+    expect(prismaMock.user.update).toHaveBeenCalledTimes(1)
+
+    const anonymous = await app.inject({ method: 'PATCH', url: '/auth/me', payload: { firstName: 'Anaïs' } })
     expect(anonymous.statusCode).toBe(401)
   })
 })

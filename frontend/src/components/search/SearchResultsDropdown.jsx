@@ -2,30 +2,20 @@ import './SearchResultsDropdown.css'
 import PersonName from '../PersonName.jsx'
 import { t } from '../../i18n/index.js'
 import PortraitThumb from '../PortraitThumb.jsx'
+import { getParents } from '../../data/mockData'
+import { candidateLine } from '../../utils/candidateLine.js'
 
-// Raison du match renvoyée par usePersonSearch (valeur française), traduite à l'affichage
 const REASON_LABELS = {
   Nom: t('Nom'),
   'Nom de naissance': t('Nom de naissance'),
   Surnom: t('Surnom'),
-  Profession: t('Profession'),
+  Métier: t('Métier'),
   Lieu: t('Lieu'),
   Date: t('Date'),
   Contenu: t('Contenu'),
   'À vérifier': t('À vérifier'),
 }
 
-/**
- * Dropdown de résultats de recherche
- * Affiche jusqu'à 10 résultats triés par score
- *
- * @param {Object} props
- * @param {Array} props.results - Résultats [{person, score, reason}]
- * @param {string} props.query - Requête de recherche
- * @param {Function} props.onResultClick - Handler clic résultat
- * @param {Function} props.onResultHover - Handler hover résultat
- * @param {Function} props.onResultHoverEnd - Handler fin hover
- */
 function SearchResultsDropdown({
   results = [],
   query = '',
@@ -33,7 +23,6 @@ function SearchResultsDropdown({
   onResultHover,
   onResultHoverEnd,
 }) {
-  // Limiter à 10 résultats affichés
   const displayedResults = results.slice(0, 10)
 
   if (displayedResults.length === 0) {
@@ -49,41 +38,42 @@ function SearchResultsDropdown({
   return (
     <div className="search-results-dropdown">
       <div className="search-results-list">
-        {displayedResults.map(({ person, reason, matchDetail }) => (
-          <button
-            key={person.id}
-            type="button"
-            className="search-result-item"
-            onClick={() => onResultClick?.(person)}
-            onMouseEnter={() => onResultHover?.(person)}
-            onMouseLeave={() => onResultHoverEnd?.()}
-          >
-            {/* Photo miniature */}
-            <div className="search-result-thumb">
-              {person.photo ? (
-                <PortraitThumb src={person.photo} crop={person.avatarCrop} />
-              ) : (
-                <div className="search-result-initials">
-                  {person.firstName?.[0] || '?'}
-                </div>
-              )}
-            </div>
-
-            {/* Info personne */}
-            <div className="search-result-info">
-              <div className="search-result-name">
-                <PersonName person={person} lastClassName="search-result-lastname" />
-              </div>
-              <div className="search-result-meta">
-                {person.birthYear && <span className="search-result-year">{person.birthYear}{person.deathYear ? `–${person.deathYear}` : ''}</span>}
-                {reason && reason.toLowerCase() !== 'nom' && <span className="search-result-badge">{REASON_LABELS[reason] || reason}</span>}
-                {matchDetail && matchDetail !== `${person.firstName} ${person.lastName}` && (
-                  <span className="search-result-match-detail">{matchDetail}</span>
+        {displayedResults.map(({ person, reason, matchDetail }) => {
+          const line = candidateLine(person, getParents(person.id))
+          return (
+            <button
+              key={person.id}
+              type="button"
+              className="search-result-item"
+              onClick={() => onResultClick?.(person)}
+              onMouseEnter={() => onResultHover?.(person)}
+              onMouseLeave={() => onResultHoverEnd?.()}
+            >
+              <div className="search-result-thumb">
+                {person.photo ? (
+                  <PortraitThumb src={person.photo} crop={person.avatarCrop} />
+                ) : (
+                  <div className="search-result-initials">
+                    {person.firstName?.[0] || '?'}
+                  </div>
                 )}
               </div>
-            </div>
-          </button>
-        ))}
+
+              <div className="search-result-info">
+                <div className="search-result-name">
+                  <PersonName person={person} tree lastClassName="search-result-lastname" />
+                </div>
+                <div className="search-result-meta">
+                  {line && <span className="search-result-line">{line}</span>}
+                  {reason && reason.toLowerCase() !== 'nom' && <span className="search-result-badge">{REASON_LABELS[reason] || reason}</span>}
+                  {matchDetail && matchDetail !== `${person.firstName} ${person.lastName}` && (
+                    <span className="search-result-match-detail">{matchDetail}</span>
+                  )}
+                </div>
+              </div>
+            </button>
+          )
+        })}
       </div>
 
       {results.length > 10 && (

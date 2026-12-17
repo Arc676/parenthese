@@ -1,4 +1,4 @@
-import { Check, ChevronRight, Globe, HelpCircle, LogIn, LogOut, Plus, Settings, Share2, User, UserPlus } from 'lucide-react'
+import { Check, ChevronRight, Globe, HelpCircle, Inbox, Lock, LogIn, LogOut, Plus, Settings, User, UserPlus } from 'lucide-react'
 import { t } from '../../i18n/index.js'
 import LanguageSwitch from './LanguageSwitch'
 import { NavMenu, NavMenuGroup, NavMenuItem, NavMenuSep } from './NavMenu'
@@ -9,10 +9,6 @@ import TreeMark from '../TreeMark.jsx'
 
 const ICON = { size: 18, strokeWidth: 2, 'aria-hidden': true }
 
-/**
- * Menu du rond de compte. Connecté : identité, propositions à relire, arbres, paramètres, aide, langue, déconnexion.
- * Sans compte : se connecter, créer son arbre, aide, langue.
- */
 function AvatarMenu({
   phone = false,
   triggerRef,
@@ -30,12 +26,12 @@ function AvatarMenu({
   isOwner = false,
   pendingContributions = 0,
   onContributionsClick,
-  onShareClick,
   helpUrl = '',
   onAccountClick,
   onSelectTree,
   onCreateTree,
   onSettings,
+  onWhoSees,
   onLogin,
   onRegister,
   onLogout,
@@ -94,7 +90,7 @@ function AvatarMenu({
 
       {isOwner && onContributionsClick && pendingContributions > 0 && (
         <NavMenuItem
-          icon={<Share2 {...ICON} />}
+          icon={<Inbox {...ICON} />}
           label={t('Propositions à relire')}
           onSelect={() => { onClose(); onContributionsClick() }}
           right={<span className="navm-badge">{pendingContributions > 99 ? '99+' : pendingContributions}</span>}
@@ -130,12 +126,11 @@ function AvatarMenu({
         {!provisional && <NavMenuItem icon={<Plus {...ICON} />} label={t('Créer un nouvel arbre')} onSelect={() => { onClose(); onCreateTree?.() }} />}
       </NavMenuGroup>
 
-      {isOwner && onShareClick && (
-        <NavMenuItem icon={<Share2 {...ICON} />} label={t("Partager l'arbre")} onSelect={() => { onClose(); onShareClick() }} />
-      )}
-
       {isOwner && (
-        <NavMenuItem icon={<Settings {...ICON} />} label={t("Paramètres de l'arbre")} onSelect={() => { onClose(); onSettings?.() }} />
+        <>
+          <NavMenuItem icon={<Settings {...ICON} />} label={t("Paramètres de l'arbre")} onSelect={() => { onClose(); onSettings?.() }} />
+          {onWhoSees && <NavMenuItem icon={<Lock {...ICON} />} label={t('Qui voit cet arbre')} onSelect={() => { onClose(); onWhoSees() }} />}
+        </>
       )}
 
       <NavMenuSep />

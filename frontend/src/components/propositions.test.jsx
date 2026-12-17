@@ -2,6 +2,7 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
 import PersonCard from './PersonCard.jsx'
 import ProposalCard, { ProposalBanner } from './ProposalCard.jsx'
+import ContributionPanel from './ContributionPanel.jsx'
 import { findLikelyDuplicates } from '../utils/duplicates.js'
 import { summarizeChanges } from '../utils/proposalSummary.js'
 
@@ -34,6 +35,29 @@ describe('carte d’une proposition', () => {
     expect(html).toContain('Lille')
     expect(html).toContain('1950')
     expect(html).toContain('Accepter')
+  })
+
+  it('une photo et un moment proposés ont leur bandeau, comme un champ', () => {
+    const photo = renderToStaticMarkup(<ProposalBanner treeId="t1" patch={{ fields: {}, media: [{ id: 'm1', type: 'photo', caption: 'Au bal' }], moments: [], ghost: { source: 'pending', label: 'Cousine' } }} review={review} />)
+    expect(photo).toContain('Photo')
+    expect(photo).toContain('Au bal')
+    expect(photo).toContain('/trees/t1/media/m1')
+    expect(photo).toContain('Accepter')
+    const moment = renderToStaticMarkup(<ProposalBanner patch={{ fields: {}, media: [], moments: [{ id: 'e1', title: 'Mariage', date: '1975-06-01', place: 'Lille' }], ghost: { source: 'pending' } }} />)
+    expect(moment).toContain('Moment')
+    expect(moment).toContain('Mariage · 1975 · Lille')
+    const typed = renderToStaticMarkup(<ProposalBanner patch={{ fields: {}, media: [], moments: [{ type: 'residence', title: 'residence', date: '1985-01-01' }], ghost: { source: 'pending' } }} />)
+    expect(typed).toContain('Résidence · 1985')
+  })
+
+  it('une proposition de champ nomme la personne et ce qui change dans « Propositions à relire »', () => {
+    const sessions = [{
+      id: 's1', status: 'pending', createdAt: '2026-12-04T10:00:00Z', submittedByLabel: 'Cousine', title: 'Contribution de Cousine · 4 déc.',
+      changes: [{ id: 'c1', entityType: 'person', action: 'update', entityId: 'p1', beforeJson: { firstName: 'Jacques', lastName: 'Moreau', birthPlace: null }, afterJson: { birthPlace: 'Lille', profession: 'Facteur' } }],
+    }]
+    const html = renderToStaticMarkup(<ContributionPanel visible treeId="t1" canModerate sessions={sessions} onClose={noop} />)
+    expect(html).toMatch(/Jacques Moreau\s:\sLieu de naissance, Métier/)
+    expect(html).toContain('1 modification')
   })
 
   it('le résumé compte ce que contient la proposition', () => {

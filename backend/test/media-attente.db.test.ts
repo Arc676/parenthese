@@ -62,7 +62,7 @@ describe.skipIf(!TEST_DB)('souvenir en attente, vraie base', () => {
     const tree = await call('POST', '/trees', owner.token, { name: 'Arbre de démo', slug: `attente-${run}`, visitorPassword: 'partage-demo-1', contributorPassword: 'partage-demo-1' })
     expect(tree.status).toBe(201)
     treeId = tree.body.tree?.id ?? tree.body.id
-    const person = await call('POST', `/trees/${treeId}/persons`, owner.token, { firstName: 'Odette', lastName: 'Duval' })
+    const person = await call('POST', `/trees/${treeId}/persons`, owner.token, { firstName: 'Odette', lastName: 'Duval', isDeceased: true })
     expect(person.status).toBe(201)
     personId = person.body.person?.id ?? person.body.id
     // Deux comptes de la famille, rattachés par le mot de passe de partage, et le lien de partage seul
@@ -138,7 +138,7 @@ describe.skipIf(!TEST_DB)('souvenir en attente, vraie base', () => {
 
   // La personne de la photo est supprimée avant la relecture : la photo est écartée, la relecture aboutit
   it('une photo dont la personne a été supprimée entre-temps est écartée sans bloquer la relecture', async () => {
-    const added = await call('POST', `/trees/${treeId}/persons`, owner.token, { firstName: 'Lucien', lastName: 'Duval' })
+    const added = await call('POST', `/trees/${treeId}/persons`, owner.token, { firstName: 'Lucien', lastName: 'Duval', isDeceased: true })
     expect(added.status).toBe(201)
     const lucienId = added.body.person?.id ?? added.body.id
     const sent = await call('POST', `/trees/${treeId}/persons/${lucienId}/media`, member.token, {

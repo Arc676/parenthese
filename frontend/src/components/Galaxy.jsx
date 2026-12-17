@@ -1,185 +1,163 @@
-import { surnameLabel } from '../utils/personName.js'
 import { memo, useEffect, useImperativeHandle, useRef, useState, useCallback } from 'react'
 import { getPersonMedias, getParents, getChildren, getPersonUnions, persons as graphPersons, unions as graphUnions, filiations as graphFiliations } from '../data/mockData'
 import { PERSON_R, FLOAT_SPEED, FLOAT_AMPLITUDE, REPULSION_RADIUS, REPULSION_STRENGTH, MAX_ORBIT_MEDIAS, ENTRANCE_NODE_DURATION, ENTRANCE_CAMERA_DURATION, ENTRANCE_CAMERA_FROM_SCALE, ENTRANCE_REDUCED_DURATION, ENTRANCE_LINE_DELAY, ENTRANCE_LINE_DURATION, ENTRANCE_ORBIT_DELAY, ENTRANCE_ORBIT_DURATION, ENTRANCE_ORBIT_STAGGER, INIT_MAX_SCALE } from './galaxy/constants'
 import { easeOutCubic } from './galaxy/utils'
-import { generateNodeRandomData, coupleBarMeta, restoreCoupleBarMeta } from './galaxy/elkLayout'
-import { computeBlockLayout, familyTabsOf, lineToFamily, subgraphOf, takeRootLayout } from './galaxy/blockLayout'
+import { generateNodeRandomData, coupleBarMeta, restoreLayoutState } from './galaxy/elkLayout'
+import { planRedessin, threadReveal } from './galaxy/redessin'
+import { computeBlockLayout, subgraphOf } from './galaxy/blockLayout'
+import { centredView, closeFamily, familyIndex } from './galaxy/centredView'
+import { computeSentiers, revealOf, sentierAlpha, sentiersShownAt } from './galaxy/sentiers'
+import { layoutInBackground } from './galaxy/layoutClient'
+import { boxesOf } from './galaxy/viewLayout'
+import { downloadPlacement, placementSnapshot } from './galaxy/placementExport'
 import { hasGhosts, withGhosts } from '../utils/ghosts'
 
 import { findPathBFS } from './galaxy/pathfinding'
-import { drawBackground, drawCoupleLinks, drawFiliations, drawAnnotations, drawPathHighlight, drawNodes, drawRenvoiPills, nodeRadius, birthdayAnimating } from './galaxy/renderers'
+import { token } from './galaxy/colors.js'
+import { drawBackground, drawCoupleLinks, drawFiliations, drawAnnotations, drawPathHighlight, drawNodes, drawRenvoiPills, nodeRadius, birthdayAnimating, traversingSibships, hitSibship } from './galaxy/renderers'
 import { buildSiblingGroups, moveInOrder, pickSlot, rubberBand, springStep, isSettled, buildOrderPayload, filiationsWithOrder } from './galaxy/siblingReorder'
 import { annotations as annotationData, updateAnnotation as updateAnnotationInStore } from '../data/mockData'
 import { anchorLegacy, layoutCenters, placeAnnotations, readAnchor } from './annotations/anchor'
 import { useImageCache } from './galaxy/useImageCache'
 import { useGalaxyInteractions } from './galaxy/useGalaxyInteractions'
-import { t as tr } from '../i18n/index.js'
 import './Galaxy.css'
+import { ANNOT_STICKER_SIZE } from './annotations/palette.js'
 
-// Assez bas pour cadrer un grand arbre entier à l'ouverture
-// (le rendu à petite échelle reste bon marché grâce au niveau de détail selon le zoom)
 const MIN_SCALE = 0.12
+const SENTIER_APPEAR_MS = 500
 
-// Lissage exponentiel avec convergence exacte : renvoie la cible dès qu'on en est à moins de eps,
-// sinon les états lissés n'atteignent jamais leur cible et la scène se redessine sans fin.
+const SIB_DWELL_MS = 350
+
 function approach(prev, target, k, eps = 1e-3) {
   const next = prev + (target - prev) * k
   return Math.abs(target - next) < eps ? target : next
 }
 const MAX_SCALE = 3.2
-// Carte des familles : l'arbre s'efface entre ces deux échelles, les tuiles de familles apparaissent
-// Ouverture sur la personne de départ quand l'arbre entier serait illisible
-const FOCUS_MIN_READABLE_SCALE = 0.5
-// Prénoms à 12 px (13 px à l'échelle 1) : en dessous, ils restent dessinés mais ne se lisent plus
-const FOCUS_SCALE = 0.95
-// Sous 768 px, la réglette de zoom reste ouverte en bas à gauche (ZoomControl.css) : la personne de départ se
-// centre dans la largeur qu'elle laisse libre
+const READABLE_SCALE = 12 / 13
 const PHONE_SLIDER_BAND = 64
 
-// Réordonner une fratrie : seuil avant de soulever à la souris, appui long au doigt
+const TOP_BARS = '.centre-bar, .search-input-wrapper'
+
+function topBarsBottom() {
+  let bottom = 0
+  for (const el of document.querySelectorAll(TOP_BARS)) {
+    const r = el.getBoundingClientRect()
+    if (r.height) bottom = Math.max(bottom, r.bottom)
+  }
+  return bottom
+}
+
+function freeArea(width, height, card) {
+  const phone = width <= 768
+  const top = Math.max(phone ? 58 : 72, topBarsBottom() + 12)
+  return {
+    left: card && !phone ? card.offsetLeft + card.offsetWidth + 16 : phone ? PHONE_SLIDER_BAND : 24,
+    right: width - 24,
+    top,
+    bottom: card && phone ? Math.max(top + 80, card.offsetTop - 8) : height - 104,
+  }
+}
+
+function frameOf(nodes, centre, width, height, { card = null, maxScale = MAX_SCALE, minScale = READABLE_SCALE } = {}) {
+  const { left, right, top, bottom } = freeArea(width, height, card)
+  const x0 = Math.min(...nodes.map((n) => n.x)) - 24, x1 = Math.max(...nodes.map((n) => n.x + n.width)) + 24
+  const y0 = Math.min(...nodes.map((n) => n.y)) - 12, y1 = Math.max(...nodes.map((n) => n.y + n.height)) + 40
+  const fit = Math.min((right - left) / (x1 - x0), (bottom - top) / (y1 - y0))
+  const scale = Math.min(Math.max(maxScale, minScale), Math.max(minScale, fit))
+  const hx = (right - left) / 2 / scale, hy = (bottom - top) / 2 / scale
+  const px = centre.x + centre.width / 2, py = centre.y + centre.height / 2
+  const cx = x1 - x0 <= 2 * hx ? (x0 + x1) / 2 : px
+  const cy = y1 - y0 <= 2 * hy ? (y0 + y1) / 2 : Math.min(y1 - hy, Math.max(y0 + hy, py))
+  return { scale, x: (left + right) / 2 - cx * scale, y: (top + bottom) / 2 - cy * scale, fits: scale <= fit }
+}
+
+const personCard = () => document.querySelector('.person-card')
+
 const REORDER_MOUSE_THRESHOLD = 4
 const REORDER_TOUCH_SLOP = 8
 const REORDER_LONG_PRESS_MS = 320
-// Les frères et sœurs s'écartent sans rebond ; la personne lâchée se pose avec un léger rebond
 const SHIFT_SPRING = { stiffness: 560, dampingRatio: 0.92 }
 const DROP_SPRING = { stiffness: 480, dampingRatio: 0.72 }
 const centerX = (node) => node.x + node.width / 2
-// Recul de la caméra à l'ouverture : départ immédiat, long freinage (ease-out quint)
 const easeOutQuint = (t) => 1 - (1 - t) ** 5
+const easeInOutCubic = (t) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2)
+const transitionProgress = (tr, time) => (tr.start < 0 ? 0 : Math.min(1, (time - tr.start) / tr.duration))
 const prefersReducedMotion = () => typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
 
-// Barre des familles rangée comme l'arbre (Patch, 28/10, planche A variante 2 « le trait d'union ») : chaque
-// famille juste après celle par laquelle on y entre, la famille de départ en tête. Les onglets d'une même branche
-// (sous-arbre d'un enfant direct de la famille de départ) se serrent à 10 px, 16 px entre les branches ; un trait
-// relie deux voisins quand le second part du premier (jamais vers la famille de départ, sa place en tête suffit).
-// Le trait qui mène à l'onglet ouvert est terracotta, les autres couleur fil.
-function barTabs(tabs, activeKey) {
-  if (!tabs.length) return []
-  const root = tabs[0]
-  const kids = new Map()
-  for (const tb of tabs.slice(1)) { const pk = tabs.some((x) => x.key === tb.parentKey) ? tb.parentKey : root.key; if (!kids.has(pk)) kids.set(pk, []); kids.get(pk).push(tb) }
-  const order = []
-  const visit = (tb) => { order.push(tb); for (const c of kids.get(tb.key) || []) visit(c) }
-  visit(root)
-  for (const tb of tabs) if (!order.includes(tb)) order.push(tb)
-  const byKey = new Map(tabs.map((tb) => [tb.key, tb]))
-  const pathTo = (tb) => { const out = []; for (let t = tb; t; t = byKey.get(t.parentKey)) out.unshift(t.key); return out }
-  const branchOf = (tb) => { const p = pathTo(tb); return p[1] || p[0] }
-  const active = byKey.get(activeKey) || root
-  const lit = new Set(pathTo(active))
-  return order.map((tb, i) => {
-    const prev = order[i - 1]
-    const gap = i === 0 ? 0 : (prev !== root && branchOf(tb) === branchOf(prev) ? 10 : 16)
-    const trait = i > 0 && prev !== root && tb.parentKey === prev.key ? (lit.has(tb.key) ? 'on' : 'off') : null
-    return { tb, gap, trait }
-  })
-}
-
-const Galaxy = ({ onPersonSelect, onMediaSelect, selectedPersonId, searchHighlightIds = [], graphRevision = 0, annotationHandlers = null, transformReadRef = null, zoomApiRef = null, focusPersonId = null, assetRevision = 0, reorderEnabled = false, onReorderSiblings = null, familyTabs = true, fullNames = false, surnameUppercase = false, portraitShape = 'varied', annotationViewRef = null, onAnnotationsAnchored = null, selfPersonId = null, ghosts = null, initialFamilyKey = null, onFamilyChange = null }) => {
+const Galaxy = ({ onPersonSelect, onMediaSelect, selectedPersonId, selfPersonId = null, searchHighlightIds = [], graphRevision = 0, annotationHandlers = null, transformReadRef = null, zoomApiRef = null, focusPersonId = null, depth = Infinity, onRecentre = null, assetRevision = 0, reorderEnabled = false, onReorderSiblings = null, fullNames = false, surnameUppercase = false, portraitShape = 'varied', annotationViewRef = null, onAnnotationsAnchored = null, ghosts = null }) => {
   const canvasRef = useRef(null)
   const layoutDataRef = useRef(null)
-  // Onglets de familles (réglage `familyTabs`) : la liste des familles de l'arbre, calculée une fois par
-  // version du graphe et par personne de départ, et l'onglet ouvert. Un onglet est le sous-arbre d'une
-  // grande belle-famille, posé avec le conjoint charnière comme référence.
-  const [tabs, setTabs] = useState([])
-  const [activeKey, setActiveKey] = useState(focusPersonId != null ? String(focusPersonId) : null)
-  const tabsCacheRef = useRef({ rev: -1, start: undefined, tabs: [] })
-  // Liste des onglets calculée dans un worker (galaxy/familyTabsWorker.js) quand l'arbre affiché est celui de la
-  // famille de départ : il ne dépend pas de cette liste, il s'affiche tout de suite et la barre suit. Une demande
-  // en cours est abandonnée (worker arrêté) dès qu'une autre part ou qu'on calcule la liste sur place.
-  const tabsRequestRef = useRef(null) // { rev, start, worker }
-  const cancelTabsRequest = useCallback(() => {
-    tabsRequestRef.current?.worker.terminate()
-    tabsRequestRef.current = null
-  }, [])
-  useEffect(() => cancelTabsRequest, [cancelTabsRequest])
-  const pendingFocusRef = useRef(null) // personne cherchée dans un autre onglet, visée après le changement
-  const pendingFrameRef = useRef(null) // personnes à cadrer une fois l'arbre reposé (ajout de plusieurs prénoms)
-  // Lien d'un onglet (?famille=<charnière>) : ouvert dès que l'arbre et ses onglets sont connus, et de nouveau si
-  // la personne de départ arrive après (visiteur), tant qu'on n'a pas soi-même changé d'onglet
-  const linkFamilyRef = useRef(initialFamilyKey != null ? String(initialFamilyKey) : null)
-  const pendingFamilyRef = useRef(initialFamilyKey != null ? String(initialFamilyKey) : null)
-  // Famille du lien sans onglet dans ce navigateur (onglets coupés) : l'arbre entier s'ouvre sur sa charnière
-  const frameOnRef = useRef(null)
-  const onFamilyChangeRef = useRef(onFamilyChange)
-  useEffect(() => { onFamilyChangeRef.current = onFamilyChange }, [onFamilyChange])
-  const activeTabRef = useRef(null)
-  const familyTabsRef = useRef(familyTabs)
-  useEffect(() => { familyTabsRef.current = familyTabs }, [familyTabs])
-  // Propositions pas encore relues (utils/ghosts.js) : placées et dessinées en transparence, jamais dans les données
+  const pendingFocusRef = useRef(null)
+  const pendingFrameRef = useRef(null)
+  const viewGraphRef = useRef(null)
+  const indexRef = useRef({ rev: -1, index: null })
+  const pendingCentreRef = useRef(null)
   const ghostsRef = useRef(ghosts)
   const fullNamesRef = useRef(fullNames)
   useEffect(() => { fullNamesRef.current = fullNames; needsRedrawRef.current = true }, [fullNames])
-  // Noms en capitales : le libellé se relit au dessin (surnameLabel), il suffit de redessiner
+  const selfPersonIdRef = useRef(selfPersonId)
+  useEffect(() => { selfPersonIdRef.current = selfPersonId; needsRedrawRef.current = true }, [selfPersonId])
   useEffect(() => { needsRedrawRef.current = true }, [surnameUppercase])
-  // Forme des portraits de l'arbre : relue au dessin (resolveFrameType), il suffit de redessiner
   useEffect(() => { needsRedrawRef.current = true }, [portraitShape])
   useEffect(() => { ghostsRef.current = ghosts; needsRedrawRef.current = true }, [ghosts])
   const onAnnotationsAnchoredRef = useRef(onAnnotationsAnchored)
   useEffect(() => { onAnnotationsAnchoredRef.current = onAnnotationsAnchored }, [onAnnotationsAnchored])
-  const startRefRef = useRef(focusPersonId)
-  useEffect(() => {
-    startRefRef.current = focusPersonId
-    if (linkFamilyRef.current != null) pendingFamilyRef.current = linkFamilyRef.current
-    setActiveKey(focusPersonId != null ? String(focusPersonId) : null)
-  }, [focusPersonId])
-  // Onglet choisi par la personne (barre, badge, recherche) : le lien d'arrivée ne s'impose plus
-  // Repère du changement d'onglet (Patch, 28/10 : « on perd un peu rapidement le fil ») : la personne qui relie
-  // les deux familles garde sa place et son zoom à l'écran, seules les familles autour changent
+  const onRecentreRef = useRef(onRecentre)
+  useEffect(() => { onRecentreRef.current = onRecentre }, [onRecentre])
   const anchorRef = useRef(null)
-  const linkPeople = (key) => {
-    const list = tabsCacheRef.current.tabs
-    const target = list.find((tb) => tb.key === String(key)), cur = activeTabRef.current || list[0]
-    return [target?.referenceId, ...(target?.hinges || []), cur?.referenceId, ...(cur?.hinges || [])].filter((x) => x != null).map(String)
-  }
-  const rememberAnchor = (key) => {
-    const layout = layoutDataRef.current, t = transformRef.current
-    if (!layout || !t) return
-    const ids = linkPeople(key)
-    const node = layout.children.find((n) => n._type === 'person' && ids.includes(String(n._data?.id)))
-    anchorRef.current = node ? { id: String(node._data.id), sx: (node.x + node.width / 2) * t.scale + t.x, sy: (node.y + node.height / 2) * t.scale + t.y, scale: t.scale } : null
-  }
-  const chooseTab = useCallback((key) => { rememberAnchor(key); linkFamilyRef.current = null; pendingFamilyRef.current = null; frameOnRef.current = null; setActiveKey(key) }, [])
-  // Survol d'un onglet : la personne par qui l'on y passe s'allume dans l'arbre affiché, sans texte (Patch : « que ça les suggère »)
-  const hoverTab = (key) => {
+  const sentiersRef = useRef(null)
+  const placementRef = useRef(null)
+  const hoveredSentierRef = useRef(null)
+  const anchorOn = (personId, t = transformRef.current) => {
     const layout = layoutDataRef.current
-    if (!layout) return
-    const present = new Set(layout.children.filter((n) => n._type === 'person').map((n) => String(n._data?.id)))
-    const ids = linkPeople(key).filter((id) => present.has(id))
-    searchHighlightSetRef.current = new Set([...searchHighlightIdsRef.current.map((id) => `p-${id}`), ...ids.map((id) => `p-${id}`)])
-    needsRedrawRef.current = true
+    const node = layout?.children.find((n) => n._type === 'person' && String(n._data?.id) === String(personId))
+      || sentiersRef.current?.nodes.find((n) => String(n._data?.id) === String(personId))
+    anchorRef.current = node && t ? { id: String(personId), sx: (node.x + node.width / 2) * t.scale + t.x, sy: (node.y + node.height / 2) * t.scale + t.y, scale: t.scale } : null
   }
-  const leaveTab = () => { searchHighlightSetRef.current = new Set(searchHighlightIdsRef.current.map((id) => `p-${id}`)); needsRedrawRef.current = true }
-  // Lu au calcul du cadrage et par le réordonnancement : la référence de l'arbre affiché
   const focusPersonIdRef = useRef(focusPersonId)
-  // La barre défile quand les onglets débordent : l'onglet ouvert se met en vue (sans animation) et les bords
-  // coupés se signalent par un fondu
-  const tabsBarRef = useRef(null)
-  const [tabsEdges, setTabsEdges] = useState('')
-  const updateTabsEdges = useCallback(() => {
-    const el = tabsBarRef.current
-    if (!el) return
-    const left = el.scrollLeft > 12, right = el.scrollLeft + el.clientWidth < el.scrollWidth - 12
-    setTabsEdges(`${left ? ' has-left' : ''}${right ? ' has-right' : ''}`)
-  }, [])
-  useEffect(() => {
-    document.querySelector('.family-tab.is-active')?.scrollIntoView({ behavior: 'auto', inline: 'nearest', block: 'nearest' })
-    updateTabsEdges()
-    window.addEventListener('resize', updateTabsEdges)
-    return () => window.removeEventListener('resize', updateTabsEdges)
-  }, [activeKey, tabs, updateTabsEdges])
-  // Clic sur un badge : l'onglet de cette famille (ou, depuis un onglet, celui d'où l'on vient)
-  const openFamily = useCallback((tabKey) => { if (tabKey != null) chooseTab(String(tabKey)) }, [chooseTab])
-  // Propriétaire : un portrait vide survolé montre « + photo »
+  const sentierAt = (clientX, clientY, reach) => {
+    const sentiers = sentiersRef.current, canvas = canvasRef.current
+    if (!sentiers || !canvas || isDragging.current) return null
+    const rect = canvas.getBoundingClientRect(), t = transformRef.current
+    const wx = (clientX - rect.left - t.x) / t.scale, wy = (clientY - rect.top - t.y) / t.scale
+    const near = (n, r) => Math.hypot(n.x + n.width / 2 - wx, n.y + n.height / 2 - wy) < r
+    if (layoutDataRef.current?.children.some((n) => n._type === 'person' && near(n, nodeRadius(n)))) return null
+    let best = null, bestD = Math.max(PERSON_R, reach / t.scale)
+    for (const n of sentiers.nodes) {
+      if ((sentiers.alpha.get(String(n._data.id)) ?? 0) < 0.02) continue
+      const d = Math.hypot(n.x + n.width / 2 - wx, n.y + n.height / 2 - wy)
+      if (d < bestD) { best = n; bestD = d }
+    }
+    return best
+  }
+  const transitionRef = useRef(null)
+  const lastViewRef = useRef(null)
+  const frameView = (layout, focusId, viewDepth, opts) => {
+    const canvas = canvasRef.current
+    const persons = layout?.children.filter((n) => n._type === 'person') || []
+    const centre = persons.find((n) => String(n._data?.id) === String(focusId))
+    if (!canvas || !centre) return null
+    const w = canvas.clientWidth || window.innerWidth, h = canvas.clientHeight || window.innerHeight
+    if (viewDepth === Infinity && opts.keepScale != null) return frameOf([centre], centre, w, h, { card: opts.card, maxScale: opts.keepScale, minScale: opts.keepScale })
+    const whole = frameOf(persons, centre, w, h, viewDepth === Infinity ? { ...opts, minScale: MIN_SCALE } : opts)
+    const close = whole.fits || viewDepth === Infinity || !indexRef.current.index ? null : closeFamily(indexRef.current.index, focusId)
+    const closeNodes = close ? persons.filter((n) => close.has(String(n._data?.id))) : []
+    return closeNodes.length ? frameOf(closeNodes, centre, w, h, opts) : whole
+  }
   const [layoutReady, setLayoutReady] = useState(false)
+  const viewKey = `${focusPersonId}|${String(depth)}`
+  const [reveal, setReveal] = useState({ view: viewKey, ids: [] })
+  if (reveal.view !== viewKey) setReveal({ view: viewKey, ids: [] })
+  const revealKey = reveal.view === viewKey ? reveal.ids.join(',') : ''
+  const shownRef = useRef(null)
   const transformRef = useRef({ x: 0, y: 0, scale: 1 })
 
-  // Expose transformRef to parent so it can compute world coords (e.g. for photo placement)
   if (transformReadRef) transformReadRef.current = transformRef
   const targetTransformRef = useRef({ x: 0, y: 0, scale: 1 })
   const initialTransformRef = useRef(null)
   const mouseWorldPos = useRef({ x: -9999, y: -9999 })
+  const traversingRef = useRef({ layout: null, map: new Map(), nodeMap: new Map() })
+  const sibHoverRef = useRef({ id: null, shown: null, f: 0, since: 0 })
   const dprRef = useRef(1)
   const pinchRef = useRef(null) // { dist, center }
   const nodeRandomDataRef = useRef(new Map())
@@ -189,8 +167,6 @@ const Galaxy = ({ onPersonSelect, onMediaSelect, selectedPersonId, searchHighlig
   const mediaHoverState = useRef(new Map())
   const dragLiftProgress = useRef(0)
   const entranceRef = useRef(null)
-  // Arbre déjà ouvert dans cette page (sa première personne) : l'entrée ne se joue qu'à la première ouverture,
-  // un arbre modifié ou un autre onglet s'affiche net
   const openedTreeRef = useRef(null)
   const selectedPersonIdRef = useRef(null)
   const selectedGlowScales = useRef(new Map())
@@ -204,11 +180,10 @@ const Galaxy = ({ onPersonSelect, onMediaSelect, selectedPersonId, searchHighlig
   const pathLabelAlpha = useRef(0)
   const pathStartTime = useRef(-1)
   const lastPathInputRef = useRef({ selected: null, hovered: null })
+  const hoverLeftAt = useRef(-1)
   const [displayLabel, setDisplayLabel] = useState('')
   const displayLabelRef = useRef('')
 
-  // Réordonner une fratrie (mode édition, administrateurs) : décalage animé de chaque nœud vers sa place
-  // dans le placement affiché, état du geste en cours, soulèvement de la personne tenue
   const offsetsRef = useRef(new Map())
   const reorderRef = useRef(null)
   const liftScalesRef = useRef(new Map())
@@ -219,8 +194,6 @@ const Galaxy = ({ onPersonSelect, onMediaSelect, selectedPersonId, searchHighlig
   useEffect(() => { reorderEnabledRef.current = reorderEnabled }, [reorderEnabled])
   useEffect(() => { onReorderRef.current = onReorderSiblings }, [onReorderSiblings])
 
-  // Rendu à la demande : la boucle rAF tourne mais ne redessine que si quelque chose a changé
-  // (transform, états lissés, entrée, souris, annotations, image chargée, rendu React, resize).
   const needsRedrawRef = useRef(true)
   const lastAnnotationDataRef = useRef(null)
   const markDirty = useCallback(() => { needsRedrawRef.current = true }, [])
@@ -228,10 +201,16 @@ const Galaxy = ({ onPersonSelect, onMediaSelect, selectedPersonId, searchHighlig
 
   const imageCache = useImageCache(`${graphRevision}:${assetRevision}`, markDirty)
 
-  // Position animée d'un nœud
   const getAnimatedPos = useCallback((node, time) => {
-    const baseCx = node.x + node.width / 2 + (offsetsRef.current.get(node.id)?.x || 0)
-    const baseCy = node.y + node.height / 2
+    let baseCx = node.x + node.width / 2 + (offsetsRef.current.get(node.id)?.x || 0)
+    let baseCy = node.y + node.height / 2
+    const tr = transitionRef.current
+    const shift = tr?.from.get(node.id)
+    if (shift) {
+      const e = easeInOutCubic(transitionProgress(tr, time))
+      baseCx += shift.dx * (1 - e)
+      baseCy += shift.dy * (1 - e)
+    }
     const rd = nodeRandomDataRef.current.get(node.id)
     if (!rd) return { cx: baseCx, cy: baseCy }
 
@@ -264,15 +243,12 @@ const Galaxy = ({ onPersonSelect, onMediaSelect, selectedPersonId, searchHighlig
     canvasRef, transformRef, targetTransformRef,
     layoutDataRef, nodeRandomDataRef, entranceRef,
     hoveredNodeIdRef: hoveredNodeId, hoveredMediaKeyRef: hoveredMediaKey, mouseWorldPosRef: mouseWorldPos,
-    getAnimatedPos, onPersonSelect, onMediaSelect, onOpenFamily: openFamily,
+    getAnimatedPos, onPersonSelect, onMediaSelect,
     annotationHandlers,
     minScale: MIN_SCALE,
     maxScale: MAX_SCALE,
   })
 
-  // ---------- Réordonner une fratrie ----------
-  // Le glisser ne déplace une personne qu'à l'horizontale, parmi ses frères et sœurs. Pour chaque place visée,
-  // le vrai placement est recalculé : l'arbre se réarrange pendant le geste et rien ne saute au lâcher.
   const getSiblingGroups = useCallback(() => {
     const layout = layoutDataRef.current
     if (groupsCacheRef.current.layout !== layout) groupsCacheRef.current = { layout, groups: buildSiblingGroups(layout) }
@@ -289,7 +265,6 @@ const Galaxy = ({ onPersonSelect, onMediaSelect, selectedPersonId, searchHighlig
     return rect ? (clientX - rect.left - t.x) / t.scale : 0
   }, [])
 
-  // Personne réordonnable sous le pointeur
   const reorderTargetAt = useCallback((clientX, clientY) => {
     if (!canReorderNow()) return null
     const rect = canvasRef.current?.getBoundingClientRect()
@@ -307,17 +282,15 @@ const Galaxy = ({ onPersonSelect, onMediaSelect, selectedPersonId, searchHighlig
     return null
   }, [canReorderNow, getSiblingGroups, getAnimatedPos])
 
-  // Placement complet pour un ordre de la fratrie, recalé sur la source (les parents ne bougent pas)
   const layoutForOrder = useCallback((group, order, base) => {
-    const tab = activeTabRef.current
-    const tabSrc = tab?.personIds ? subgraphOf(tab.personIds) : null
-    const src = withGhosts(tabSrc || { persons: graphPersons, unions: graphUnions, filiations: graphFiliations }, ghostsRef.current, !tabSrc)
+    const view = viewGraphRef.current
+    const src = withGhosts(view || { persons: graphPersons, unions: graphUnions, filiations: graphFiliations }, ghostsRef.current, !view)
     const graph = {
       persons: src.persons,
       unions: src.unions,
       filiations: filiationsWithOrder(src.filiations, src.unions, group.source, order),
     }
-    const result = computeBlockLayout(graph, focusPersonIdRef.current, { familyTabs: familyTabsRef.current })
+    const result = computeBlockLayout(graph, focusPersonIdRef.current)
     const baseSource = base.children.find((n) => n.id === group.source)
     const source = result.children.find((n) => n.id === group.source)
     const shift = baseSource && source ? baseSource.x - source.x : 0
@@ -325,7 +298,6 @@ const Galaxy = ({ onPersonSelect, onMediaSelect, selectedPersonId, searchHighlig
     return result
   }, [])
 
-  // Remplace le placement affiché : chaque nœud garde sa position à l'écran puis glisse vers sa nouvelle place
   const swapLayout = useCallback((next, frontId = null) => {
     const prev = layoutDataRef.current
     if (!prev || !next) return
@@ -348,7 +320,6 @@ const Galaxy = ({ onPersonSelect, onMediaSelect, selectedPersonId, searchHighlig
     needsRedrawRef.current = true
   }, [])
 
-  // Envoie l'ordre ; en cas d'échec, l'arbre revient en glissant à l'ordre précédent
   const commitOrder = useCallback((group, order, base) => {
     const payload = buildOrderPayload(graphFiliations, graphUnions, group.source, order)
     const result = onReorderRef.current?.(payload)
@@ -419,7 +390,6 @@ const Galaxy = ({ onPersonSelect, onMediaSelect, selectedPersonId, searchHighlig
       pointer: press.pointer,
     }
     swapLayout(base, press.nodeId)
-    // Le geste n'est ni un panoramique ni un clic
     isDragging.current = false
     hasDragged.current = true
     hoveredNodeId.current = null
@@ -434,7 +404,6 @@ const Galaxy = ({ onPersonSelect, onMediaSelect, selectedPersonId, searchHighlig
     }
   }, [getSiblingGroups, worldX, swapLayout, updateReorder, endReorder, isDragging, hasDragged])
 
-  // Appui sur une personne réordonnable : la souris attend quelques pixels, le doigt un appui long
   const beginReorderPress = useCallback((clientX, clientY, pointer) => {
     const node = reorderTargetAt(clientX, clientY)
     if (!node) return false
@@ -444,7 +413,6 @@ const Galaxy = ({ onPersonSelect, onMediaSelect, selectedPersonId, searchHighlig
     return true
   }, [reorderTargetAt, startReorder])
 
-  // Flèches de la fiche : même animation, une place à gauche ou à droite
   const moveSibling = useCallback((personId, delta) => {
     if (reorderRef.current || !canReorderNow()) return false
     const nodeId = `p-${personId}`
@@ -466,17 +434,21 @@ const Galaxy = ({ onPersonSelect, onMediaSelect, selectedPersonId, searchHighlig
     return group ? { index: group.ids.indexOf(`p-${personId}`), count: group.ids.length } : null
   }, [getSiblingGroups])
 
-  // Échap annule le glisser en cours
   useEffect(() => {
-    const onKey = (e) => { if (e.key === 'Escape' && reorderRef.current?.phase === 'dragging') endReorder(false) }
+    window.parenthesePlacement = () => placementRef.current?.()
+    const onKey = (e) => {
+      if (e.key === 'Escape' && reorderRef.current?.phase === 'dragging') endReorder(false)
+      if (e.altKey && e.shiftKey && e.code === 'KeyP' && placementRef.current) downloadPlacement(placementRef.current())
+    }
     window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
+    return () => {
+      window.removeEventListener('keydown', onKey)
+      delete window.parenthesePlacement
+    }
   }, [endReorder])
 
-  // Sortie du mode édition pendant un geste : on annule
   useEffect(() => { if (!reorderEnabled && reorderRef.current) endReorder(false) }, [reorderEnabled, endReorder])
 
-  // Expose zoom API to parent (ZoomControl component), posée au commit et non pendant le rendu
   useImperativeHandle(zoomApiRef, () => ({
     zoomTo: (newScale) => {
       const canvas = canvasRef.current
@@ -498,41 +470,34 @@ const Galaxy = ({ onPersonSelect, onMediaSelect, selectedPersonId, searchHighlig
         targetTransformRef.current = { ...initialTransformRef.current }
       }
     },
-    // Recherche : glisse jusqu'à la personne, dans la partie de l'écran que la fiche ne couvre pas
-    // (fiche à gauche sur ordinateur, 408 px ; par le bas sur téléphone)
-    focusPerson: (personId) => {
+    keepPersonInPlace: (personId) => anchorOn(personId),
+    willRecentre: (personId) => { anchorOn(personId); pendingCentreRef.current = String(personId) },
+    frame: (personId) => {
+      if (String(personId) !== String(focusPersonIdRef.current)) { anchorOn(personId); return }
+      const target = frameView(layoutDataRef.current, personId, lastViewRef.current?.depth, { maxScale: Math.max(targetTransformRef.current.scale, READABLE_SCALE), keepScale: targetTransformRef.current.scale })
+      if (target) targetTransformRef.current = target
+    },
+    focusPerson: (personId, { ifCovered = false } = {}) => {
       const canvas = canvasRef.current
-      const node = layoutDataRef.current?.children.find(n => n.id === `p-${personId}`)
-      // Rangée dans un autre onglet : on ouvre cet onglet, la personne est visée une fois l'arbre posé
-      if (!node && familyTabsRef.current) {
-        const id = String(personId)
-        const all = tabsCacheRef.current.tabs
-        const home = all.find((tb) => tb.personIds?.has(id) && !(tb.hinges || []).map(String).includes(id)) || all.find((tb) => tb.personIds?.has(id)) || all[0]
-        if (home && home.key !== activeTabRef.current?.key) { pendingFocusRef.current = id; chooseTab(home.key) }
+      const key = `p-${personId}`
+      const node = layoutDataRef.current?.children.find(n => n.id === key) ?? sentiersRef.current?.nodes.find(n => n.id === key)
+      if (pendingCentreRef.current != null || (!node && onRecentreRef.current)) {
+        pendingFocusRef.current = { id: String(personId), ifCovered }
+        if (!node && pendingCentreRef.current == null) onRecentreRef.current(String(personId))
         return
       }
       if (!canvas || !node) return
       const rect = canvas.getBoundingClientRect()
       const pos = getAnimatedPos(node, performance.now())
-      const scale = Math.min(MAX_SCALE, Math.max(targetTransformRef.current.scale, 1))
       const phone = rect.width <= 768
-      const screenX = phone ? rect.width / 2 : (408 + rect.width) / 2
-      const screenY = phone ? rect.height * 0.22 : rect.height / 2
+      if (ifCovered && !phone && pos.cx * transformRef.current.scale + transformRef.current.x > 440) return
+      const scale = targetTransformRef.current.scale
+      const fiche = Boolean(document.querySelector('.person-card, .fo-self'))
+      const covered = fiche || Boolean(document.querySelector('.fo-ask'))
+      const screenX = phone || !fiche ? rect.width / 2 : (408 + rect.width) / 2
+      const screenY = phone && covered ? rect.height * 0.22 : rect.height * 0.45
       targetTransformRef.current = { scale, x: screenX - pos.cx * scale, y: screenY - pos.cy * scale }
     },
-    // Où tombe le bas d'un portrait et de son prénom à l'écran, une fois le cadrage demandé atteint (« C'est vous ? »
-    // s'y accroche sur ordinateur). null si la personne n'est pas dans l'onglet affiché.
-    labelBottomOf: (personId) => {
-      const canvas = canvasRef.current
-      const node = layoutDataRef.current?.children.find(n => n.id === `p-${personId}`)
-      if (!canvas || !node) return null
-      const rect = canvas.getBoundingClientRect()
-      const pos = getAnimatedPos(node, performance.now())
-      const { x, y, scale } = targetTransformRef.current
-      return { x: rect.left + pos.cx * scale + x, y: rect.top + (pos.cy + PERSON_R + 58) * scale + y }
-    },
-    // Plusieurs personnes venant d'être ajoutées : toutes dans le champ, au-dessus de la barre du bas. Si l'arbre
-    // n'est pas encore reposé avec elles, le cadrage attend la prochaine mise en place.
     focusPersons: (personIds) => {
       const canvas = canvasRef.current
       const wanted = new Set(personIds.map((id) => `p-${id}`))
@@ -558,7 +523,6 @@ const Galaxy = ({ onPersonSelect, onMediaSelect, selectedPersonId, searchHighlig
     MAX_SCALE,
   }), [getAnimatedPos, moveSibling, getSiblingPlace])
 
-  // Zoom util (used by pinch)
   const zoomAt = useCallback((factor, center) => {
     const base = targetTransformRef.current
     const newScale = Math.min(MAX_SCALE, Math.max(MIN_SCALE, base.scale * factor))
@@ -573,9 +537,6 @@ const Galaxy = ({ onPersonSelect, onMediaSelect, selectedPersonId, searchHighlig
     }
   }, [isZooming, targetTransformRef, zoomTimeoutRef])
 
-  // Resize canvas to device pixel ratio. Le CSS donne au canvas toute la page (.galaxy-canvas) ; on lit sa taille
-  // réelle. Avec window.innerHeight, Safari sur iPad gardait une hauteur prise clavier ou barre ouverte, sans
-  // événement resize ensuite : l'arbre s'arrêtait net au-dessus du bas de l'écran.
   useEffect(() => {
     const canvas = canvasRef.current
     if (!canvas) return undefined
@@ -600,316 +561,336 @@ const Galaxy = ({ onPersonSelect, onMediaSelect, selectedPersonId, searchHighlig
     }
   }, [])
 
-  // Liste arrivée : l'arbre affiché (famille de départ) ne change pas, ses pastilles prennent le nom et le compte de
-  // l'onglet où elles mènent
-  const applyTabs = useCallback((req, list) => {
-    if (tabsRequestRef.current !== req) return
-    tabsRequestRef.current = null
-    tabsCacheRef.current = { rev: req.rev, start: req.start, tabs: list }
-    setTabs(list)
-    for (const n of layoutDataRef.current?.children || []) {
-      const target = n._familyTab && list.find((tb) => tb.key === n._familyTab.tabKey)
-      if (target) n._familyTab = { ...n._familyTab, label: target.label, count: target.count }
-    }
-    needsRedrawRef.current = true
-  }, [])
-
-  // Lance le calcul de la liste dans un worker ; faux si le navigateur ne le permet pas (on calcule alors sur place)
-  const requestTabs = useCallback((rev, start, referenceId) => {
-    cancelTabsRequest()
-    if (typeof Worker === 'undefined') return false
-    let worker
-    try {
-      worker = new Worker(new URL('./galaxy/familyTabsWorker.js', import.meta.url), { type: 'module' })
-      worker.postMessage({ graph: { persons: graphPersons, unions: graphUnions, filiations: graphFiliations }, referenceId })
-    } catch {
-      worker?.terminate()
-      return false
-    }
-    const req = { rev, start, worker }
-    tabsRequestRef.current = req
-    // Échec du worker : la liste est calculée sur place, sans toucher aux couples de l'arbre affiché
-    const fallback = () => {
-      if (tabsRequestRef.current !== req) return
-      const meta = coupleBarMeta
-      const list = familyTabsOf(null, referenceId)
-      restoreCoupleBarMeta(meta)
-      applyTabs(req, list)
-    }
-    worker.onmessage = ({ data }) => {
-      worker.terminate()
-      if (data.error) fallback()
-      else applyTabs(req, data.tabs)
-    }
-    worker.onerror = () => { worker.terminate(); fallback() }
-    return true
-  }, [cancelTabsRequest, applyTabs])
-
-  // Layout
   useEffect(() => {
-    // Onglets : la liste des familles, une fois par version du graphe et par personne de départ. Calculée
-    // avant l'arbre affiché, parce que chaque calcul de placement remplit les couples du module (coupleBarMeta)
-    const start = startRefRef.current != null ? String(startRefRef.current) : null
-    const cache = tabsCacheRef.current
-    let freshTabs = null
-    // Liste en attente du worker : l'arbre affiché est celui de la famille de départ
-    let tabsPending = false
-    if (familyTabs && (cache.rev !== graphRevision || cache.start !== start)) {
-      const pending = tabsRequestRef.current
-      // Dans un onglet d'une autre famille, ou à l'arrivée par le lien d'un onglet, l'arbre affiché dépend de la
-      // liste : elle est calculée sur place
-      const inOtherTab = Boolean(cache.tabs.find((tb) => tb.key === activeKey)?.personIds)
-      if (!inOtherTab && pendingFamilyRef.current == null) {
-        tabsPending = (pending && pending.rev === graphRevision && pending.start === start) || requestTabs(graphRevision, start, startRefRef.current)
-      }
-      if (!tabsPending) {
-        cancelTabsRequest()
-        freshTabs = familyTabsOf(null, startRefRef.current)
-        tabsCacheRef.current = { rev: graphRevision, start, tabs: freshTabs }
-        setTabs(freshTabs)
-      }
-    }
-    if (!familyTabs) {
-      cancelTabsRequest()
-      if (tabsCacheRef.current.tabs.length) { tabsCacheRef.current = { rev: -1, start: undefined, tabs: [] }; setTabs([]) }
-    }
-    // La famille du lien : son onglet s'il existe dans ce navigateur, sinon l'arbre entier ouvert sur sa charnière
-    if (pendingFamilyRef.current != null && graphPersons.length) {
-      const key = pendingFamilyRef.current
-      pendingFamilyRef.current = null
-      if (familyTabs && tabsCacheRef.current.tabs.some((tb) => tb.key === key)) {
-        frameOnRef.current = null
-        if (key !== activeKey) { setActiveKey(key); return }
-      } else frameOnRef.current = key
-    }
-    const tab = familyTabs && !tabsPending ? (tabsCacheRef.current.tabs.find((tb) => tb.key === activeKey) || tabsCacheRef.current.tabs[0] || null) : null
-    activeTabRef.current = tab
-    // La personne de départ (ou la charnière de l'onglet) sert de référence aux rangées
-    focusPersonIdRef.current = tab ? tab.referenceId : startRefRef.current
-    // Dans l'onglet d'une autre famille, la personne commune (« C'est moi », sinon la personne de départ) reste
-    // là, reliée par sa ligne directe (Patch, 21/10 : « je veux me voir tout le temps »)
-    const line = tab?.personIds ? lineToFamily(selfPersonId ?? startRefRef.current ?? tabsCacheRef.current.tabs[0]?.resolvedRef, tab.personIds) : new Set()
-    const tabGraph = tab?.personIds ? subgraphOf(new Set([...tab.personIds, ...line])) : null
-    const graph = hasGhosts(ghosts)
-      ? withGhosts(tabGraph || { persons: graphPersons, unions: graphUnions, filiations: graphFiliations }, ghosts, !tabGraph)
-      : tabGraph
-    // Annotations d'avant l'ancrage (x, y seuls) : rattachées une fois à la personne la plus proche dans le
-    // placement de l'onglet de départ, puis enregistrées. Calculé avant l'arbre affiché (coupleBarMeta, voir plus haut)
+    if (indexRef.current.rev !== graphRevision) indexRef.current = { rev: graphRevision, index: familyIndex({ persons: graphPersons, unions: graphUnions, filiations: graphFiliations }) }
+    pendingCentreRef.current = null
+    const view = centredView(indexRef.current.index, focusPersonId, depth)
+    if (view.personIds && revealKey) for (const id of revealKey.split(',')) view.personIds.add(id)
+    const full = { persons: graphPersons, unions: graphUnions, filiations: graphFiliations }
+    const viewGraph = view.personIds ? subgraphOf(view.personIds, full) : null
+    const graph = hasGhosts(ghosts) ? withGhosts(viewGraph || full, ghosts, !viewGraph) : viewGraph
     const legacy = annotationData.some((a) => !readAnchor(a))
-    const departure = legacy && graph ? computeBlockLayout(null, startRefRef.current, { familyTabs }) : null
-    // Famille de départ sans propositions : son placement vient d'être calculé avec la liste des onglets
-    const kept = !graph && tab === freshTabs?.[0] ? takeRootLayout(freshTabs, focusPersonIdRef.current) : null
-    const result = kept || computeBlockLayout(graph, focusPersonIdRef.current, { familyTabs })
-    if (legacy) {
-      const anchored = anchorLegacy(annotationData, layoutCenters(departure || result))
-      for (const ann of anchored) updateAnnotationInStore(ann.id, { style: ann.style })
-      if (anchored.length) onAnnotationsAnchoredRef.current?.(anchored)
-    }
-    // Les pastilles portent le nom de l'onglet où elles mènent (prénoms ajoutés aux homonymes)
-    for (const n of result.children) {
-      const target = n._familyTab && tabsCacheRef.current.tabs.find((tb) => tb.key === n._familyTab.tabKey)
-      if (target) n._familyTab = { ...n._familyTab, label: target.label, count: target.count }
-    }
-    for (const n of result.children) if (n._type === 'person' && line.has(n.id.replace(/^p-/, ''))) n._line = true
-    // Dans l'onglet d'une belle-famille, chaque charnière (conjoint marié dans la famille d'où l'on vient)
-    // porte le badge de retour
-    if (tab?.parentKey) {
-      const parent = tabsCacheRef.current.tabs.find((tb) => tb.key === tab.parentKey)
-      for (const h of (tab.hinges || [tab.referenceId])) {
-        const node = result.children.find((n) => n.id === `p-${h}`)
-        if (parent && node) node._familyTab = { anchorId: node.id, label: parent.label, count: parent.count, tabKey: parent.key, place: 'above', back: true }
+    let cancelled = false
+    const run = async () => {
+      const departure = legacy && graph ? (await layoutInBackground({ kind: 'layout', graph: full, focus: focusPersonId })).result : null
+      let { result, state } = await layoutInBackground({ kind: 'layout', graph: graph || full, focus: focusPersonId })
+      if (cancelled) return
+      let layoutInput = graph || full
+      if (legacy) {
+        const anchored = anchorLegacy(annotationData, layoutCenters(departure || result))
+        for (const ann of anchored) updateAnnotationInStore(ann.id, { style: ann.style })
+        if (anchored.length) onAnnotationsAnchoredRef.current?.(anchored)
       }
-    }
 
-    const canvas = canvasRef.current
-    if (!canvas) return
-    const cssW = canvas.clientWidth || window.innerWidth
-    const cssH = canvas.clientHeight || window.innerHeight
+      const canvas = canvasRef.current
+      if (!canvas) return
+      const cssW = canvas.clientWidth || window.innerWidth
+      const cssH = canvas.clientHeight || window.innerHeight
 
-    let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity
-    result.children.forEach(n => {
-      minX = Math.min(minX, n.x)
-      minY = Math.min(minY, n.y)
-      maxX = Math.max(maxX, n.x + n.width)
-      maxY = Math.max(maxY, n.y + n.height)
-    })
-    const graphW = maxX - minX
-    const graphH = maxY - minY
-    const padding = 80
-    const fitScale = Math.min(
-      (cssW - padding * 2) / Math.max(graphW, 1),
-      (cssH - padding * 2) / Math.max(graphH, 1),
-      INIT_MAX_SCALE,
-    )
-    let scale = Math.max(MIN_SCALE, fitScale)
-    let offsetX = (cssW - graphW * scale) / 2 - minX * scale
-    let offsetY = (cssH - graphH * scale) / 2 - minY * scale
-
-    // Grand arbre : vu en entier, les portraits deviennent des pastilles illisibles.
-    // On ouvre sur la personne de départ, à une taille où l'on reconnaît les visages.
-    const focusId = frameOnRef.current ?? focusPersonIdRef.current
-    const personNodes = result.children.filter((n) => n._type === 'person')
-    let focusNode = focusId != null
-      ? personNodes.find((n) => String(n._data?.id) === String(focusId))
-      : null
-    // Sans personne de départ : la personne avec un portrait la plus proche du centre de la famille
-    if (!focusNode && personNodes.length > 0) {
-      const cx = personNodes.reduce((sum, n) => sum + n.x + n.width / 2, 0) / personNodes.length
-      const cy = personNodes.reduce((sum, n) => sum + n.y + n.height / 2, 0) / personNodes.length
-      const candidates = personNodes.some((n) => n._data?.photo) ? personNodes.filter((n) => n._data?.photo) : personNodes
-      focusNode = candidates.reduce((best, n) => {
-        const d = (n.x + n.width / 2 - cx) ** 2 + (n.y + n.height / 2 - cy) ** 2
-        return !best || d < best.d ? { n, d } : best
-      }, null)?.n || null
-    }
-    if (focusNode && fitScale < FOCUS_MIN_READABLE_SCALE) {
-      scale = FOCUS_SCALE
-      offsetX = (cssW < 768 ? (PHONE_SLIDER_BAND + cssW) / 2 : cssW / 2) - (focusNode.x + focusNode.width / 2) * scale
-      // Sur un écran étroit, la barre des familles couvre le haut : la personne de départ un peu plus bas. Plus de
-      // fiche ouverte à l'arrivée sur téléphone (#188) : 0,4 et non plus 0,56, sinon le haut de l'écran reste vide
-      offsetY = cssH * (cssW < 768 ? 0.4 : 0.42) - (focusNode.y + focusNode.height / 2) * scale
-    }
-
-    const anc = anchorRef.current
-    anchorRef.current = null
-    const ancNode = anc && personNodes.find((n) => String(n._data?.id) === anc.id)
-    if (ancNode) {
-      scale = anc.scale
-      offsetX = anc.sx - (ancNode.x + ancNode.width / 2) * scale
-      offsetY = anc.sy - (ancNode.y + ancNode.height / 2) * scale
-    }
-
-    const init = { x: offsetX, y: offsetY, scale }
-    initialTransformRef.current = init
-    transformRef.current = init
-    targetTransformRef.current = init
-    nodeRandomDataRef.current = generateNodeRandomData(result.children, result.edges)
-
-    // Entrée, à la première ouverture de l'arbre seulement. La caméra part serrée sur la personne de départ et
-    // recule jusqu'à la vue d'arrivée ; chaque personne apparaît quand elle entre dans le champ, la personne de
-    // départ dès la première image. On reprend la main à tout moment (le recul s'arrête au premier geste).
-    // Mouvements réduits : pas de recul, un fondu court. Ensuite (modification, autre onglet) : rien ne s'anime.
-    const nodeSchedule = new Map()
-    const coupleSchedule = new Map()
-    const edgeSchedule = new Map()
-    const orbitSchedule = new Map()
-    let maxEndMs = 0
-    let camera = null
-    const treeKey = String(graphPersons[0]?.id ?? '')
-    const firstOpen = treeKey !== '' && openedTreeRef.current !== treeKey
-    if (treeKey) openedTreeRef.current = treeKey
-    if (!firstOpen) {
-      for (const n of result.children) nodeSchedule.set(n.id, { startMs: -Infinity, duration: 1 })
-    } else if (prefersReducedMotion() || !focusNode) {
-      for (const n of result.children) nodeSchedule.set(n.id, { startMs: 0, duration: ENTRANCE_REDUCED_DURATION })
-      maxEndMs = ENTRANCE_REDUCED_DURATION
-    } else {
-      const fx = focusNode.x + focusNode.width / 2, fy = focusNode.y + focusNode.height / 2
-      const sx = fx * init.scale + init.x, sy = fy * init.scale + init.y
-      const at = (sc) => ({ scale: sc, x: sx - fx * sc, y: sy - fy * sc })
-      camera = { from: at(Math.min(MAX_SCALE, Math.max(ENTRANCE_CAMERA_FROM_SCALE, init.scale * 1.6))), to: init, durationMs: ENTRANCE_CAMERA_DURATION }
-      camera.last = camera.from
-      // Instant où le recul fait entrer la personne dans le champ (marge de 40 px), ou null si elle reste dehors
-      const entersAt = (n) => {
-        const nx = n.x + n.width / 2 - fx, ny = n.y + n.height / 2 - fy
-        for (let i = 0; i <= 60; i++) {
-          const sc = camera.from.scale + (init.scale - camera.from.scale) * easeOutQuint(i / 60)
-          const px = sx + nx * sc, py = sy + ny * sc
-          if (px > -40 && px < cssW + 40 && py > -40 && py < cssH + 40) return (i / 60) * camera.durationMs
+      let kept = null
+      if (view.personIds && sentiersShownAt(depth)) {
+        const familyFrame = frameView(result, focusPersonId, depth, { card: personCard(), maxScale: INIT_MAX_SCALE })
+        const free = freeArea(cssW, cssH, null)
+        const distance = new Map(), visible = new Set()
+        if (familyFrame) for (const n of result.children) {
+          if (n._type !== 'person' || !view.personIds.has(String(n._data?.id))) continue
+          const id = String(n._data.id)
+          const sx = (n.x + n.width / 2) * familyFrame.scale + familyFrame.x, sy = (n.y + n.height / 2) * familyFrame.scale + familyFrame.y
+          if (sx > free.left && sx < free.right && sy > free.top && sy < free.bottom) visible.add(id)
+          distance.set(id, Math.hypot(sx - (free.left + free.right) / 2, sy - (free.top + free.bottom) / 2))
         }
-        return null
+        const found = computeSentiers(indexRef.current.index, view.personIds, { visible, distance, phone: cssW <= 768 })
+        if (found.members.length) {
+          const trails = await layoutInBackground({ kind: 'trails', found, shownIds: [...view.personIds], full, focus: focusPersonId, ghosts, base: hasGhosts(ghosts) ? null : boxesOf(result) })
+          if (cancelled) return
+          if (trails.kept.members.length) ({ kept, input: layoutInput, result, state } = trails)
+        }
       }
-      for (const n of result.children) {
-        const t = n === focusNode ? 0 : entersAt(n)
-        if (t == null) { nodeSchedule.set(n.id, { startMs: -Infinity, duration: 1 }); continue }
-        const startMs = t === 0 ? 0 : Math.max(0, t - 120) + Math.random() * 40
-        nodeSchedule.set(n.id, { startMs, duration: ENTRANCE_NODE_DURATION })
-        maxEndMs = Math.max(maxEndMs, startMs + ENTRANCE_NODE_DURATION)
-      }
-      transformRef.current = camera.from
-      targetTransformRef.current = camera.from
-    }
 
-    coupleBarMeta.forEach(({ elkId, p1Key, p2Key }) => {
-      const s1 = nodeSchedule.get(p1Key)
-      const s2 = nodeSchedule.get(p2Key)
-      if (s1 && s2) {
-        const startMs = Math.max(s1.startMs, s2.startMs) + ENTRANCE_NODE_DURATION * 0.5 + ENTRANCE_LINE_DELAY * 0.3
-        coupleSchedule.set(elkId, { startMs, duration: ENTRANCE_LINE_DURATION })
-        maxEndMs = Math.max(maxEndMs, startMs + ENTRANCE_LINE_DURATION)
-      }
-    })
+      const prevCouples = coupleBarMeta
+      restoreLayoutState(state)
+      focusPersonIdRef.current = focusPersonId
+      shownRef.current = view.personIds
+      viewGraphRef.current = viewGraph
 
-    if (result.edges) {
-      result.edges.forEach(edge => {
-        const sourceId = edge.sources[0]
-        const sSource = nodeSchedule.get(sourceId)
-        if (sSource) {
-          const startMs = sSource.startMs + ENTRANCE_LINE_DELAY
-          edgeSchedule.set(edge.id, { startMs, duration: ENTRANCE_LINE_DURATION })
+      let sentier = null
+      if (kept) {
+        const ghostKey = new Set(kept.members.map((m) => `p-${m.personId}`))
+        const byKey = new Map(kept.members.map((m) => [`p-${m.personId}`, m]))
+        const mainChild = new Set((result.edges || []).filter((e) => !ghostKey.has(e.targets[0])).map((e) => e.sources[0]))
+        const dropUnion = new Set([
+          ...coupleBarMeta.filter((e) => (ghostKey.has(e.p1Key) && ghostKey.has(e.p2Key)) || ((ghostKey.has(e.p1Key) || ghostKey.has(e.p2Key)) && !mainChild.has(e.elkId))).map((e) => e.elkId),
+          ...result.children.filter((n) => n.id.startsWith('vu-') && ghostKey.has(`p-${n.id.slice(3)}`)).map((n) => n.id),
+        ])
+        const couples = []
+        for (let i = coupleBarMeta.length - 1; i >= 0; i--) if (ghostKey.has(coupleBarMeta[i].p1Key) || ghostKey.has(coupleBarMeta[i].p2Key)) couples.push(...coupleBarMeta.splice(i, 1))
+        const ghostEdge = (e) => ghostKey.has(e.targets[0]) || dropUnion.has(e.sources[0])
+        const nodes = result.children.filter((n) => ghostKey.has(n.id)).map((n) => ({ ...n, _sentier: byKey.get(n.id) }))
+        const unions = result.children.filter((n) => dropUnion.has(n.id))
+        const edges = (result.edges || []).filter(ghostEdge)
+        result = {
+          ...result,
+          children: result.children.filter((n) => !ghostKey.has(n.id) && !dropUnion.has(n.id)),
+          edges: (result.edges || []).filter((e) => !ghostEdge(e)),
+        }
+        sentier = { nodes, unions, couples, edges }
+      }
+
+      const personNodes = result.children.filter((n) => n._type === 'person')
+      let focusNode = focusPersonId != null ? personNodes.find((n) => String(n._data?.id) === String(focusPersonId)) : null
+      if (!focusNode && personNodes.length > 0) {
+        const cx = personNodes.reduce((sum, n) => sum + n.x + n.width / 2, 0) / personNodes.length
+        const cy = personNodes.reduce((sum, n) => sum + n.y + n.height / 2, 0) / personNodes.length
+        const candidates = personNodes.some((n) => n._data?.photo) ? personNodes.filter((n) => n._data?.photo) : personNodes
+        focusNode = candidates.reduce((best, n) => {
+          const d = (n.x + n.width / 2 - cx) ** 2 + (n.y + n.height / 2 - cy) ** 2
+          return !best || d < best.d ? { n, d } : best
+        }, null)?.n || null
+      }
+      const starts = []
+      if (sentier && focusNode) {
+        const fx = focusNode.x + focusNode.width / 2, fy = focusNode.y + focusNode.height / 2
+        const near = (n) => Math.hypot(n.x + n.width / 2 - fx, n.y + n.height / 2 - fy)
+        for (const n of sentier.nodes.filter((g) => g._sentier.step === 1 && !g._sentier.side).sort((a, b) => near(a) - near(b))) {
+          if (starts.length < 2 && !starts.some((g) => g._sentier.trail === n._sentier.trail)) starts.push(n)
+        }
+      }
+      const arrival = focusNode ? frameView(result, focusNode._data?.id, depth, { card: personCard(), maxScale: INIT_MAX_SCALE }) : null
+      if (arrival && starts.length) {
+        const free = freeArea(cssW, cssH, personCard())
+        const at = (n) => ({ x: (n.x + n.width / 2) * arrival.scale + arrival.x, y: (n.y + n.height / 2) * arrival.scale + arrival.y })
+        const into = (v, lo, hi) => (v < lo ? lo - v : v > hi ? hi - v : 0)
+        for (const g of starts) {
+          const p = at(g), f = at(focusNode)
+          const dx = into(p.x, free.left + 70, free.right - 70), dy = into(p.y, free.top + 50, free.bottom - 70)
+          if (!into(f.x + dx, free.left + 90, free.right - 90) && !into(f.y + dy, free.top + 70, free.bottom - 90)) { arrival.x += dx; arrival.y += dy }
+        }
+      }
+      let { scale, x: offsetX, y: offsetY } = arrival || { scale: 1, x: cssW / 2, y: cssH / 2 }
+
+      const treeId = String(graphPersons[0]?.id ?? '')
+      const last = lastViewRef.current
+      const held = !anchorRef.current && Boolean(last && last.tree === treeId && last.focus === focusPersonId && last.depth === depth && last.reveal === revealKey)
+      if (held) {
+        const entering = entranceRef.current?.camera && !entranceRef.current.finished
+        anchorOn(selectedPersonIdRef.current ?? focusPersonId, entering ? entranceRef.current.camera.to : targetTransformRef.current)
+      }
+      const anc = anchorRef.current
+      anchorRef.current = null
+      const ancNode = anc && personNodes.find((n) => String(n._data?.id) === anc.id)
+      if (ancNode) {
+        scale = anc.scale
+        offsetX = anc.sx - (ancNode.x + ancNode.width / 2) * scale
+        offsetY = anc.sy - (ancNode.y + ancNode.height / 2) * scale
+      }
+
+      const prevTransform = transformRef.current
+      const init = { x: offsetX, y: offsetY, scale }
+      initialTransformRef.current = init
+      transformRef.current = init
+      targetTransformRef.current = init
+      const prevLayout = layoutDataRef.current
+      const prevRandom = nodeRandomDataRef.current
+      nodeRandomDataRef.current = generateNodeRandomData(result.children, result.edges)
+      if (prevLayout) for (const n of result.children) if (prevRandom.has(n.id)) nodeRandomDataRef.current.set(n.id, prevRandom.get(n.id))
+      lastViewRef.current = { tree: treeId, rev: graphRevision, focus: focusPersonId, depth, reveal: revealKey }
+      const moving = Boolean(prevLayout && last && last.tree === treeId && last.rev === graphRevision && (last.focus !== focusPersonId || last.depth !== depth || last.reveal !== revealKey)) && !prefersReducedMotion()
+      transitionRef.current = null
+      const born = new Set()
+      if (moving) {
+        const centre = (n) => ({ x: n.x + n.width / 2, y: n.y + n.height / 2 })
+        const toNow = (n) => {
+          const c = centre(n)
+          return { x: (c.x * prevTransform.scale + prevTransform.x - init.x) / init.scale, y: (c.y * prevTransform.scale + prevTransform.y - init.y) / init.scale }
+        }
+        const oldById = new Map(prevLayout.children.map((n) => [n.id, n]))
+        const newIds = new Set(result.children.map((n) => n.id))
+        const far = Math.hypot(cssW, cssH) / init.scale
+        const from = new Map()
+        for (const n of result.children) {
+          const o = oldById.get(n.id)
+          if (o && ancNode) {
+            const p = toNow(o), c = centre(n)
+            if (Math.hypot(p.x - c.x, p.y - c.y) < far) { from.set(n.id, { dx: p.x - c.x, dy: p.y - c.y }); continue }
+          }
+          if (!o || !ancNode) born.add(n.id)
+        }
+        if (ancNode) {
+          const index = indexRef.current.index
+          for (const n of result.children) {
+            if (!born.has(n.id)) continue
+            const pid = n._type === 'person' ? String(n._data?.id) : n._type === 'union' ? String(n._data?.p1Key || '').replace(/^p-/, '') : null
+            if (pid == null) continue
+            const kin = n._type === 'person' ? [...(index.parents.get(pid) || []), ...(index.children.get(pid) || []), ...(index.partners.get(pid) || [])] : [pid]
+            const origin = kin.map((id) => oldById.get(`p-${id}`)).find(Boolean)
+            if (!origin) continue
+            const p = toNow(origin), c = centre(n)
+            from.set(n.id, { dx: p.x - c.x, dy: p.y - c.y })
+          }
+        }
+        const anchor = ancNode || focusNode
+        const plan = planRedessin({
+          layout: result, couples: coupleBarMeta, prevLayout, prevCouples, born, anchor,
+          pace: last.focus === focusPersonId && last.depth === depth ? 2.2 : 1,
+          view: { x0: -init.x / init.scale, y0: -init.y / init.scale, x1: (cssW - init.x) / init.scale, y1: (cssH - init.y) / init.scale },
+        })
+        for (const id of born) from.delete(id)
+        const leaving = ancNode ? prevLayout.children.filter((o) => !newIds.has(o.id)).map((o) => {
+          const p = toNow(o)
+          return { ...o, x: p.x - o.width / 2, y: p.y - o.height / 2, _fold: plan.fold.get(o.id) }
+        }) : []
+        const leavingIds = new Set(leaving.map((o) => o.id))
+        const leavingEdges = (prevLayout.edges || []).filter((e) => !e._renvoi && (leavingIds.has(e.sources[0]) || leavingIds.has(e.targets[0])))
+        const leavingCouples = prevCouples.filter((m) => leavingIds.has(m.elkId) || leavingIds.has(m.p1Key) || leavingIds.has(m.p2Key))
+        transitionRef.current = { start: -1, duration: plan.glideMs, end: plan.endMs, from, leaving, leavingEdges, leavingCouples, randomData: prevRandom, plan }
+      }
+
+      const nodeSchedule = new Map()
+      const coupleSchedule = new Map()
+      const edgeSchedule = new Map()
+      const orbitSchedule = new Map()
+      let maxEndMs = 0
+      let camera = null
+      const firstOpen = treeId !== '' && openedTreeRef.current !== treeId
+      if (treeId) openedTreeRef.current = treeId
+      const plan = transitionRef.current?.plan
+      if (!firstOpen) {
+        for (const n of result.children) nodeSchedule.set(n.id, born.has(n.id) ? { startMs: plan?.bornStart.get(n.id) ?? 60, duration: plan?.bornMs ?? 400 } : { startMs: -Infinity, duration: 1 })
+      } else if (prefersReducedMotion() || !focusNode) {
+        for (const n of result.children) nodeSchedule.set(n.id, { startMs: 0, duration: ENTRANCE_REDUCED_DURATION })
+        maxEndMs = ENTRANCE_REDUCED_DURATION
+      } else {
+        const fx = focusNode.x + focusNode.width / 2, fy = focusNode.y + focusNode.height / 2
+        const sx = fx * init.scale + init.x, sy = fy * init.scale + init.y
+        const at = (sc) => ({ scale: sc, x: sx - fx * sc, y: sy - fy * sc })
+        camera = { from: at(Math.min(MAX_SCALE, Math.max(ENTRANCE_CAMERA_FROM_SCALE, init.scale * 1.6))), to: init, durationMs: ENTRANCE_CAMERA_DURATION }
+        camera.last = camera.from
+        const entersAt = (n) => {
+          const nx = n.x + n.width / 2 - fx, ny = n.y + n.height / 2 - fy
+          for (let i = 0; i <= 60; i++) {
+            const sc = camera.from.scale + (init.scale - camera.from.scale) * easeOutQuint(i / 60)
+            const px = sx + nx * sc, py = sy + ny * sc
+            if (px > -40 && px < cssW + 40 && py > -40 && py < cssH + 40) return (i / 60) * camera.durationMs
+          }
+          return null
+        }
+        for (const n of result.children) {
+          const t = n === focusNode ? 0 : entersAt(n)
+          if (t == null) { nodeSchedule.set(n.id, { startMs: -Infinity, duration: 1 }); continue }
+          const startMs = t === 0 ? 0 : Math.max(0, t - 120) + Math.random() * 40
+          nodeSchedule.set(n.id, { startMs, duration: ENTRANCE_NODE_DURATION })
+          maxEndMs = Math.max(maxEndMs, startMs + ENTRANCE_NODE_DURATION)
+        }
+        transformRef.current = camera.from
+        targetTransformRef.current = camera.from
+      }
+
+      coupleBarMeta.forEach(({ elkId, p1Key, p2Key }) => {
+        const s1 = nodeSchedule.get(p1Key)
+        const s2 = nodeSchedule.get(p2Key)
+        if (s1 && s2) {
+          const startMs = Math.max(s1.startMs, s2.startMs) + ENTRANCE_NODE_DURATION * 0.5 + ENTRANCE_LINE_DELAY * 0.3
+          coupleSchedule.set(elkId, { startMs, duration: ENTRANCE_LINE_DURATION })
           maxEndMs = Math.max(maxEndMs, startMs + ENTRANCE_LINE_DURATION)
         }
       })
-    }
 
-    result.children.forEach(node => {
-      if (node._type !== 'person') return
-      const sNode = nodeSchedule.get(node.id)
-      if (!sNode) return
-      const pMedias = getPersonMedias(node._data.id)
-      const count = Math.min(pMedias.length, MAX_ORBIT_MEDIAS)
-      for (let i = 0; i < count; i++) {
-        const startMs = sNode.startMs + sNode.duration + ENTRANCE_ORBIT_DELAY + i * ENTRANCE_ORBIT_STAGGER
-        orbitSchedule.set(`${node.id}:${i}`, { startMs, duration: ENTRANCE_ORBIT_DURATION })
-        maxEndMs = Math.max(maxEndMs, startMs + ENTRANCE_ORBIT_DURATION)
+      if (result.edges) {
+        result.edges.forEach(edge => {
+          const sourceId = edge.sources[0]
+          const sSource = nodeSchedule.get(sourceId)
+          if (sSource) {
+            const startMs = sSource.startMs + ENTRANCE_LINE_DELAY
+            edgeSchedule.set(edge.id, { startMs, duration: ENTRANCE_LINE_DURATION })
+            maxEndMs = Math.max(maxEndMs, startMs + ENTRANCE_LINE_DURATION)
+          }
+        })
       }
-    })
 
-    entranceRef.current = {
-      camera,
-      startTime: -1,
-      nodeSchedule, coupleSchedule, edgeSchedule, orbitSchedule,
-      totalDurationMs: maxEndMs,
-      finished: false,
+      result.children.forEach(node => {
+        if (node._type !== 'person') return
+        const sNode = nodeSchedule.get(node.id)
+        if (!sNode) return
+        const pMedias = getPersonMedias(node._data.id)
+        const count = Math.min(pMedias.length, MAX_ORBIT_MEDIAS)
+        for (let i = 0; i < count; i++) {
+          const startMs = sNode.startMs + sNode.duration + ENTRANCE_ORBIT_DELAY + i * ENTRANCE_ORBIT_STAGGER
+          orbitSchedule.set(`${node.id}:${i}`, { startMs, duration: ENTRANCE_ORBIT_DURATION })
+          maxEndMs = Math.max(maxEndMs, startMs + ENTRANCE_ORBIT_DURATION)
+        }
+      })
+
+      if (!firstOpen && born.size) {
+        const at = (id) => nodeSchedule.get(id)?.startMs ?? -Infinity
+        const after = (...ids) => {
+          const startMs = Math.max(...ids.map(at))
+          return plan?.threads || !Number.isFinite(startMs) ? { startMs: -Infinity, duration: 1 } : { startMs: startMs + 120, duration: 300 }
+        }
+        for (const { elkId, p1Key, p2Key } of coupleBarMeta) if (coupleSchedule.has(elkId)) coupleSchedule.set(elkId, after(p1Key, p2Key, elkId))
+        for (const e of result.edges || []) edgeSchedule.set(e.id, after(e.sources[0], e.targets[0]))
+        for (const [k, v] of orbitSchedule) if (Number.isFinite(v.startMs)) orbitSchedule.set(k, { startMs: at(k.slice(0, k.lastIndexOf(':'))) + 260, duration: 300 })
+        maxEndMs = (plan?.endMs ?? 600) + 200
+      }
+
+      entranceRef.current = {
+        camera,
+        startTime: -1,
+        nodeSchedule, coupleSchedule, edgeSchedule, orbitSchedule,
+        totalDurationMs: maxEndMs,
+        finished: false,
+      }
+
+      sentiersRef.current = null
+      hoveredSentierRef.current = null
+      if (sentier) {
+        const frame = arrival || init
+        const { nodes } = sentier
+        const randomData = generateNodeRandomData(nodes)
+        for (const rd of randomData.values()) rd.orbitSlots = []
+        const wait = prefersReducedMotion() ? 0 : firstOpen ? maxEndMs : (plan?.endMs ?? 0)
+        sentiersRef.current = { nodes, unions: sentier.unions, couples: sentier.couples, edges: sentier.edges, whole: { children: [...result.children, ...nodes, ...sentier.unions], edges: [...(result.edges || []), ...sentier.edges] }, allCouples: [...coupleBarMeta, ...sentier.couples], randomData, baseScale: frame.scale, showFrom: performance.now() + wait, alpha: new Map() }
+      }
+
+      offsetsRef.current = new Map()
+      reorderRef.current = null
+      layoutDataRef.current = result
+      const couplesNow = [...coupleBarMeta]
+      placementRef.current = () => placementSnapshot({ input: layoutInput, focusPersonId, depth, result, couples: couplesNow, sentier })
+      needsRedrawRef.current = true
+      setLayoutReady(true)
+      if (ancNode && !held && !(last && last.focus === focusPersonId && last.depth === depth)) {
+        if (pendingFocusRef.current?.id === String(focusPersonId)) pendingFocusRef.current = null
+        const keep = scale
+        requestAnimationFrame(() => {
+          const target = frameView(result, focusNode._data?.id, depth, { card: personCard(), maxScale: Math.min(MAX_SCALE, Math.max(keep, READABLE_SCALE)), keepScale: keep })
+          if (target) targetTransformRef.current = target
+        })
+      }
+      if (pendingFocusRef.current) {
+        const { id, ifCovered } = pendingFocusRef.current
+        pendingFocusRef.current = null
+        requestAnimationFrame(() => zoomApiRef?.current?.focusPerson?.(id, { ifCovered }))
+      }
+      if (pendingFrameRef.current) {
+        const ids = pendingFrameRef.current
+        pendingFrameRef.current = null
+        requestAnimationFrame(() => zoomApiRef?.current?.focusPersons?.(ids))
+      }
     }
+    run().catch((error) => { if (error.name !== 'AbortError') throw error })
+    return () => { cancelled = true }
+  }, [graphRevision, focusPersonId, depth, ghosts, revealKey])
 
-    offsetsRef.current = new Map()
-    reorderRef.current = null
-    layoutDataRef.current = result
-    needsRedrawRef.current = true
-    setLayoutReady(true)
-    if (pendingFocusRef.current) {
-      const id = pendingFocusRef.current
-      pendingFocusRef.current = null
-      requestAnimationFrame(() => zoomApiRef?.current?.focusPerson?.(id))
-    }
-    if (pendingFrameRef.current) {
-      const ids = pendingFrameRef.current
-      pendingFrameRef.current = null
-      requestAnimationFrame(() => zoomApiRef?.current?.focusPersons?.(ids))
-    }
-  }, [graphRevision, activeKey, familyTabs, selfPersonId, ghosts, requestTabs, cancelTabsRequest])
-
-  // Onglet ouvert, remonté pour l'adresse de la page et le lien de partage ; null pour la famille de départ
-  useEffect(() => {
-    if (pendingFamilyRef.current != null) return
-    const open = familyTabs && tabs.length > 1 ? tabs.find((tb) => tb.key === activeKey) : null
-    onFamilyChangeRef.current?.(open && open !== tabs[0] ? { key: open.key, label: open.label } : null)
-  }, [activeKey, tabs, familyTabs])
-
-  // Sync selectedPersonId
   useEffect(() => {
     selectedPersonIdRef.current = selectedPersonId
   }, [selectedPersonId])
 
-  // Sync searchHighlightIds
   const searchHighlightIdsRef = useRef(searchHighlightIds)
   useEffect(() => {
     searchHighlightIdsRef.current = searchHighlightIds
     searchHighlightSetRef.current = new Set(searchHighlightIds.map(id => `p-${id}`))
   }, [searchHighlightIds])
 
-  // Recalculer les proches immédiats
   useEffect(() => {
     const relatives = new Set()
     if (selectedPersonId != null) {
@@ -923,26 +904,28 @@ const Galaxy = ({ onPersonSelect, onMediaSelect, selectedPersonId, searchHighlig
     immediateRelativesRef.current = relatives
   }, [selectedPersonId])
 
-  // Boucle d'animation + rendu canvas
   useEffect(() => {
     if (!layoutReady) return
 
     let rafId
 
     const animate = (timestamp) => {
-      // Chapeau qui charge ou confettis d'anniversaire en cours : on redessine à chaque image
       let dirty = needsRedrawRef.current || birthdayAnimating()
       needsRedrawRef.current = false
 
       const entrance = entranceRef.current
       if (entrance && entrance.startTime < 0) entrance.startTime = timestamp
+      const transition = transitionRef.current
+      if (transition) {
+        if (transition.start < 0) transition.start = timestamp
+        if (timestamp - transition.start > transition.end) transitionRef.current = null
+        dirty = true
+      }
       const elapsed = entrance ? timestamp - entrance.startTime : Infinity
       const entranceActive = entrance && !entrance.finished
       if (entranceActive && elapsed > entrance.totalDurationMs + 100) entrance.finished = true
-      // Pendant l'entrée et le fondu des annotations qui la suit, on redessine chaque frame
       if (entrance && elapsed < entrance.totalDurationMs + 500) dirty = true
 
-      // Recul de la caméra à l'ouverture, abandonné dès qu'on déplace ou zoome soi-même l'arbre
       const cam = entrance?.camera
       if (cam) {
         if (targetTransformRef.current !== cam.last) entrance.camera = null
@@ -960,7 +943,6 @@ const Galaxy = ({ onPersonSelect, onMediaSelect, selectedPersonId, searchHighlig
           if (k >= 1) entrance.camera = null
         }
       }
-      // Lissage du transform
       const target = targetTransformRef.current
       const prev = transformRef.current
       const easing = isDragging.current ? 0.24 : isZooming.current ? 0.08 : 0.14
@@ -972,7 +954,6 @@ const Galaxy = ({ onPersonSelect, onMediaSelect, selectedPersonId, searchHighlig
       if (next.x !== prev.x || next.y !== prev.y || next.scale !== prev.scale) dirty = true
       transformRef.current = next
 
-      // Réordonnancement : la personne tenue suit le pointeur, les autres glissent vers leur place
       const dt = lastFrameRef.current ? Math.min(0.034, (timestamp - lastFrameRef.current) / 1000) : 1 / 60
       lastFrameRef.current = timestamp
       const drag = reorderRef.current?.phase === 'dragging' ? reorderRef.current : null
@@ -1004,7 +985,6 @@ const Galaxy = ({ onPersonSelect, onMediaSelect, selectedPersonId, searchHighlig
       if (!layoutData || !canvas) { rafId = requestAnimationFrame(animate); return }
       const { x, y, scale } = transformRef.current
 
-      // Lissage hover states
       const hoverEasing = 0.12
       layoutData.children.forEach(node => {
         if (node._type !== 'person') return
@@ -1039,16 +1019,13 @@ const Galaxy = ({ onPersonSelect, onMediaSelect, selectedPersonId, searchHighlig
         }
       })
 
-      // Lerp annotation drag lift (0 → 1)
       const dragTarget = annotationHandlers?.isDragging ? 1 : 0
       const prevLift = dragLiftProgress.current
       dragLiftProgress.current = approach(prevLift, dragTarget, 0.15, 0.005)
       if (dragLiftProgress.current !== prevLift) dirty = true
-      // Outil d'annotation actif : l'aperçu suit la souris, on redessine
       if (annotationHandlers?.activeTool || annotationHandlers?.isDragging) dirty = true
       if (annotationData !== lastAnnotationDataRef.current) { lastAnnotationDataRef.current = annotationData; dirty = true }
 
-      // Lissage glow sélection
       const selectedElkId = selectedPersonIdRef.current != null ? `p-${selectedPersonIdRef.current}` : null
       const selectionEasing = 0.08
       layoutData.children.forEach(node => {
@@ -1063,7 +1040,6 @@ const Galaxy = ({ onPersonSelect, onMediaSelect, selectedPersonId, searchHighlig
         if (nextGlow !== prevGlow) { dirty = true; selectedGlowScales.current.set(node.id, nextGlow) }
       })
 
-      // Animation search highlight glow
       const searchEasing = 0.12
       const searchHighlightSet = searchHighlightSetRef.current
       layoutData.children.forEach(node => {
@@ -1074,15 +1050,21 @@ const Galaxy = ({ onPersonSelect, onMediaSelect, selectedPersonId, searchHighlig
         if (nextSearchGlow !== prevSearchGlow) { dirty = true; searchGlowScales.current.set(node.id, nextSearchGlow) }
       })
 
-      // Chemin BFS
-      const currentHovered = hoveredNodeId.current
-      const pathInputChanged = lastPathInputRef.current.selected !== selectedElkId ||
+      if (hoveredNodeId.current) hoverLeftAt.current = -1
+      else if (hoverLeftAt.current < 0) hoverLeftAt.current = timestamp
+      const ghostHovered = !sentiersRef.current ? null : hoveredSentierRef.current?.id ?? sentiersRef.current.nodes.find((n) => n.id === selectedElkId)?.id ?? null
+      const currentHovered = ghostHovered || hoveredNodeId.current
+        || (timestamp - hoverLeftAt.current < 150 ? lastPathInputRef.current.hovered : null)
+      const pathFrom = ghostHovered ? `p-${focusPersonIdRef.current}` : selectedElkId
+      const pathInputChanged = lastPathInputRef.current.selected !== pathFrom ||
                                 lastPathInputRef.current.hovered !== currentHovered
       if (pathInputChanged) {
         dirty = true
-        lastPathInputRef.current = { selected: selectedElkId, hovered: currentHovered }
-        if (selectedElkId && currentHovered && currentHovered !== selectedElkId && currentHovered.startsWith('p-')) {
-          const result = findPathBFS(selectedElkId, currentHovered, layoutData, graphPersons)
+        lastPathInputRef.current = { selected: pathFrom, hovered: currentHovered }
+        if (pathFrom && currentHovered && currentHovered !== pathFrom && currentHovered.startsWith('p-')) {
+          const result = ghostHovered
+            ? findPathBFS(pathFrom, currentHovered, sentiersRef.current.whole, graphPersons, sentiersRef.current.allCouples)
+            : findPathBFS(pathFrom, currentHovered, layoutData, graphPersons)
           pathNodesRef.current = result ? result.nodePath : []
           pathEdgesRef.current = result ? result.edgePath : []
           pathLabelRef.current = result ? result.label : ''
@@ -1095,7 +1077,6 @@ const Galaxy = ({ onPersonSelect, onMediaSelect, selectedPersonId, searchHighlig
         }
       }
 
-      // Lissage highlight chemin
       const PATH_EDGE_STAGGER = 120
       const PATH_EDGE_DURATION = 300
       const pathElapsed = pathStartTime.current > 0 ? timestamp - pathStartTime.current : -1
@@ -1106,7 +1087,8 @@ const Galaxy = ({ onPersonSelect, onMediaSelect, selectedPersonId, searchHighlig
         const staggeredTarget = pathElapsed >= 0
           ? easeOutCubic(Math.min(1, Math.max(0, (pathElapsed - i * PATH_EDGE_STAGGER) / PATH_EDGE_DURATION)))
           : 0
-        if (pathProgressRef.current.get(e.id) !== staggeredTarget) { dirty = true; pathProgressRef.current.set(e.id, staggeredTarget) }
+        const edgeValue = Math.max(staggeredTarget, pathProgressRef.current.get(e.id) || 0)
+        if (pathProgressRef.current.get(e.id) !== edgeValue) { dirty = true; pathProgressRef.current.set(e.id, edgeValue) }
       }
       for (let i = 0; i < pathNodesRef.current.length; i++) {
         const n = pathNodesRef.current[i]
@@ -1114,10 +1096,10 @@ const Galaxy = ({ onPersonSelect, onMediaSelect, selectedPersonId, searchHighlig
         const staggeredTarget = pathElapsed >= 0
           ? easeOutCubic(Math.min(1, Math.max(0, (pathElapsed - edgeIdx * PATH_EDGE_STAGGER) / PATH_EDGE_DURATION)))
           : 0
-        if (pathProgressRef.current.get(n) !== staggeredTarget) { dirty = true; pathProgressRef.current.set(n, staggeredTarget) }
+        const nodeValue = Math.max(staggeredTarget, pathProgressRef.current.get(n) || 0)
+        if (pathProgressRef.current.get(n) !== nodeValue) { dirty = true; pathProgressRef.current.set(n, nodeValue) }
       }
 
-      // Au repos, rien à éteindre : pas d'ensembles reconstruits à chaque frame
       if (pathProgressRef.current.size > 0) {
         const activePathEdges = new Set(pathEdgesRef.current.map(e => e.id))
         const activePathNodes = new Set(pathNodesRef.current)
@@ -1137,17 +1119,37 @@ const Galaxy = ({ onPersonSelect, onMediaSelect, selectedPersonId, searchHighlig
       pathLabelAlpha.current = approach(prevLabelAlpha, targetLabelAlpha, pathEasing)
       if (pathLabelAlpha.current !== prevLabelAlpha) dirty = true
 
-      // Mise à jour de l'overlay HTML (seulement quand la valeur change)
       const newDisplayLabel = pathLabelAlpha.current > 0.05 ? pathLabelRef.current : ''
       if (newDisplayLabel !== displayLabelRef.current) {
         displayLabelRef.current = newDisplayLabel
         setDisplayLabel(newDisplayLabel)
       }
 
-      // Rien n'a changé : on ne redessine pas
+      const sentiers = sentiersRef.current
+      if (sentiers && timestamp < sentiers.showFrom + SENTIER_APPEAR_MS) dirty = true
+
+      const trav = traversingRef.current
+      if (trav.layout !== layoutData) {
+        trav.layout = layoutData
+        trav.map = traversingSibships(layoutData, coupleBarMeta)
+        trav.nodeMap = new Map(layoutData.children.map(n => [n.id, n]))
+      }
+      const sibHover = sibHoverRef.current
+      const overSib = hoveredNodeId.current || isDragging.current ? null : hitSibship(mouseWorldPos.current.x, mouseWorldPos.current.y, trav.map, trav.nodeMap, 7 / scale)
+      if (overSib !== sibHover.id) {
+        sibHover.id = overSib
+        sibHover.since = timestamp
+        dirty = true
+      }
+      const dwelt = overSib && timestamp - sibHover.since >= SIB_DWELL_MS
+      if (dwelt) sibHover.shown = overSib
+      const sibTarget = dwelt ? 1 : 0
+      const sibNext = approach(sibHover.f, sibTarget, dwelt ? 0.12 : 0.1)
+      if (sibNext !== sibHover.f) { sibHover.f = sibNext; dirty = true }
+      if (sibHover.f < 0.002 && !overSib) sibHover.shown = null
+
       if (!dirty) { rafId = requestAnimationFrame(animate); return }
 
-      // Positions animées, calculées seulement quand on redessine
       const posMap = new Map()
       layoutData.children.forEach(node => {
         posMap.set(node.id, getAnimatedPos(node, timestamp))
@@ -1156,7 +1158,6 @@ const Galaxy = ({ onPersonSelect, onMediaSelect, selectedPersonId, searchHighlig
       const nodeMap = new Map()
       layoutData.children.forEach(n => nodeMap.set(n.id, n))
 
-      // === RENDU ===
       const ctx = canvas.getContext('2d')
       ctx.setTransform(dprRef.current, 0, 0, dprRef.current, 0, 0)
       drawBackground(ctx, canvas)
@@ -1164,27 +1165,88 @@ const Galaxy = ({ onPersonSelect, onMediaSelect, selectedPersonId, searchHighlig
       ctx.translate(x, y)
       ctx.scale(scale, scale)
 
-      // Fenêtre visible en coordonnées monde (culling + niveau de détail dans les renderers)
       const cssW = canvas.width / dprRef.current
       const cssH = canvas.height / dprRef.current
       const view = { x0: -x / scale, y0: -y / scale, x1: (cssW - x) / scale, y1: (cssH - y) / scale, scale }
-      drawCoupleLinks(ctx, coupleBarMeta, posMap, nodeMap, nodeRandomDataRef.current, entrance, entranceActive, elapsed, view)
-      drawFiliations(ctx, layoutData.edges, posMap, nodeMap, nodeRandomDataRef.current, entrance, entranceActive, elapsed, view)
+      const sinceRecentre = transition ? timestamp - transition.start : 0
+      let leavingFade = 0
+      if (transition?.leaving.length) {
+        const e = easeInOutCubic(transitionProgress(transition, timestamp))
+        leavingFade = 1 - Math.min(1, e * 1.5)
+        for (const n of transition.leaving) {
+          const from = { cx: n.x + n.width / 2, cy: n.y + n.height / 2 }
+          const to = posMap.get(n._fold) || from
+          n._fade = leavingFade
+          posMap.set(n.id, { cx: from.cx + (to.cx - from.cx) * e, cy: from.cy + (to.cy - from.cy) * e })
+          nodeMap.set(n.id, n)
+        }
+        if (leavingFade > 0) {
+          drawCoupleLinks(ctx, transition.leavingCouples, posMap, nodeMap, transition.randomData, null, false, 0, view, { alpha: leavingFade })
+          drawFiliations(ctx, transition.leavingEdges, posMap, nodeMap, transition.randomData, null, false, 0, view, { alpha: leavingFade })
+        }
+      }
+      const reveal = transition ? threadReveal(transition.plan, sinceRecentre) : null
+      if (sentiers) {
+        const appear = Math.min(1, Math.max(0, (timestamp - sentiers.showFrom) / SENTIER_APPEAR_MS))
+        const zoomRatio = scale / sentiers.baseScale
+        const hovered = hoveredSentierRef.current
+        sentiers.alpha.clear()
+        const fadeOf = new Map()
+        for (const n of sentiers.nodes) {
+          const a = appear * (n === hovered || n.id === selectedElkId ? Math.max(0.9, sentierAlpha(n._sentier, zoomRatio)) : sentierAlpha(n._sentier, zoomRatio))
+          n._fade = a
+          sentiers.alpha.set(String(n._data.id), a)
+          fadeOf.set(n.id, a)
+          posMap.set(n.id, { cx: n.x + n.width / 2, cy: n.y + n.height / 2 })
+          nodeMap.set(n.id, n)
+        }
+        for (const u of sentiers.unions) { posMap.set(u.id, { cx: u.x + u.width / 2, cy: u.y + u.height / 2 }); nodeMap.set(u.id, u) }
+        const random = { get: (k) => nodeRandomDataRef.current.get(k) ?? sentiers.randomData.get(k) }
+        const childFade = new Map()
+        for (const e of sentiers.edges) childFade.set(e.sources[0], Math.max(childFade.get(e.sources[0]) ?? 0, fadeOf.get(e.targets[0]) ?? 0))
+        for (const meta of sentiers.couples) {
+          const a = Math.max(fadeOf.get(meta.p1Key) ?? 0, fadeOf.get(meta.p2Key) ?? 0, childFade.get(meta.elkId) ?? 0)
+          fadeOf.set(meta.elkId, a)
+          if (a > 0.004) drawCoupleLinks(ctx, [meta], posMap, nodeMap, random, null, false, 0, view, { alpha: a })
+        }
+        const bySource = new Map()
+        for (const e of sentiers.edges) {
+          const a = fadeOf.get(e.targets[0]) ?? fadeOf.get(e.sources[0]) ?? 0
+          const group = bySource.get(e.sources[0]) || { edges: [], alpha: 0 }
+          group.edges.push(e)
+          group.alpha = Math.max(group.alpha, a)
+          bySource.set(e.sources[0], group)
+        }
+        for (const { edges, alpha } of bySource.values()) if (alpha > 0.004) drawFiliations(ctx, edges, posMap, nodeMap, random, null, false, 0, view, { alpha })
+        drawNodes(ctx, { children: sentiers.nodes.filter((n) => n._fade > 0.004) }, posMap, null, false, 0, {
+          nodeRandomData: sentiers.randomData,
+          imageCache: imageCache,
+          hoverScales: new Map(),
+          selectedGlowScales: new Map(),
+          searchGlowScales: new Map(),
+          mediaHoverState: new Map(),
+          view,
+          fullNames: fullNamesRef.current,
+          still: true,
+        })
+      }
+      drawCoupleLinks(ctx, coupleBarMeta, posMap, nodeMap, nodeRandomDataRef.current, entrance, entranceActive, elapsed, view, { reveal })
+      drawFiliations(ctx, layoutData.edges, posMap, nodeMap, nodeRandomDataRef.current, entrance, entranceActive, elapsed, view, { reveal, faded: trav.map })
       drawPathHighlight(ctx, {
         pathEdgesRef: pathEdgesRef.current,
         pathNodesRef: pathNodesRef.current,
         pathLabelAlpha: pathLabelAlpha.current,
         pathProgressRef: pathProgressRef.current,
-        selectedElkId,
-        hoveredNodeId: hoveredNodeId.current,
-        coupleBarMeta,
+        selectedElkId: lastPathInputRef.current.selected,
+        hoveredNodeId: lastPathInputRef.current.hovered,
+        coupleBarMeta: sentiers?.allCouples ?? coupleBarMeta,
         posMap, nodeMap,
-        nodeRandomData: nodeRandomDataRef.current,
-        layoutData,
+        nodeRandomData: sentiers ? { get: (k) => nodeRandomDataRef.current.get(k) ?? sentiers.randomData.get(k) } : nodeRandomDataRef.current,
+        layoutData: sentiers?.whole ?? layoutData,
       })
-      drawNodes(ctx, layoutData, posMap, entrance, entranceActive, elapsed, {
+      const nodeOptions = {
         nodeRandomData: nodeRandomDataRef.current,
-        imageCache: imageCache.current,
+        imageCache: imageCache,
         hoverScales: hoverScales.current,
         selectedGlowScales: selectedGlowScales.current,
         searchGlowScales: searchGlowScales.current,
@@ -1194,20 +1256,47 @@ const Galaxy = ({ onPersonSelect, onMediaSelect, selectedPersonId, searchHighlig
         liftScales: liftScalesRef.current,
         ghostPatches: ghostsRef.current?.patches || null,
         fullNames: fullNamesRef.current,
-      })
+        selfId: selfPersonIdRef.current,
+        centreId: focusPersonIdRef.current,
+      }
+      drawNodes(ctx, layoutData, posMap, entrance, entranceActive, elapsed, nodeOptions)
+      const shownSib = sibHover.shown && trav.map.get(sibHover.shown)
+      if (shownSib && sibHover.f > 0.002) {
+        ctx.save()
+        ctx.globalAlpha = 0.6 * sibHover.f
+        ctx.fillStyle = token('bg')
+        ctx.fillRect(view.x0, view.y0, view.x1 - view.x0, view.y1 - view.y0)
+        ctx.restore()
+        const own = layoutData.edges.filter(e => e.sources[0] === sibHover.shown && !e._renvoi)
+        drawFiliations(ctx, own, posMap, nodeMap, nodeRandomDataRef.current, null, false, 0, view, { alpha: sibHover.f, strong: true, keepRenvois: true })
+        const couples = coupleBarMeta.filter(m => shownSib.members.has(m.p1Key) && shownSib.members.has(m.p2Key))
+        drawCoupleLinks(ctx, couples, posMap, nodeMap, nodeRandomDataRef.current, null, false, 0, view, { alpha: sibHover.f })
+        ctx.save()
+        ctx.globalAlpha = sibHover.f
+        drawNodes(ctx, { children: layoutData.children.filter(n => shownSib.members.has(n.id)) }, posMap, null, false, 0, { ...nodeOptions, entrance: null, entranceActive: false, elapsed: 0 })
+        ctx.restore()
+      }
+      if (transition?.leaving.length && leavingFade > 0) {
+        drawNodes(ctx, { children: transition.leaving }, posMap, null, false, 0, {
+          nodeRandomData: transition.randomData,
+          imageCache: imageCache,
+          hoverScales: new Map(),
+          selectedGlowScales: new Map(),
+          searchGlowScales: new Map(),
+          mediaHoverState: new Map(),
+          view,
+          fullNames: fullNamesRef.current,
+          still: true,
+        })
+      }
       drawRenvoiPills(ctx)
-      // Annotations dessinées APRES les noeuds pour que stickers/texte soient au-dessus.
-      // Chacune suit le portrait de sa personne dans le placement affiché, absente si la personne n'y est pas.
-      // Les centres et les positions servent aussi à poser, toucher et déplacer (useAnnotations)
-      // Un texte rouvert pour être modifié n'est pas dessiné sous sa saisie (editingId, posé par useAnnotations)
       const annotationCenters = layoutCenters(layoutData, offsetsRef.current)
       const editingId = annotationViewRef?.current?.editingId ?? null
       const anchoredAnnotations = placeAnnotations(annotationData, annotationCenters)
       if (annotationViewRef) annotationViewRef.current = { editingId, centers: annotationCenters, shown: anchoredAnnotations }
 
-      // Afficher les annotations en dernier, après l'animation d'entrée
       const stickerPreview = annotationHandlers?.activeTool === 'sticker' && annotationHandlers?.selectedSticker
-        ? { emoji: annotationHandlers.selectedSticker, x: mouseWorldPos.current.x, y: mouseWorldPos.current.y, fontSize: 40 }
+        ? { emoji: annotationHandlers.selectedSticker, x: mouseWorldPos.current.x, y: mouseWorldPos.current.y, fontSize: ANNOT_STICKER_SIZE }
         : null
       const draggingAnnotationId = annotationHandlers?.isDragging ? annotationHandlers.selectedAnnotationId : null
       const entranceAlpha = !entranceActive ? 1 : Math.min(1, Math.max(0, (elapsed - entrance.totalDurationMs) / 300))
@@ -1216,7 +1305,6 @@ const Galaxy = ({ onPersonSelect, onMediaSelect, selectedPersonId, searchHighlig
           ctx,
           [
             ...(editingId ? anchoredAnnotations.filter((a) => a.id !== editingId) : anchoredAnnotations),
-            // Annotations proposées : dessinées, jamais touchables (hors de `shown`)
             ...placeAnnotations(ghostsRef.current?.annotations || [], annotationCenters),
           ],
           annotationHandlers?.selectedAnnotationId ?? null,
@@ -1225,7 +1313,7 @@ const Galaxy = ({ onPersonSelect, onMediaSelect, selectedPersonId, searchHighlig
           draggingAnnotationId,
           dragLiftProgress.current,
           entranceAlpha,
-          imageCache.current,
+          imageCache,
         )
       }
       ctx.restore()
@@ -1240,7 +1328,6 @@ const Galaxy = ({ onPersonSelect, onMediaSelect, selectedPersonId, searchHighlig
     }
   }, [layoutReady, getAnimatedPos, isDragging, isZooming, zoomTimeoutRef, imageCache])
 
-  // Prevent default wheel
   useEffect(() => {
     const canvas = canvasRef.current
     if (!canvas) return
@@ -1271,7 +1358,9 @@ const Galaxy = ({ onPersonSelect, onMediaSelect, selectedPersonId, searchHighlig
           return
         }
         handleMouseMove(e)
-        // En mode édition, une personne réordonnable se saisit
+        const sentier = hoveredNodeId.current ? null : sentierAt(e.clientX, e.clientY, 0)
+        if (sentier !== hoveredSentierRef.current) hoveredSentierRef.current = sentier
+        if (sentier && canvasRef.current) canvasRef.current.style.cursor = 'pointer'
         if (canvasRef.current && hoveredNodeId.current && reorderEnabledRef.current && getSiblingGroups().has(hoveredNodeId.current)) {
           canvasRef.current.style.cursor = 'grab'
         }
@@ -1282,19 +1371,16 @@ const Galaxy = ({ onPersonSelect, onMediaSelect, selectedPersonId, searchHighlig
         if (press?.phase === 'dragging') return
         handleMouseUp(e)
       }}
-      onMouseLeave={(e) => { needsRedrawRef.current = true; if (reorderRef.current?.phase !== 'dragging') handleMouseLeave(e) }}
+      onMouseLeave={(e) => { needsRedrawRef.current = true; hoveredSentierRef.current = null; if (reorderRef.current?.phase !== 'dragging') handleMouseLeave(e) }}
       onWheel={handleWheel}
       onTouchStart={(e) => {
         if (e.touches.length === 1) {
           const t = e.touches[0]
-          // Appui long sur une personne réordonnable ; d'ici là, le doigt fait défiler l'arbre comme d'habitude
           beginReorderPress(t.clientX, t.clientY, 'touch')
           handleMouseDown({ clientX: t.clientX, clientY: t.clientY, preventDefault: () => e.preventDefault() })
         } else if (e.touches.length === 2) {
           e.preventDefault()
-          // Un deuxième doigt annule le glisser d'une personne (retour à sa place, rien n'est enregistré)
           if (reorderRef.current) endReorder(false)
-          // Stop any ongoing single-finger pan before starting pinch
           handleMouseUp()
           const [a, b] = e.touches
           const dx = a.clientX - b.clientX
@@ -1339,8 +1425,6 @@ const Galaxy = ({ onPersonSelect, onMediaSelect, selectedPersonId, searchHighlig
         }
         pinchRef.current = null
         if (e.touches.length === 1) {
-          // One finger remains after pinch: restart single-finger pan with it
-          // and mark hasDragged=true so the lift doesn't fire an accidental click
           const t = e.touches[0]
           handleMouseUp()
           handleMouseDown({ clientX: t.clientX, clientY: t.clientY, preventDefault: () => e.preventDefault() })
@@ -1350,39 +1434,26 @@ const Galaxy = ({ onPersonSelect, onMediaSelect, selectedPersonId, searchHighlig
         }
       }}
       onTouchCancel={() => {
-        // System interruption (notification, keyboard, etc.) — reset all touch state
         if (reorderRef.current) endReorder(false)
         pinchRef.current = null
         handleMouseUp()
       }}
-      onClick={handleClick}
+      onClick={(e) => {
+        const sentier = hasDragged.current ? null : sentierAt(e.clientX, e.clientY, 24)
+        if (sentier) {
+          const id = String(sentier._data.id)
+          anchorOn(id)
+          pendingFocusRef.current = { id, ifCovered: !window.matchMedia?.('(max-width: 768px)').matches }
+          const more = [...revealOf(indexRef.current.index, shownRef.current, id)]
+          setReveal((r) => ({ view: viewKey, ids: [...(r.view === viewKey ? r.ids : []), ...more] }))
+          onPersonSelect?.({ ...sentier._data, keepCentre: true })
+          return
+        }
+        handleClick(e)
+      }}
     />
     {displayLabel && (
       <div className="path-label-overlay">{displayLabel}</div>
-    )}
-    {familyTabs && tabs.length > 1 && (
-      <nav ref={tabsBarRef} onScroll={updateTabsEdges} className={`family-tabs${annotationHandlers ? ' family-tabs--lowered' : ''}${tabsEdges}`} aria-label={tr('Familles')}>
-        {barTabs(tabs, activeKey).map(({ tb, gap, trait }) => {
-          const active = tb.key === (tabs.some((x) => x.key === activeKey) ? activeKey : tabs[0].key)
-          return (
-            <button
-              key={tb.key}
-              type="button"
-              style={gap ? { marginLeft: gap } : undefined}
-              className={`family-tab${active ? ' is-active' : ''}${trait ? ` family-tab--suite family-tab--trait-${trait}` : ''}`}
-              aria-current={active ? 'page' : undefined}
-              onClick={() => chooseTab(tb.key)}
-              onMouseEnter={() => { if (!active) hoverTab(tb.key) }}
-              onMouseLeave={leaveTab}
-              onFocus={() => { if (!active) hoverTab(tb.key) }}
-              onBlur={leaveTab}
-            >
-              <span className="family-tab-name">{tb.label ? tr('Famille {name}', { name: surnameLabel(tb.label) }) : tr('Famille')}</span>
-              <span className="family-tab-count" title={tr('{n} personnes', { n: tb.count })}>{tb.count}</span>
-            </button>
-          )
-        })}
-      </nav>
     )}
     </>
   )

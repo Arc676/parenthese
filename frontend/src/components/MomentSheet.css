@@ -1,41 +1,39 @@
-/* Fiche « Ajouter un moment » de l'onglet Vie. Variables --pz-* : src/styles/pz.css */
-
 .ms { width: min(100%, 460px); }
-.ms-title { font-size: 26px; }
-.ms-form { display: grid; gap: 16px; }
-.ms-optional { font-weight: 400; color: var(--pz-faint); margin-left: 4px; }
+.ms-title { font-size: var(--pz-text-title-compact); }
+.ms-form { display: grid; gap: var(--pz-space-16); }
+.ms-optional { font-weight: 400; color: var(--pz-faint); margin-left: var(--pz-space-4); }
 
-.ms-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.ms-chips { display: flex; flex-wrap: wrap; gap: var(--pz-space-8); }
 .ms-chip {
-  appearance: none; border: 1px solid var(--pz-line); background: var(--pz-surface); border-radius: 999px;
-  padding: 5px 11px; font: 500 12.5px var(--pz-sans); color: var(--pz-ink-2); cursor: pointer;
+  appearance: none; border: 1px solid var(--pz-line); background: var(--pz-surface); border-radius: var(--pz-radius-pill);
+  padding: var(--pz-space-4) var(--pz-space-12); font: 500 var(--pz-text-label) var(--pz-sans); color: var(--pz-ink-2); cursor: pointer;
   transition: background-color 160ms ease, border-color 160ms ease, transform 140ms var(--pz-ease);
 }
 @media (hover: hover) and (pointer: fine) { .ms-chip:hover { border-color: var(--pz-a300); } }
 .ms-chip:active { transform: scale(.97); }
 .ms-chip.is-on { background: var(--pz-a50); border-color: var(--pz-a300); color: var(--pz-a700); }
 .ms-chip:focus-visible { outline: 2px solid var(--pz-a500); outline-offset: 2px; }
+@media (max-width: 420px) { .ms-chip { padding-inline: var(--pz-space-8); } }
 
-.ms-row { display: flex; gap: 12px; align-items: flex-end; flex-wrap: wrap; }
+.ms-row { display: flex; gap: var(--pz-space-12); align-items: flex-end; flex-wrap: wrap; }
 .ms-row > .pz-field { flex: 1 1 150px; min-width: 0; }
 .ms-row > .ms-year { flex: 0 1 120px; }
-.ms-check { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; font: 400 14px var(--pz-sans); color: var(--pz-ink-2); cursor: pointer; }
+.ms-check { display: inline-flex; align-items: center; gap: var(--pz-space-8); min-height: var(--pz-control-hit-target); font: 400 var(--pz-text-meta) var(--pz-sans); color: var(--pz-ink-2); cursor: pointer; }
 .ms-check input { width: 16px; height: 16px; accent-color: var(--pz-a500); }
 
-.ms-hint { margin: -2px 0 2px; }
-.ms-files { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
-.ms-file { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.ms-files { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--pz-space-8); }
+.ms-file { display: flex; align-items: center; gap: var(--pz-space-12); min-width: 0; }
 .ms-file img, .ms-file-icon {
-  flex: none; width: 52px; height: 40px; border-radius: 8px; object-fit: cover;
-  box-shadow: 0 0 0 1px rgba(42, 38, 34, .06);
+  flex: none; width: 52px; height: 40px; border-radius: var(--pz-radius-control); object-fit: cover;
+  box-shadow: var(--pz-ring-image);
 }
 .ms-file-icon { display: grid; place-items: center; background: var(--pz-a50); color: var(--pz-a700); }
-.ms-file-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 400 13.5px var(--pz-sans); color: var(--pz-ink); }
-.ms-file-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.ms-file-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 400 var(--pz-text-meta) var(--pz-sans); color: var(--pz-ink); }
+.ms-file-actions { display: flex; flex-wrap: wrap; gap: var(--pz-space-8); }
 .ms-file-add {
-  display: inline-flex; align-items: center; gap: 8px; min-height: 38px; padding: 0 14px;
-  border: 1.5px dashed var(--pz-a300); border-radius: 999px; background: var(--pz-a50);
-  font: 500 13px var(--pz-sans); color: var(--pz-a700); cursor: pointer;
+  display: inline-flex; align-items: center; gap: var(--pz-space-8); min-height: var(--pz-button-height-small); padding: 0 var(--pz-space-16);
+  border: 1.5px dashed var(--pz-a300); border-radius: var(--pz-radius-pill); background: var(--pz-a50);
+  font: 500 var(--pz-text-meta) var(--pz-sans); color: var(--pz-a700); cursor: pointer;
   transition: background-color 160ms ease, transform 140ms var(--pz-ease);
 }
 @media (hover: hover) and (pointer: fine) { .ms-file-add:hover:not(:disabled) { background: var(--pz-a100); } }
@@ -43,22 +41,22 @@
 .ms-file-add:disabled { opacity: .6; cursor: default; }
 .ms-file-add:focus-visible { outline: 2px solid var(--pz-a500); outline-offset: 2px; }
 
-/* Choisir parmi ses souvenirs : une grille de vignettes à cocher */
-.ms-pick { display: grid; grid-template-columns: repeat(auto-fill, minmax(64px, 1fr)); gap: 6px; padding: 8px; background: var(--pz-bg); border-radius: var(--pz-r-s); max-height: 180px; overflow-y: auto; }
-.ms-pick-item { position: relative; appearance: none; border: 0; padding: 0; aspect-ratio: 4 / 3; border-radius: 8px; overflow: hidden; cursor: pointer; background: var(--pz-surface); box-shadow: 0 0 0 1px var(--pz-line); transition: box-shadow 160ms ease, transform 140ms var(--pz-ease); }
+.ms-pick-cadre { background: var(--pz-bg); border-radius: var(--pz-radius-control); }
+.ms-pick { display: grid; grid-template-columns: repeat(auto-fill, minmax(64px, 1fr)); gap: var(--pz-space-8); padding: var(--pz-space-8); max-height: 180px; overflow-y: auto; }
+.ms-pick-item { position: relative; appearance: none; border: 0; padding: 0; aspect-ratio: 4 / 3; border-radius: var(--pz-radius-control); overflow: hidden; cursor: pointer; background: var(--pz-surface); box-shadow: var(--pz-ring-line); transition: box-shadow 160ms ease, transform 140ms var(--pz-ease); }
 .ms-pick-item img, .ms-pick-item .ms-file-icon { width: 100%; height: 100%; border-radius: 0; box-shadow: none; object-fit: cover; }
-.ms-pick-item.is-on { box-shadow: 0 0 0 2px var(--pz-a500); }
+.ms-pick-item.is-on { box-shadow: var(--pz-ring-chosen); }
 .ms-pick-item:active { transform: scale(.97); }
 .ms-pick-item:focus-visible { outline: 2px solid var(--pz-a500); outline-offset: 2px; }
-.ms-pick-check { position: absolute; top: 4px; right: 4px; width: 18px; height: 18px; border-radius: 50%; display: grid; place-items: center; background: var(--pz-a500); color: #fff; }
+.ms-pick-check { position: absolute; top: var(--pz-space-4); right: var(--pz-space-4); width: 18px; height: 18px; border-radius: var(--pz-radius-round); display: grid; place-items: center; background: var(--pz-a500); color: var(--pz-surface); }
 
-.ms-more { border-top: 1px solid var(--pz-line-soft); padding-top: 12px; }
-.ms-more summary { cursor: pointer; font: 500 13.5px var(--pz-sans); color: var(--pz-ink-2); list-style-position: inside; }
-.ms-more summary:focus-visible { outline: 2px solid var(--pz-a500); outline-offset: 2px; border-radius: 4px; }
-.ms-more-body { display: grid; gap: 14px; margin-top: 12px; }
+.ms-more { border-top: 1px solid var(--pz-line-soft); padding-top: var(--pz-space-12); }
+.ms-more summary { cursor: pointer; font: 500 var(--pz-text-meta) var(--pz-sans); color: var(--pz-ink-2); list-style-position: inside; }
+.ms-more summary:focus-visible { outline: 2px solid var(--pz-a500); outline-offset: 2px; border-radius: var(--pz-radius-inner); }
+.ms-more-body { display: grid; gap: var(--pz-space-16); margin-top: var(--pz-space-12); }
 
-.ms-actions-end { display: flex; gap: 8px; margin-left: auto; }
-.ms-confirm { display: flex; gap: 8px; }
+.ms-actions-end { display: flex; gap: var(--pz-space-8); margin-left: auto; }
+.ms-confirm { display: flex; gap: var(--pz-space-8); }
 .pz-btn.ms-delete { color: var(--pz-danger); padding-left: 0; }
 
 @media (prefers-reduced-motion: reduce) { .ms-chip, .ms-file-add, .ms-pick-item { transition: none; } }

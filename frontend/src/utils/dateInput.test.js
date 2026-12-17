@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { dateEntryToText, dateWarnings, dateToInputText, formatDigitsAsDate, isYearOnly, parseDateEntry, parseDateInput } from './dateInput.js'
+import { dateEntryToText, dateWarnings, dateToInputText, datePrecisionsOf, describeEntry, formatDigitsAsDate, isYearOnly, parseDateEntry, parseDateInput, lifeSpanLabel, qualifiedYear, qualifierOf } from './dateInput.js'
 
 describe('saisie d’une date (issue #77)', () => {
   it('une année seule ou une date complète', () => {
@@ -127,6 +127,10 @@ describe('date approchée (cas limites du 20/11)', () => {
 
   it('réaffiche une date approchée comme on la dit', () => {
     expect(dateEntryToText('1920-01-01', 'about', fr)).toBe('vers 1920')
+    expect(dateEntryToText('1890-01-01', 'estimated', fr)).toBe('vers 1890')
+    expect(dateEntryToText('1945-01-01', 'after', fr)).toBe('après 1945')
+    expect(dateEntryToText('1900-01-01', 'between', fr, '1910-01-01')).toBe('entre 1900 et 1910')
+    expect(parseDateEntry(dateEntryToText('1900-01-01', 'between', fr, '1910-01-01'), fr)).toEqual({ date: '1900-01-01', precision: 'between', end: '1910-01-01' })
     expect(dateEntryToText('1950-03-01', 'month', fr)).toMatch(/^mars 1950$/i)
     expect(dateEntryToText('1950-03-12', null, fr)).toBe('12/03/1950')
     expect(parseDateEntry(dateEntryToText('1950-03-01', 'month', fr), fr)).toEqual({ date: '1950-03-01', precision: 'month' })
@@ -154,7 +158,7 @@ describe('dates en chinois, telles que l’appli les affiche (PR #273)', () => {
     for (const text of ['约1920', '约1920年', '大约1920', '大约 1920 年', '1920年左右', '1920左右']) {
       expect(parseDateEntry(text, ZH)).toEqual({ date: '1920-01-01', precision: 'about' })
     }
-    for (const text of ['1950年13月', '约19', '1920年前', '三月1950']) {
+    for (const text of ['1950年13月', '约19', '三月1950']) {
       expect(parseDateEntry(text, ZH)).toBeUndefined()
     }
   })
@@ -174,5 +178,96 @@ describe('avertissements doux des dates (cas limites du 20/11)', () => {
     expect(dateWarnings({ birthDate: '2026-12-01' }, today).birth).toBe('Cette date est dans le futur')
     expect(dateWarnings({ birthDate: '2026-01-01' }, today).birth).toBe('')
     expect(dateWarnings({ birthDate: '1950-01-01', deathDate: '2027-01-01' }, today).death).toBe('Cette date est dans le futur')
+  })
+})
+
+describe('date incertaine : vers, avant, après, entre (choix 03)', () => {
+  const fr = { order: 'dmy', sep: '/' }
+  const ZH = { order: 'ymd', sep: '/' }
+
+  it('lit avant et après, en toutes lettres ou abrégés', () => {
+    for (const text of ['après 1945', 'Après 1945', 'apres 1945', 'ap. 1945', 'aft 1945', 'AFT 1945', 'after 1945', 'nach 1945', 'dopo il 1945', '> 1945', '1945年后', '1945年以后']) {
+      expect(parseDateEntry(text, fr)).toEqual({ date: '1945-01-01', precision: 'after' })
+    }
+    for (const text of ['avant 1945', 'av. 1945', 'bef 1945', 'before 1945', 'vor 1945', 'prima del 1945', '< 1945', '1945年前']) {
+      expect(parseDateEntry(text, fr)).toEqual({ date: '1945-01-01', precision: 'before' })
+    }
+  })
+
+  it('lit un jour précis après le mot', () => {
+    expect(parseDateEntry('avant le 14 juillet 1945', fr)).toEqual({ date: '1945-07-14', precision: 'before' })
+    expect(parseDateEntry('après 14/07/1945', fr)).toEqual({ date: '1945-07-14', precision: 'after' })
+    expect(parseDateEntry('after the 14 July 1945', fr)).toEqual({ date: '1945-07-14', precision: 'after' })
+  })
+
+  it('lit entre deux dates, dans l’ordre', () => {
+    for (const text of ['entre 1900 et 1910', 'Entre 1900 et 1910', 'between 1900 and 1910', 'BET 1900 AND 1910', 'zwischen 1900 und 1910', 'tra il 1900 e il 1910']) {
+      expect(parseDateEntry(text, fr)).toEqual({ date: '1900-01-01', precision: 'between', end: '1910-01-01' })
+    }
+    expect(parseDateEntry('从1900到1910', ZH)).toEqual({ date: '1900-01-01', precision: 'between', end: '1910-01-01' })
+    expect(parseDateEntry('entre le 3 mars 1900 et le 5 mai 1910', fr)).toEqual({ date: '1900-03-03', precision: 'between', end: '1910-05-05' })
+    for (const text of ['entre 1910 et 1900', 'entre 1900 et 1900', 'entre 1900', 'après', 'après mars', '1945年前后后']) {
+      expect(parseDateEntry(text, fr)).toBeUndefined()
+    }
+  })
+
+  it('« 1920年前后 » reste « vers »', () => {
+    expect(parseDateEntry('1920年前后', ZH)).toEqual({ date: '1920-01-01', precision: 'about' })
+  })
+
+  it('se réécrit dans le champ et se relit à l’identique', () => {
+    expect(dateEntryToText('1945-01-01', 'after', fr)).toBe('après 1945')
+    expect(dateEntryToText('1945-07-14', 'before', fr)).toBe('avant 14/07/1945')
+    expect(dateEntryToText('1900-01-01', 'between', fr, '1910-01-01')).toBe('entre 1900 et 1910')
+    for (const [value, precision, end] of [['1945-01-01', 'after'], ['1945-07-14', 'before'], ['1900-01-01', 'between', '1910-01-01']]) {
+      expect(parseDateEntry(dateEntryToText(value, precision, fr, end), fr)).toEqual({ date: value, precision, ...(end ? { end } : {}) })
+    }
+  })
+
+  it('se dit sur la fiche', () => {
+    expect(describeEntry('1945-01-01', 'after')).toBe('après 1945')
+    expect(describeEntry('1945-07-14', 'after')).toBe('après le 14 juillet 1945')
+    expect(describeEntry('1945-07-14', 'before')).toBe('avant le 14 juillet 1945')
+    expect(describeEntry('1900-01-01', 'between', '1910-01-01')).toBe('entre 1900 et 1910')
+    expect(describeEntry('1920-01-01', 'about')).toBe('vers 1920')
+    expect(describeEntry('1920-01-01', 'estimated')).toBe('vers 1920')
+    expect(describeEntry('1950-03-12', null)).toBe('12 mars 1950')
+    expect(describeEntry('1950-01-01', null)).toBe('1950')
+  })
+
+  it('s’abrège sous le portrait', () => {
+    expect(qualifiedYear(1890, 'about')).toBe('v. 1890')
+    expect(qualifiedYear(1945, 'after')).toBe('ap. 1945')
+    expect(qualifiedYear(1945, 'before')).toBe('av. 1945')
+    expect(qualifiedYear(1900, 'between', '1910-01-01')).toBe('1900/1910')
+    expect(qualifiedYear(1950, 'month')).toBe('1950')
+    expect(qualifiedYear(1950, null)).toBe('1950')
+  })
+
+  it('le choix segmenté reprend les précisions lues dans un GEDCOM', () => {
+    expect(qualifierOf('calculated')).toBe('about')
+    expect(qualifierOf('between')).toBe('between')
+    expect(qualifierOf('month')).toBe('exact')
+    expect(qualifierOf(null)).toBe('exact')
+  })
+
+  it('la fin d’une période part seulement avec « entre »', () => {
+    expect(datePrecisionsOf({ birthDate: '1900-01-01', birthDatePrecision: 'between', birthDateEnd: '1910-01-01', deathDate: '1950-01-01', deathDatePrecision: 'after', deathDateEnd: '1960-01-01' }))
+      .toEqual({ birthDatePrecision: 'between', birthDateEnd: '1910-01-01', deathDatePrecision: 'after', deathDateEnd: null })
+  })
+
+  it('une date incertaine se compare à l’année près', () => {
+    expect(dateWarnings({ birthDate: '1945-07-14', birthDatePrecision: 'after', deathDate: '1945-01-01', deathDatePrecision: 'before' }, '2026-12-04').death).toBe('')
+  })
+})
+
+describe('lifeSpanLabel', () => {
+  it('n’affiche rien sans date, jamais un tiret seul', () => {
+    expect(lifeSpanLabel({ isAlive: true })).toBe('')
+    expect(lifeSpanLabel({ isAlive: false })).toBe('')
+    expect(lifeSpanLabel({ birthYear: 1957, isAlive: true })).toBe('1957')
+    expect(lifeSpanLabel({ birthYear: 1928, isAlive: false })).toBe('1928–?')
+    expect(lifeSpanLabel({ deathYear: 2009, isAlive: false })).toBe('?–2009')
+    expect(lifeSpanLabel({ birthYear: 1928, deathYear: 2008, deathDatePrecision: 'after', isAlive: false })).toBe('1928–ap. 2008')
   })
 })

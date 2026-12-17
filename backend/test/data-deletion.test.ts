@@ -361,6 +361,7 @@ describe('DELETE /auth/me', () => {
     const visitUpdate = prismaMock.treeVisit.updateMany.mock.calls[0][0]
     expect(visitUpdate.where).toEqual({ visitorKey: 'user:user-1' })
     expect(visitUpdate.data.visitorKey).toMatch(/^[0-9a-f]{32}$/)
+    expect(visitUpdate.data.visitorName).toBeNull()
     expect(prismaMock.user.delete).toHaveBeenCalledWith({ where: { id: 'user-1' } })
 
     // Les arbres doivent partir avant l'utilisateur (relation propriétaire en Restrict).
@@ -419,7 +420,7 @@ describe('DELETE /auth/me', () => {
     })
 
     expect(response.statusCode).toBe(401)
-    expect(prismaMock.user.count).toHaveBeenCalledWith({ where: { id: 'user-1' } })
+    expect(prismaMock.user.count).toHaveBeenCalledWith({ where: { id: 'user-1', sessionVersion: 0 } })
     await app.close()
   })
 })

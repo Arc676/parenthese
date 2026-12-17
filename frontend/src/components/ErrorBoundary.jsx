@@ -29,29 +29,29 @@ class ErrorBoundary extends Component {
           justifyContent: 'center',
           height: '100vh',
           fontFamily: 'system-ui, sans-serif',
-          color: '#2a2622',
-          background: '#f7f5f4',
-          padding: '2rem',
+          color: 'var(--pz-ink)',
+          background: 'var(--pz-bg)',
+          padding: 'var(--pz-space-32)',
           textAlign: 'center',
         }}>
-          <h1 style={{ fontSize: '1.5rem', marginBottom: '0.5rem' }}>
+          <h1 style={{ fontSize: 'var(--pz-text-title-compact)', marginBottom: 'var(--pz-space-8)' }}>
             {t('Une erreur inattendue est survenue')}
           </h1>
-          <p style={{ color: '#6b645d', marginBottom: '1.5rem', maxWidth: '400px' }}>
+          <p style={{ color: 'var(--pz-muted)', marginBottom: 'var(--pz-space-24)', maxWidth: '400px' }}>
             {t("L'application a rencontré un problème. Vous pouvez essayer de recharger ou revenir à l'écran précédent.")}
           </p>
-          <div style={{ display: 'flex', gap: '0.75rem' }}>
+          <div style={{ display: 'flex', gap: 'var(--pz-space-12)' }}>
             <button
               type="button"
               onClick={this.handleReset}
               style={{
-                padding: '0.5rem 1.25rem',
-                borderRadius: '6px',
-                border: '1px solid #bab6b2',
-                background: 'white',
-                color: '#2a2622',
+                padding: 'var(--pz-space-8) var(--pz-space-20)',
+                borderRadius: 'var(--pz-radius-control)',
+                border: '1px solid var(--pz-line-strong)',
+                background: 'var(--pz-surface)',
+                color: 'var(--pz-ink)',
                 cursor: 'pointer',
-                fontSize: '0.9rem',
+                fontSize: 'var(--pz-text-label)',
               }}
             >
               {t('Réessayer')}
@@ -60,13 +60,13 @@ class ErrorBoundary extends Component {
               type="button"
               onClick={() => window.location.reload()}
               style={{
-                padding: '0.5rem 1.25rem',
-                borderRadius: '6px',
+                padding: 'var(--pz-space-8) var(--pz-space-20)',
+                borderRadius: 'var(--pz-radius-control)',
                 border: 'none',
-                background: '#2a2622',
-                color: 'white',
+                background: 'var(--pz-ink)',
+                color: 'var(--pz-surface)',
                 cursor: 'pointer',
-                fontSize: '0.9rem',
+                fontSize: 'var(--pz-text-label)',
               }}
             >
               {t('Recharger la page')}
@@ -74,12 +74,12 @@ class ErrorBoundary extends Component {
           </div>
           {this.state.error && (
             <pre style={{
-              marginTop: '2rem',
-              padding: '1rem',
-              background: '#f8e4db',
-              borderRadius: '6px',
-              fontSize: '0.75rem',
-              color: '#6b645d',
+              marginTop: 'var(--pz-space-32)',
+              padding: 'var(--pz-space-16)',
+              background: 'var(--pz-a100)',
+              borderRadius: 'var(--pz-radius-inner)',
+              fontSize: 'var(--pz-text-badge)',
+              color: 'var(--pz-muted)',
               maxWidth: '600px',
               overflow: 'auto',
               textAlign: 'left',

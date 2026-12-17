@@ -2,10 +2,10 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
 import FirstPortraitButton from './FirstPortraitButton.jsx'
 import { translate } from '../i18n/index.js'
-import { INIT_MAX_SCALE, NODE_LABEL_LINE, NODE_LABEL_Y, PERSON_R } from './galaxy/constants'
+import { COLORS, INIT_MAX_SCALE, NODE_LABEL_LINE, NODE_LABEL_Y, PERSON_R } from './galaxy/constants'
+import { token } from './galaxy/colors.js'
 import { drawFirstPortrait, FIRST_PORTRAIT_HALF } from './galaxy/renderers'
 
-// Arbre vide (Patch, 23/11) : un premier portrait à la place de la carte « Ajouter une personne »
 const recorder = () => {
   const calls = []
   const ctx = new Proxy({}, {
@@ -37,12 +37,12 @@ describe('le premier portrait d’un arbre vide', () => {
     drawFirstPortrait(ctx)
     const s = PERSON_R + 4
     expect(calls).toContainEqual(['roundRect', -s - 3, -s - 3, (s + 3) * 2, (s + 3) * 2, 4])
-    expect(calls).toContainEqual(['=fillStyle', '#F2EFEA'])
+    expect(calls).toContainEqual(['=fillStyle', COLORS.nodeAlive])
     const d = (PERSON_R + 6) * Math.SQRT1_2
     const disc = calls.find((c) => c[0] === 'arc' && c[3] === 9)
     expect(disc[1]).toBeCloseTo(d)
     expect(disc[2]).toBeCloseTo(-d)
-    expect(calls).toContainEqual(['=fillStyle', '#D2694A'])
+    expect(calls).toContainEqual(['=fillStyle', token('a500')])
     expect(d + 11).toBeLessThanOrEqual(FIRST_PORTRAIT_HALF)
     expect(s + 3).toBeLessThanOrEqual(FIRST_PORTRAIT_HALF)
   })

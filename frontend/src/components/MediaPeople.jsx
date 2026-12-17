@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { Check, Search, UserPlus, X } from 'lucide-react'
 import { t } from '../i18n/index.js'
-import { fullNameLabel, shortNameLabel } from '../utils/personName.js'
+import { shortNameLabel, treeNameLabel } from '../utils/personName.js'
 import './MediaPeople.css'
 import PortraitThumb from './PortraitThumb.jsx'
 
@@ -106,7 +106,7 @@ export function MediaPeopleList({
                   disabled={!canPlace}
                 >
                   <PersonAvatar person={person} />
-                  <span className="mp-edit-name">{fullNameLabel(person)}</span>
+                  <span className="mp-edit-name">{treeNameLabel(person)}</span>
                   {canPlace && (
                     <span className="mp-edit-state">
                       {active ? t('Touchez son visage') : placed ? <><Check size={13} strokeWidth={2.4} aria-hidden="true" /> {t('Placé')}</> : t('Placer')}
@@ -145,7 +145,7 @@ export function MediaPeopleList({
               >
                 <UserPlus size={15} strokeWidth={2} aria-hidden="true" />
                 <PersonAvatar person={person} />
-                <span>{fullNameLabel(person)}</span>
+                <span>{treeNameLabel(person)}</span>
                 {person.birthYear && <span className="mp-result-year">{person.birthYear}</span>}
               </button>
             </li>

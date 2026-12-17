@@ -1,17 +1,7 @@
-// Saisie d'une date dans la fiche : une année seule (« 1950 ») ou une date complète (« 12/03/1950 »).
-// L'année seule se range au 1er janvier, la convention de toute l'appli (issue #77).
-// L'ordre et le séparateur suivent la région du navigateur : « 03/12/1950 » en en-US, « 1950-03-12 » en fr-CA
-// (issue #152). Le mois s'écrit aussi en lettres, en français, en anglais ou en allemand : « 12 mars 1950 »,
-// « March 12, 1950 », « 12. März 1950 ».
-// Une date approchée se tape aussi (cas limites du 20/11) : « mars 1950 » ou « 03/1950 », rangée au 1er du mois avec la
-// précision « month », et « vers 1920 » (about, around, um, ca.), rangée au 1er janvier avec la précision « about ».
-// En chinois, les formes que l'appli affiche se relisent : « 1950年3月12日 », « 1950年3月 », « 1950年 », « 约1920 »
-// (et « 大约1920 », « 1920年左右 »), chiffres pleine chasse compris.
 import { dateFormat, dateLocale, t } from '../i18n/index.js'
 
 const pad = (n) => String(n).padStart(2, '0')
 
-// Valeur stockée (« 1950-01-01 », « 1950 », « 1950-03-12 ») vers le texte du champ
 export function dateToInputText(value, { order, sep } = dateFormat) {
   const raw = String(value ?? '').trim()
   if (!raw) return ''
@@ -26,7 +16,6 @@ export function dateToInputText(value, { order, sep } = dateFormat) {
   return year ? year[1] : raw
 }
 
-// Chiffres seuls au-delà d'une année (5 à 8 chiffres) : on pose les séparateurs, « 12031950 » → « 12/03/1950 »
 export function formatDigitsAsDate(text, { order, sep } = dateFormat) {
   const raw = String(text ?? '')
   if (!/^\d{5,8}$/.test(raw)) return raw
@@ -34,7 +23,6 @@ export function formatDigitsAsDate(text, { order, sep } = dateFormat) {
   return `${raw.slice(0, 2)}${sep}${raw.slice(2, 4)}${sep}${raw.slice(4)}`
 }
 
-// Noms des mois sans accents, en minuscules, dans les langues de l'appli (« janner » : Jänner, en Autriche)
 const MONTHS = [
   ['janvier', 'january', 'januar', 'janner', 'gennaio'],
   ['fevrier', 'february', 'februar', 'febbraio'],
@@ -51,7 +39,6 @@ const MONTHS = [
 ]
 const normalize = (s) => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
 
-// « juin », « June », « sept. », « févr » : un mois si le mot (3 lettres au moins) n'en désigne qu'un
 function monthFromWord(word) {
   const w = normalize(word).replace(/\.$/, '')
   if (w.length < 3 || !/^[a-z]+$/.test(w)) return undefined
@@ -59,7 +46,6 @@ function monthFromWord(word) {
   return found.size === 1 ? [...found][0] : undefined
 }
 
-// « 12 juin 1950 », « 1er juin 1950 », « June 12, 1950 », « 12 June 1950 », « 12. Juni 1950 »
 function parseWritten(raw) {
   const words = raw.replace(/,/g, ' ').replace(/\b(\d{1,2})(er|st|nd|rd|th)\b/gi, '$1').replace(/^(\d{1,2})\.(?=\s)/, '$1')
     .split(/\s+/).filter(Boolean)
@@ -70,8 +56,6 @@ function parseWritten(raw) {
   return undefined
 }
 
-// Formes chinoises vers les formes déjà lues : « 1950年3月12日 » → « 1950-3-12 », « 1950年3月 » → « 1950-3 »,
-// « 1950年 » → « 1950 », « 约1920 », « 大约1920年 », « 1920年左右 » → « ~1920 »
 function fromChinese(raw) {
   const text = raw.replace(/[０-９]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0xFEE0)).replace(/\s+/g, '')
   if (!/[年月日号约左右前后]/.test(text)) return raw
@@ -85,7 +69,6 @@ function fromChinese(raw) {
   return year ? year[1] : raw
 }
 
-// Texte du champ vers la valeur stockée : '' si vide, « AAAA-MM-JJ » si valable, undefined si on ne comprend pas
 export function parseDateInput(text, { order } = dateFormat) {
   const raw = fromChinese(String(text ?? '').trim())
   if (!raw) return ''
@@ -96,7 +79,6 @@ export function parseDateInput(text, { order } = dateFormat) {
   const yearLast = raw.match(/^(\d{1,2})[/.\-\s](\d{1,2})[/.\-\s](\d{4})$/)
   const yearFirst = raw.match(/^(\d{4})[/.\-\s](\d{1,2})[/.\-\s](\d{1,2})$/)
   const written = yearLast || yearFirst ? undefined : parseWritten(raw)
-  // Année en dernier : le mois d'abord seulement dans une région qui l'écrit ainsi (en-US)
   if (yearLast && order === 'mdy') [, month, day, year] = yearLast
   else if (yearLast) [, day, month, year] = yearLast
   else if (yearFirst) [, year, month, day] = yearFirst
@@ -110,10 +92,8 @@ export function parseDateInput(text, { order } = dateFormat) {
   return `${year}-${pad(m)}-${pad(d)}`
 }
 
-// Une année seule (rangée au 1er janvier) se lit « 1950 », pas « 1 janvier 1950 »
 export const isYearOnly = (value) => /^\d{4}(-01-01)?$/.test(String(value ?? '').slice(0, 10))
 
-// « vers », « environ », « about », « um », « ca. », « ~ » devant une année
 const ABOUT_WORDS = ['vers', 'v', 'env', 'environ', 'about', 'abt', 'around', 'circa', 'ca', 'c', 'um', 'etwa', 'ungefahr', 'gegen']
 function stripAbout(raw) {
   const tilde = raw.match(/^~\s*(.+)$/)
@@ -123,7 +103,6 @@ function stripAbout(raw) {
   return null
 }
 
-// « mars 1950 », « March 1950 », « März 1950 », « 03/1950 », « 3.1950 », « 1950-03 »
 function parseMonthYear(raw) {
   const words = raw.replace(/,/g, ' ').split(/\s+/).filter(Boolean)
   let month
@@ -131,54 +110,152 @@ function parseMonthYear(raw) {
   if (words.length === 2 && /^\d{4}$/.test(words[1]) && monthFromWord(words[0])) [month, year] = [monthFromWord(words[0]), words[1]]
   const digits = raw.match(/^(\d{1,2})[/.\-\s](\d{4})$/) || raw.match(/^(\d{4})[/.-](\d{1,2})$/)
   if (!month && digits) [month, year] = /^\d{4}$/.test(digits[1]) ? [Number(digits[2]), digits[1]] : [Number(digits[1]), digits[2]]
-  // Pavé numérique du téléphone, sans barre : « 031950 », que le champ a mis en forme « 03/19/50 ». Une année avant
-  // 1500 est écartée, pour ne pas lire « 10/11/19 » (le début de 10/11/1950) comme octobre 1119.
   const compact = raw.replace(/[/.\-\s]/g, '')
   if (!month && /^\d{5,6}$/.test(compact) && Number(compact.slice(-4)) >= 1500) [month, year] = [Number(compact.slice(0, -4)), compact.slice(-4)]
   if (!month || month < 1 || month > 12) return undefined
   return `${year}-${pad(month)}-01`
 }
 
-// Texte du champ vers { date, precision } : date « AAAA-MM-JJ » (ou '' si vide), precision null, 'month' ou 'about' ;
-// undefined si on ne comprend pas
+const BEFORE_WORDS = ['avant', 'av', 'bef', 'before', 'vor', 'prima', 'ante']
+const AFTER_WORDS = ['apres', 'ap', 'aft', 'after', 'nach', 'dopo', 'post']
+const BETWEEN_WORDS = ['entre', 'between', 'bet', 'btw', 'zwischen', 'tra', 'fra']
+const AND_WORDS = ['et', 'and', 'und', 'e', '&']
+const ARTICLES = ['le', 'l', 'the', 'dem', 'den', 'il', 'del', 'nel', 'al']
+const word = (w) => normalize(w).replace(/[.']$/, '')
+const withoutArticle = (words) => (words.length > 1 && ARTICLES.includes(word(words[0])) ? words.slice(1) : words).join(' ')
+
+function splitQualifier(raw) {
+  const compact = raw.replace(/\s+/g, '')
+  const zhBetween = compact.match(/^(?:从|在)(.+?)(?:到|至|和|与)(.+?)(?:之间)?$/) || compact.match(/^(.+?)(?:到|至|和|与)(.+?)之间$/)
+  if (zhBetween) return { precision: 'between', start: zhBetween[1], end: zhBetween[2] }
+  const zhBefore = compact.match(/^(\d.*?)(?:以前|之前|前)$/)
+  if (zhBefore) return { precision: 'before', start: zhBefore[1] }
+  const zhAfter = compact.match(/^(\d.*?)(?:以后|之后|后)$/)
+  if (zhAfter && !zhAfter[1].endsWith('前')) return { precision: 'after', start: zhAfter[1] }
+  const symbol = raw.match(/^([<>])\s*(.+)$/)
+  if (symbol) return { precision: symbol[1] === '<' ? 'before' : 'after', start: symbol[2] }
+  const words = raw.split(/\s+/).filter(Boolean)
+  if (words.length < 2) return null
+  const head = word(words[0])
+  const rest = words.slice(1)
+  if (BEFORE_WORDS.includes(head)) return { precision: 'before', start: withoutArticle(rest) }
+  if (AFTER_WORDS.includes(head)) return { precision: 'after', start: withoutArticle(rest) }
+  if (!BETWEEN_WORDS.includes(head)) return null
+  const and = rest.findIndex((w, i) => i > 0 && AND_WORDS.includes(word(w)))
+  if (and < 0) return null
+  return { precision: 'between', start: withoutArticle(rest.slice(0, and)), end: withoutArticle(rest.slice(and + 1)) }
+}
+
+function parseQualified(raw, format) {
+  const split = splitQualifier(raw)
+  if (!split) return undefined
+  const date = parseDateInput(split.start, format)
+  if (!date) return undefined
+  if (split.precision !== 'between') return { date, precision: split.precision }
+  const end = parseDateInput(split.end, format)
+  return end && end > date ? { date, precision: 'between', end } : undefined
+}
+
 export function parseDateEntry(text, format = dateFormat) {
   const raw = fromChinese(String(text ?? '').trim())
   const exact = parseDateInput(raw, format)
   if (exact !== undefined) return { date: exact, precision: null }
   const month = parseMonthYear(raw)
   if (month) return { date: month, precision: 'month' }
+  const qualified = parseQualified(raw, format)
+  if (qualified) return qualified
   const about = stripAbout(raw)
   if (about && /^\d{4}$/.test(about.trim())) return { date: `${about.trim()}-01-01`, precision: 'about' }
   return undefined
 }
 
-// Valeur stockée et sa précision vers le texte du champ : « vers 1920 », « mars 1950 », sinon comme dateToInputText
-export function dateEntryToText(value, precision, format = dateFormat) {
+const QUALIFIERS = ['exact', 'about', 'before', 'after', 'between']
+export const qualifierOf = (precision) => {
+  if (['about', 'estimated', 'calculated'].includes(precision)) return 'about'
+  return QUALIFIERS.includes(precision) ? precision : 'exact'
+}
+
+const monthText = (value) => {
+  const parts = String(value).match(/^(\d{4})-(\d{2})/)
+  return new Date(Date.UTC(Number(parts[1]), Number(parts[2]) - 1, 1)).toLocaleDateString(dateLocale, { month: 'long', year: 'numeric', timeZone: 'UTC' })
+}
+
+export function dateEntryToText(value, precision, format = dateFormat, end = null) {
   const raw = String(value ?? '').trim()
-  const parts = raw.match(/^(\d{4})-(\d{2})/)
-  if (parts && precision === 'about') return t('vers {year}', { year: parts[1] })
-  if (parts && precision === 'month') {
-    return new Date(Date.UTC(Number(parts[1]), Number(parts[2]) - 1, 1)).toLocaleDateString(dateLocale, { month: 'long', year: 'numeric', timeZone: 'UTC' })
-  }
+  if (!/^\d{4}-\d{2}/.test(raw)) return dateToInputText(value, format)
+  if (qualifierOf(precision) === 'about') return t('vers {year}', { year: raw.slice(0, 4) })
+  if (precision === 'month') return monthText(raw)
+  if (precision === 'before') return t('avant {year}', { year: dateToInputText(raw, format) })
+  if (precision === 'after') return t('après {year}', { year: dateToInputText(raw, format) })
+  if (precision === 'between' && end) return t('entre {year} et {end}', { year: dateToInputText(raw, format), end: dateToInputText(end, format) })
   return dateToInputText(value, format)
 }
 
-// Précisions à envoyer avec les dates d'une personne : seulement celles d'une date présente
-export function datePrecisionsOf(person = {}) {
-  return {
-    birthDatePrecision: person.birthDate ? person.birthDatePrecision || null : null,
-    deathDatePrecision: person.deathDate ? person.deathDatePrecision || null : null,
+export function readableDate(value) {
+  const raw = String(value ?? '').trim()
+  if (!/^\d{4}/.test(raw)) return raw
+  if (isYearOnly(raw)) return raw.slice(0, 4)
+  return new Date(`${raw.slice(0, 10)}T00:00:00Z`).toLocaleDateString(dateLocale, { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })
+}
+
+export function describeEntry(value, precision, end = null) {
+  const raw = String(value ?? '').trim()
+  if (!/^\d{4}/.test(raw)) return raw
+  const year = raw.slice(0, 4)
+  const exactDay = !isYearOnly(raw)
+  switch (qualifierOf(precision)) {
+    case 'about': return t('vers {year}', { year })
+    case 'before': return exactDay ? t('avant le {date}', { date: readableDate(raw) }) : t('avant {year}', { year })
+    case 'between':
+      if (end && (exactDay || !isYearOnly(end))) return t('entre le {date} et le {end}', { date: readableDate(raw), end: readableDate(end) })
+      if (end) return t('entre {year} et {end}', { year, end: String(end).slice(0, 4) })
+      return exactDay ? t('après le {date}', { date: readableDate(raw) }) : t('après {year}', { year })
+    case 'after': return exactDay ? t('après le {date}', { date: readableDate(raw) }) : t('après {year}', { year })
+    default: return precision === 'month' ? monthText(raw) : readableDate(raw)
   }
 }
 
-// Avertissements doux sous les champs de date (rien n'est bloqué : une date ancienne peut être incertaine).
-// Une date à l'année, au mois ou « vers » se compare à l'année près.
+export function qualifiedYear(year, precision, end = null) {
+  return qualifiedYearText(year, precision, end).replace(/ (?=\d)/g, ' ')
+}
+
+function qualifiedYearText(year, precision, end) {
+  if (!year) return ''
+  const endYear = end ? String(end).slice(0, 4) : ''
+  switch (qualifierOf(precision)) {
+    case 'about': return t('v. {year}', { year })
+    case 'before': return t('av. {year}', { year })
+    case 'after': return t('ap. {year}', { year })
+    case 'between': return endYear ? `${year}/${endYear}` : t('ap. {year}', { year })
+    default: return String(year)
+  }
+}
+
+export function lifeSpanLabel(person) {
+  const birth = qualifiedYear(person.birthYear, person.birthDatePrecision, person.birthDateEnd)
+  const death = qualifiedYear(person.deathYear, person.deathDatePrecision, person.deathDateEnd)
+  if (death) return `${birth || '?'}–${death}`
+  if (person.isAlive === false) return birth ? `${birth}–?` : ''
+  return birth
+}
+
+export function datePrecisionsOf(person = {}) {
+  const birthDatePrecision = person.birthDate ? person.birthDatePrecision || null : null
+  const deathDatePrecision = person.deathDate ? person.deathDatePrecision || null : null
+  return {
+    birthDatePrecision,
+    birthDateEnd: birthDatePrecision === 'between' ? person.birthDateEnd || null : null,
+    deathDatePrecision,
+    deathDateEnd: deathDatePrecision === 'between' ? person.deathDateEnd || null : null,
+  }
+}
+
 const isoToday = () => {
   const now = new Date()
   return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`
 }
 const yearOf = (value) => Number(String(value).slice(0, 4))
-const isRough = (value, precision) => isYearOnly(value) || precision === 'about' || precision === 'month'
+const isRough = (value, precision) => isYearOnly(value) || Boolean(precision)
 
 export function dateWarnings({ birthDate, deathDate, birthDatePrecision = null, deathDatePrecision = null } = {}, today = isoToday()) {
   const out = { birth: '', death: '' }

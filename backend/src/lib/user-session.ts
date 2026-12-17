@@ -6,10 +6,7 @@ import type { UserJwtPayload } from '../types/auth.js'
 import { isProvisional, PROVISIONAL_COOKIE, PROVISIONAL_MAX_AGE_S, PROVISIONAL_SESSION_EXPIRES_IN } from './provisional-account.js'
 import { isUserTokenRevoked } from './token-revocation.js'
 
-// Session d'un compte, la même quelle que soit la façon de se connecter (mot de passe ou fournisseur OIDC).
-// Un compte provisoire garde sa session aussi longtemps que son arbre : 30 jours depuis la dernière visite, sans
-// reconnexion possible.
-export function signUserSession(app: FastifyInstance, user: { id: string; email: string | null }): string {
+export function signUserSession(app: FastifyInstance, user: { id: string; email: string | null; sessionVersion: number }): string {
   return app.jwt.sign(
     {
       kind: 'user',
@@ -17,17 +14,22 @@ export function signUserSession(app: FastifyInstance, user: { id: string; email:
       jti: randomUUID(),
       userId: user.id,
       email: user.email,
+      sv: user.sessionVersion,
     },
     { expiresIn: isProvisional(user) ? PROVISIONAL_SESSION_EXPIRES_IN : env.JWT_EXPIRES_IN },
   )
 }
 
-// Une session de compte encore valable : ni fermée, ni antérieure à SESSIONS_NOT_BEFORE, ni d'un compte supprimé.
-// Le jeton vient de l'en-tête (app.ts) ou du cookie d'un compte provisoire (routes/auth.ts, /provisional/resume).
+export const SESSION_FIELDS = { id: true, email: true, firstName: true, sessionVersion: true } as const
+
+export const RECENT_SIGN_IN_MS = 15 * 60 * 1000
+
+export const END_ALL_SESSIONS = { sessionVersion: { increment: 1 } } as const
+
 export async function isUserSessionValid(app: FastifyInstance, payload: UserJwtPayload): Promise<boolean> {
   if (isUserTokenRevoked(payload.jti)) return false
   if (typeof payload.iat !== 'number' || payload.iat * 1000 < env.SESSIONS_NOT_BEFORE.getTime()) return false
-  return (await app.prisma.user.count({ where: { id: payload.userId } })) > 0
+  return (await app.prisma.user.count({ where: { id: payload.userId, sessionVersion: payload.sv ?? 0 } })) > 0
 }
 
 // Le double de la session provisoire, hors de portée du JavaScript de la page. Même origine que l'app en

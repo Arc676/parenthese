@@ -14,7 +14,8 @@
     "test": "vitest run",
     "prisma:generate": "prisma generate",
     "prisma:migrate": "prisma migrate dev",
-    "prisma:deploy": "prisma migrate deploy"
+    "prisma:deploy": "prisma migrate deploy",
+    "account:reset-link": "node dist/cli/account-reset-link.js"
   },
   "dependencies": {
     "@fastify/cookie": "^11.1.5",
@@ -27,6 +28,7 @@
     "blurhash": "^2.0.5",
     "dotenv": "^18.0.10",
     "fastify": "^5.12.8",
+    "nodemailer": "^10.6.3",
     "openid-client": "^6.9.1",
     "pg": "^8.23.1",
     "sharp": "^0.35.5",
@@ -34,6 +36,7 @@
   },
   "devDependencies": {
     "@types/node": "^24.19.2",
+    "@types/nodemailer": "^8.0.2",
     "@types/pg": "^8.23.1",
     "prisma": "^7.10.1",
     "tsx": "^4.23.15",

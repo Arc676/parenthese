@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="fr" data-lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Parenthèse · &lt;span lang=&quot;en&quot;&gt;Shadows&lt;/span&gt;&lt;span lang=&quot;fr&quot;&gt;Ombres&lt;/span&gt;</title>
+<link rel="stylesheet" href="../../frontend/src/assets/fonts/fonts.css">
+<style>
+:root { --bg:#fbfaf7; --surface:#fff; --ink:#2a2622; --ink2:#4f4841; --muted:#6b645d; --faint:#9a948d; --line:#ebe6df; --soft:#f2eee8;
+  --a50:#fcf3ef; --a100:#f8e4db; --a300:#edb6a4; --a500:#d2694a; --a700:#93402a; --ok:#2f6e3a; --okbg:#e6f2e4; --ko:#b3261e; --kobg:#fbeae8;
+  --serif:'Newsreader', Georgia, serif; --sans:'DM Sans', system-ui, sans-serif; }
+* { box-sizing:border-box; }
+html[data-lang="en"] [lang="fr"], html[data-lang="fr"] [lang="en"] { display:none; }
+body { margin:0; background:var(--bg); color:var(--ink); font:400 15px/1.5 var(--sans); }
+main { max-width:1240px; margin:0 auto; padding:40px 24px 96px; }
+header.top { display:flex; justify-content:space-between; gap:24px; align-items:flex-start; flex-wrap:wrap; }
+h1 { font:400 38px/1.1 var(--serif); margin:0 0 6px; letter-spacing:-.01em; }
+h2 { font:400 26px/1.2 var(--serif); margin:52px 0 6px; }
+h3 { font:500 13px/1.3 var(--sans); letter-spacing:.08em; text-transform:uppercase; color:var(--muted); margin:28px 0 10px; }
+p { margin:0; }
+.lede { color:var(--ink2); max-width:72ch; }
+.note { color:var(--muted); font-size:13px; margin-top:6px; max-width:80ch; }
+code { font:12px/1.3 ui-monospace, Consolas, monospace; }
+small { color:var(--muted); }
+.langs button { font:500 13px var(--sans); border:1px solid var(--line); background:var(--surface); color:var(--ink2); padding:6px 12px; border-radius:999px; cursor:pointer; }
+html[data-lang="en"] .langs [data-l="en"], html[data-lang="fr"] .langs [data-l="fr"] { background:var(--ink); color:#fff; border-color:var(--ink); }
+.reco { margin-top:24px; border:1px solid var(--a300); background:var(--a50); border-radius:14px; padding:16px 18px; display:grid; gap:6px; }
+.reco b { font-weight:500; color:var(--a700); }
+.cand { border-top:1px solid var(--line); margin-top:48px; padding-top:8px; }
+.cand h2 { display:flex; gap:12px; align-items:baseline; flex-wrap:wrap; }
+.cand h2 .id { font:500 13px var(--sans); color:#fff; background:var(--ink); border-radius:999px; padding:3px 10px; }
+.cand h2 .rec { font:500 12px var(--sans); color:var(--a700); background:var(--a100); border-radius:999px; padding:3px 10px; }
+.cols { display:grid; grid-template-columns:repeat(auto-fit, minmax(320px, 1fr)); gap:20px; align-items:start; }
+.panel { background:var(--surface); border:1px solid var(--line); border-radius:14px; padding:18px; }
+.bars { list-style:none; margin:16px 0 0; padding:0; display:grid; gap:4px; }
+.bars li { display:grid; grid-template-columns:minmax(110px, 220px) 1fr 40px; gap:12px; align-items:center; }
+.bar { height:8px; background:var(--soft); border-radius:99px; overflow:hidden; }
+.bar i { display:block; height:100%; background:var(--a700); border-radius:99px; }
+.bars b { text-align:right; font-weight:500; font-size:13px; }
+table { border-collapse:collapse; width:100%; font-size:13px; }
+th, td { text-align:left; padding:5px 8px; border-bottom:1px solid var(--soft); vertical-align:middle; }
+th { font-weight:500; color:var(--muted); }
+td.n, th.n { text-align:right; }
+.same { color:var(--ok); }
+.moved { color:var(--a700); }
+a { color:var(--a700); text-underline-offset:3px; }
+.retour { color:var(--ink2); }
+.pill { display:inline-block; font:500 11px/1 var(--sans); padding:4px 7px; border-radius:999px; }
+.pass { background:var(--okbg); color:var(--ok); }
+.fail { background:var(--kobg); color:var(--ko); }
+.sw { display:inline-block; width:18px; height:18px; border-radius:5px; vertical-align:middle; box-shadow:inset 0 0 0 1px rgba(42,38,34,.12);
+  background:repeating-conic-gradient(#e9e5df 0 25%, #fff 0 50%) 0 0/8px 8px; overflow:hidden; flex:none; }
+.sw > i { display:block; width:100%; height:100%; }
+.seul .hors-seul { display:none !important; }
+.seul main { padding-top:20px; }
+.seul .cand { border:0; margin-top:0; }
+@media (max-width:640px) { main { padding:24px 14px 64px; } h1 { font-size:30px; } .bars li { grid-template-columns:minmax(80px,1fr) 1fr 36px; } }
+
+  .scene { position:relative; height:330px; background:var(--bg); border:1px solid var(--line); border-radius:14px; overflow:hidden; padding:20px; }
+  .sc-card { width:200px; background:var(--surface); border:1px solid var(--line); border-radius:22px; padding:16px; }
+  .sc-t { font:400 21px/1.1 var(--serif); } .sc-t em { font-weight:300; }
+  .sc-menu { position:absolute; left:20px; top:120px; width:180px; background:var(--surface); border:1px solid var(--line); border-radius:14px; padding:4px; display:grid; }
+  .sc-menu span { padding:8px 12px; font-size:14px; border-radius:10px; } .sc-menu span:first-child { background:var(--soft); }
+  .sc-over { position:absolute; inset:0 0 0 45%; display:grid; place-items:center; }
+  .sc-win { width:86%; background:var(--surface); border:1px solid var(--line); border-radius:22px; padding:20px; display:grid; gap:12px; }
+  .sc-field { border:1px solid var(--line); border-radius:10px; padding:10px 12px; font-size:14px; color:var(--muted); }
+  .sc-btn { justify-self:end; background:var(--ink); color:#fff; border-radius:999px; padding:10px 18px; font-weight:500; font-size:14px; }
+  .shots { display:grid; grid-template-columns:repeat(auto-fill, minmax(190px, 1fr)); gap:22px 14px; margin-top:16px; }
+  .shots figure { margin:0; } .shots .cadre { position:relative; overflow:hidden; isolation:isolate; padding:14px; border-radius:14px; background:var(--bg); } .shots .cadre div { height:56px; background:var(--surface); border-radius:12px; }
+  .shots figcaption { margin-top:8px; font-size:12px; color:var(--muted); word-break:break-word; }
+  
+</style>
+</head>
+<body>
+<main>
+<header class="top hors-seul">
+  <div>
+    <p class="note"><a class="retour" href="index.html"><span lang="en">Foundations</span><span lang="fr">Fondations</span></a> · ombres.html</p>
+    <h1><span lang="en">Shadows</span><span lang="fr">Ombres</span></h1>
+    <p class="lede"><span lang="en">The art direction is quiet, and drop shadows are not part of it. What replaces them?</span><span lang="fr">La DA est discrète, et les ombres portées n’en font pas partie. Qu’est-ce qui les remplace ?</span></p>
+  </div>
+  <div class="langs"><button data-l="fr">Français</button> <button data-l="en">English</button></div>
+</header>
+
+  <section class="reco hors-seul">
+    <p><b><span lang="en">Recommendation</span><span lang="fr">Recommandation</span> : A, <span lang="en">no shadow</span><span lang="fr">sans ombre</span></b>.</p>
+    <p><span lang="en">Cards and menus keep their 1 px border and sit on a white surface over the paper. A window is separated by a darker veil (ink 40 %), not by a shadow. Focus and selection rings stay: they are outlines, not shadows.</span><span lang="fr">Cartes et menus gardent leur filet d'un pixel et leur surface blanche sur le papier. Une fenêtre se détache par un voile plus sombre (encre à 40 %), pas par une ombre. Les anneaux de focus et de sélection restent : ce sont des contours, pas des ombres.</span></p>
+    <p><span lang="en">Of the 76 hard-coded shadows, <b>51</b> are rings (focus, selection, borders drawn as shadows): they become two tokens, <code>--pz-ring-focus</code> and <code>--pz-ring-selected</code>. The <b>25</b> drop shadows go away, as do <code>--pz-shadow</code> and <code>--pz-shadow-lg</code>.</span><span lang="fr">Sur les 76 ombres écrites en dur, <b>51</b> sont des anneaux (focus, sélection, bordures tracées en ombre) : ils deviennent deux tokens, <code>--pz-ring-focus</code> et <code>--pz-ring-selected</code>. Les <b>25</b> ombres portées disparaissent, avec <code>--pz-shadow</code> et <code>--pz-shadow-lg</code>.</span></p>
+  </section>
+  <section class="cand" data-cand="A">
+    <h2><span class="id">A</span> <span lang="en">No shadow</span><span lang="fr">Sans ombre</span><span class="rec"><span lang="en">recommended</span><span lang="fr">recommandée</span></span></h2>
+    <p class="lede"><span lang="en">Cards and menus keep their 1 px border and sit on a white surface over the paper. A window is separated by a darker veil (ink 40 %), not by a shadow. Focus and selection rings stay: they are outlines, not shadows.</span><span lang="fr">Cartes et menus gardent leur filet d'un pixel et leur surface blanche sur le papier. Une fenêtre se détache par un voile plus sombre (encre à 40 %), pas par une ombre. Les anneaux de focus et de sélection restent : ce sont des contours, pas des ombres.</span></p>
+    <div style="margin-top:16px"><div class="scene">
+      <div class="sc-card" style="box-shadow:none"><p class="sc-t">Odette <em>Moreau</em></p><small>1931 · 2018</small></div>
+      <div class="sc-menu" style="box-shadow:none"><span><span lang="en">Edit</span><span lang="fr">Modifier</span></span><span><span lang="en">Share</span><span lang="fr">Partager</span></span><span><span lang="en">Settings</span><span lang="fr">Paramètres</span></span></div>
+      <div class="sc-over" style="background:rgba(42,38,34,.40)"><div class="sc-win" style="box-shadow:none"><p class="sc-t"><span lang="en">Share the tree</span><span lang="fr">Partager l'arbre</span></p><span class="sc-field">arbre.exemple.fr/arbre/…</span><span class="sc-btn"><span lang="en">Copy the link</span><span lang="fr">Copier le lien</span></span></div></div>
+    </div></div>
+  </section><section class="cand" data-cand="B">
+    <h2><span class="id">B</span> <span lang="en">One shadow, for what floats</span><span lang="fr">Une ombre, pour ce qui flotte</span></h2>
+    <p class="lede"><span lang="en">Cards lose their shadow. Menus and windows, which float above the page, keep one soft shadow, much lighter than today.</span><span lang="fr">Les cartes perdent leur ombre. Menus et fenêtres, qui flottent au-dessus de la page, gardent une ombre douce, bien plus légère qu’aujourd’hui.</span></p>
+    <div style="margin-top:16px"><div class="scene">
+      <div class="sc-card" style="box-shadow:none"><p class="sc-t">Odette <em>Moreau</em></p><small>1931 · 2018</small></div>
+      <div class="sc-menu" style="box-shadow:0 6px 18px rgba(42,38,34,.08)"><span><span lang="en">Edit</span><span lang="fr">Modifier</span></span><span><span lang="en">Share</span><span lang="fr">Partager</span></span><span><span lang="en">Settings</span><span lang="fr">Paramètres</span></span></div>
+      <div class="sc-over" style="background:rgba(42,38,34,.28)"><div class="sc-win" style="box-shadow:0 12px 32px rgba(42,38,34,.10)"><p class="sc-t"><span lang="en">Share the tree</span><span lang="fr">Partager l'arbre</span></p><span class="sc-field">arbre.exemple.fr/arbre/…</span><span class="sc-btn"><span lang="en">Copy the link</span><span lang="fr">Copier le lien</span></span></div></div>
+    </div></div>
+  </section><section class="cand" data-cand="C">
+    <h2><span class="id">C</span> <span lang="en">Today</span><span lang="fr">Aujourd'hui</span></h2>
+    <p class="lede"><span lang="en">The two shadow tokens as they are: cards raised, windows with a deep shadow.</span><span lang="fr">Les deux tokens d'ombre tels quels : cartes surélevées, fenêtres avec une ombre profonde.</span></p>
+    <div style="margin-top:16px"><div class="scene">
+      <div class="sc-card" style="box-shadow:0 1px 2px rgba(42,38,34,.05), 0 8px 24px rgba(42,38,34,.07)"><p class="sc-t">Odette <em>Moreau</em></p><small>1931 · 2018</small></div>
+      <div class="sc-menu" style="box-shadow:0 30px 80px rgba(42,38,34,.22), 0 2px 6px rgba(42,38,34,.06)"><span><span lang="en">Edit</span><span lang="fr">Modifier</span></span><span><span lang="en">Share</span><span lang="fr">Partager</span></span><span><span lang="en">Settings</span><span lang="fr">Paramètres</span></span></div>
+      <div class="sc-over" style="background:rgba(42,38,34,.28)"><div class="sc-win" style="box-shadow:0 30px 80px rgba(42,38,34,.22), 0 2px 6px rgba(42,38,34,.06)"><p class="sc-t"><span lang="en">Share the tree</span><span lang="fr">Partager l'arbre</span></p><span class="sc-field">arbre.exemple.fr/arbre/…</span><span class="sc-btn"><span lang="en">Copy the link</span><span lang="fr">Copier le lien</span></span></div></div>
+    </div></div>
+  </section>
+  <section class="hors-seul">
+    <h2><span lang="en">Today: 49 shadows, 76 uses</span><span lang="fr">Aujourd'hui : 49 ombres, 76 usages</span></h2>
+    <h3><span lang="en">Drop shadows (25 uses)</span><span lang="fr">Ombres portées (25 usages)</span></h3>
+    <div class="shots"><figure><div class="cadre"><div style="box-shadow:0 1px 4px rgba(147, 64, 42, 0.4)"></div></div><figcaption><b>2×</b> <code>0 1px 4px rgba(147, 64, 42, 0.4)</code></figcaption></figure><figure><div class="cadre"><div style="box-shadow:0 3px 18px rgba(42, 38, 34, 0.24)"></div></div><figcaption><b>2×</b> <code>0 3px 18px rgba(42, 38, 34, 0.24)</code></figcaption></figure><figure><div class="cadre"><div style="box-shadow:0 40px 0 var(--pz-surface), var(--pz-shadow-lg)"></div></div><figcaption><b>2×</b> <code>0 40px 0 var(--pz-surface), var(--pz-shadow-lg)</code></figcaption></figure><figure><div class="cadre"><div style="box-shadow:0 8px 20px rgba(42, 38, 34, 0.2), 0 2px 6px rgba(42, 38, 34, 0.1)"></div></div><figcaption><b>2×</b> <code>0 8px 20px rgba(42, 38, 34, 0.2), 0 2px 6px rgba(42, 38, 34, 0.1)</code></figcaption></figure><figure><div class="cadre"><div style="box-shadow:0 8px 32px rgba(42, 38, 34, 0.15)"></div></div><figcaption><b>2×</b> <code>0 8px 32px rgba(42, 38, 34, 0.15)</code></figcaption></figure><figure><div class="cadre"><div style="box-shadow:0 0 0 3px rgba(210, 105, 74, .35), 0 2px 8px rgba(42, 38, 34, .25)"></div></div><figcaption><b>1×</b> <code>0 0 0 3px rgba(210, 105, 74, .35), 0 2px 8px rgba(42, 38, 34, .25)</code></figcaption></figure><figure><div class="cadre"><div style="box-shadow:0 14px 28px rgba(42, 38, 34, 0.22), 0 4px 8px rgba(42, 38, 34, 0.1)"></div></div><figcaption><b>1×</b> <code>0 14px 28px rgba(42, 38, 34, 0.22), 0 4px 8px rgba(42, 38, 34, 0.1)</code></figcaption></figure><figure><div class="cadre"><div style="box-shadow:0 1px 2px rgba(42, 38, 34, .08)"></div></div><figcaption><b>1×</b> <code>0 1px 2px rgba(42, 38, 34, .08)</code></figcaption></figure><figure><div class="cadre"><div style="box-shadow:0 1px 2px rgba(42, 38, 34, 0.05), 0 10px 30px rgba(42, 38, 34, 0.12)"></div></div><figcaption><b>1×</b> <code>0 1px 2px rgba(42, 38, 34, 0.05), 0 10px 30px rgba(42, 38, 34, 0.12)</code></figcaption></figure><figure><div class="cadre"><div style="box-shadow:0 1px 2px rgba(42, 38, 34, 0.08)"></div></div><figcaption><b>1×</b> <code>0 1px 2px rgba(42, 38, 34, 0.08)</code></figcaption></figure><figure><div class="cadre"><div style="box-shadow:0 1px 3px rgba(42, 38, 34, 0.15)"></div></div><figcaption><b>1×</b> <code>0 1px 3px rgba(42, 38, 34, 0.15)</code></figcaption></figure><figure><div class="cadre"><div style="box-shadow:0 1px 4px rgba(42, 38, 34, 0.3)"></div></div><figcaption><b>1×</b> <code>0 1px 4px rgba(42, 38, 34, 0.3)</code></figcaption></figure><figure><div class="cadre"><div style="box-shadow:0 2px 12px rgba(42, 38, 34, 0.08), 0 0 0 1px rgba(42, 38, 34, 0.06)"></div></div><figcaption><b>1×</b> <code>0 2px 12px rgba(42, 38, 34, 0.08), 0 0 0 1px rgba(42, 38, 34, 0.06)</code></figcaption></figure><figure><div class="cadre"><div style="box-shadow:0 2px 8px rgba(147, 64, 42, 0.3)"></div></div><figcaption><b>1×</b> <code>0 2px 8px rgba(147, 64, 42, 0.3)</code></figcaption></figure><figure><div class="cadre"><div style="box-shadow:0 3px 8px rgba(42, 38, 34, 0.12)"></div></div><figcaption><b>1×</b> <code>0 3px 8px rgba(42, 38, 34, 0.12)</code></figcaption></figure><figure><div class="cadre"><div style="box-shadow:0 40px 0 var(--pz-surface), 0 -12px 40px rgba(42, 38, 34, 0.16)"></div></div><figcaption><b>1×</b> <code>0 40px 0 var(--pz-surface), 0 -12px 40px rgba(42, 38, 34, 0.16)</code></figcaption></figure><figure><div class="cadre"><div style="box-shadow:0 4px 16px rgba(42, 38, 34, 0.2)"></div></div><figcaption><b>1×</b> <code>0 4px 16px rgba(42, 38, 34, 0.2)</code></figcaption></figure><figure><div class="cadre"><div style="box-shadow:0 4px 16px rgba(42, 38, 34, 0.2), 0 0 0 3px rgba(147, 64, 42, 0.12)"></div></div><figcaption><b>1×</b> <code>0 4px 16px rgba(42, 38, 34, 0.2), 0 0 0 3px rgba(147, 64, 42, 0.12)</code></figcaption></figure><figure><div class="cadre"><div style="box-shadow:0 4px 30px rgba(42, 38, 34, 0.3), inset 0 0 40px rgba(42, 38, 34, 0.2)"></div></div><figcaption><b>1×</b> <code>0 4px 30px rgba(42, 38, 34, 0.3), inset 0 0 40px rgba(42, 38, 34, 0.2)</code></figcaption></figure><figure><div class="cadre"><div style="box-shadow:0 8px 40px rgba(42, 38, 34, 0.18), 0 2px 8px rgba(42, 38, 34, 0.06)"></div></div><figcaption><b>1×</b> <code>0 8px 40px rgba(42, 38, 34, 0.18), 0 2px 8px rgba(42, 38, 34, 0.06)</code></figcaption></figure></div>
+    <h3><span lang="en">Rings and outlines (51 uses)</span><span lang="fr">Anneaux et contours (51 usages)</span></h3>
+    <div class="shots"><figure><div class="cadre"><div style="box-shadow:0 0 0 3px var(--pz-a100)"></div></div><figcaption><b>9×</b> <code>0 0 0 3px var(--pz-a100)</code></figcaption></figure><figure><div class="cadre"><div style="box-shadow:0 0 0 1px rgba(42, 38, 34, .06)"></div></div><figcaption><b>3×</b> <code>0 0 0 1px rgba(42, 38, 34, .06)</code></figcaption></figure><figure><div class="cadre"><div style="box-shadow:0 0 0 1px rgba(42, 38, 34, .06), var(--pz-shadow)"></div></div><figcaption><b>3×</b> <code>0 0 0 1px rgba(42, 38, 34, .06), var(--pz-shadow)</code></figcaption></figure><figure><div class="cadre"><div style="box-shadow:0 0 0 1px var(--pz-line)"></div></div><figcaption><b>3×</b> <code>0 0 0 1px var(--pz-line)</code></figcaption></figure><figure><div class="cadre"><div style="box-shadow:0 0 0 2px var(--pz-a500)"></div></div><figcaption><b>3×</b> <code>0 0 0 2px var(--pz-a500)</code></figcaption></figure><figure><div class="cadre"><div style="box-shadow:inset 0 0 0 1px var(--pz-line)"></div></div><figcaption><b>3×</b> <code>inset 0 0 0 1px var(--pz-line)</code></figcaption></figure><figure><div class="cadre"><div style="box-shadow:0 0 0 2px rgba(42, 38, 34, 0.2)"></div></div><figcaption><b>2×</b> <code>0 0 0 2px rgba(42, 38, 34, 0.2)</code></figcaption></figure><figure><div class="cadre"><div style="box-shadow:0 0 0 3px rgba(192, 57, 43, 0.12)"></div></div><figcaption><b>2×</b> <code>0 0 0 3px rgba(192, 57, 43, 0.12)</code></figcaption></figure><figure><div class="cadre"><div style="box-shadow:0 0 0 4px var(--pz-a100)"></div></div><figcaption><b>2×</b> <code>0 0 0 4px var(--pz-a100)</code></figcaption></figure><figure><div class="cadre"><div style="box-shadow:inset 0 0 0 1px var(--pz-a300)"></div></div><figcaption><b>2×</b> <code>inset 0 0 0 1px var(--pz-a300)</code></figcaption></figure><figure><div class="cadre"><div style="box-shadow:0 0 0 1px #cfe3cb"></div></div><figcaption><b>1×</b> <code>0 0 0 1px #cfe3cb</code></figcaption></figure><figure><div class="cadre"><div style="box-shadow:0 0 0 1px #ecd29a"></div></div><figcaption><b>1×</b> <code>0 0 0 1px #ecd29a</code></figcaption></figure><figure><div class="cadre"><div style="box-shadow:0 0 0 1px #efcdbf"></div></div><figcaption><b>1×</b> <code>0 0 0 1px #efcdbf</code></figcaption></figure><figure><div class="cadre"><div style="box-shadow:0 0 0 1px #f1c9c4"></div></div><figcaption><b>1×</b> <code>0 0 0 1px #f1c9c4</code></figcaption></figure><figure><div class="cadre"><div style="box-shadow:0 0 0 1px rgba(42, 38, 34, .18)"></div></div><figcaption><b>1×</b> <code>0 0 0 1px rgba(42, 38, 34, .18)</code></figcaption></figure><figure><div class="cadre"><div style="box-shadow:0 0 0 1px rgba(42, 38, 34, .25), 0 0 0 4px rgba(255, 255, 255, .25)"></div></div><figcaption><b>1×</b> <code>0 0 0 1px rgba(42, 38, 34, .25), 0 0 0 4px rgba(255, 255, 255, .25)</code></figcaption></figure><figure><div class="cadre"><div style="box-shadow:0 0 0 1px var(--pz-a300), var(--pz-shadow)"></div></div><figcaption><b>1×</b> <code>0 0 0 1px var(--pz-a300), var(--pz-shadow)</code></figcaption></figure><figure><div class="cadre"><div style="box-shadow:0 0 0 1px var(--pz-line), var(--pz-shadow)"></div></div><figcaption><b>1×</b> <code>0 0 0 1px var(--pz-line), var(--pz-shadow)</code></figcaption></figure><figure><div class="cadre"><div style="box-shadow:0 0 0 2px var(--pz-a300)"></div></div><figcaption><b>1×</b> <code>0 0 0 2px var(--pz-a300)</code></figcaption></figure><figure><div class="cadre"><div style="box-shadow:0 0 0 3px var(--pz-a300)"></div></div><figcaption><b>1×</b> <code>0 0 0 3px var(--pz-a300)</code></figcaption></figure><figure><div class="cadre"><div style="box-shadow:0 0 0 3px var(--pz-danger-bg) !important"></div></div><figcaption><b>1×</b> <code>0 0 0 3px var(--pz-danger-bg) !important</code></figcaption></figure><figure><div class="cadre"><div style="box-shadow:0 0 0 4px var(--pz-a100), var(--pz-shadow)"></div></div><figcaption><b>1×</b> <code>0 0 0 4px var(--pz-a100), var(--pz-shadow)</code></figcaption></figure><figure><div class="cadre"><div style="box-shadow:0 0 0 4px var(--pz-a500)"></div></div><figcaption><b>1×</b> <code>0 0 0 4px var(--pz-a500)</code></figcaption></figure><figure><div class="cadre"><div style="box-shadow:0 0 0 7px #fff, 0 0 0 999px rgba(42, 38, 34, .55)"></div></div><figcaption><b>1×</b> <code>0 0 0 7px #fff, 0 0 0 999px rgba(42, 38, 34, .55)</code></figcaption></figure><figure><div class="cadre"><div style="box-shadow:0 0 0 999px rgba(42, 38, 34, .55), inset 0 0 0 1px rgba(255, 255, 255, .75)"></div></div><figcaption><b>1×</b> <code>0 0 0 999px rgba(42, 38, 34, .55), inset 0 0 0 1px rgba(255, 255, 255, .75)</code></figcaption></figure><figure><div class="cadre"><div style="box-shadow:inset 0 0 0 1.5px var(--pz-a500)"></div></div><figcaption><b>1×</b> <code>inset 0 0 0 1.5px var(--pz-a500)</code></figcaption></figure><figure><div class="cadre"><div style="box-shadow:inset 0 0 0 1.5px var(--pz-line)"></div></div><figcaption><b>1×</b> <code>inset 0 0 0 1.5px var(--pz-line)</code></figcaption></figure><figure><div class="cadre"><div style="box-shadow:inset 0 0 0 1px var(--pz-a100)"></div></div><figcaption><b>1×</b> <code>inset 0 0 0 1px var(--pz-a100)</code></figcaption></figure><figure><div class="cadre"><div style="box-shadow:inset 0 0 0 2px var(--pz-a500)"></div></div><figcaption><b>1×</b> <code>inset 0 0 0 2px var(--pz-a500)</code></figcaption></figure></div>
+  </section>
+</main>
+<script>
+const root = document.documentElement
+const q = new URLSearchParams(location.search)
+const lang = q.get('lang') || localStorage.getItem('pz-fondations-lang') || (navigator.language.startsWith('fr') ? 'fr' : 'en')
+root.dataset.lang = root.lang = lang
+document.querySelectorAll('.langs button').forEach((b) => b.addEventListener('click', () => {
+  root.dataset.lang = root.lang = b.dataset.l
+  localStorage.setItem('pz-fondations-lang', b.dataset.l)
+}))
+const seul = q.get('seul')
+if (seul) {
+  document.body.classList.add('seul')
+  document.querySelectorAll('[data-cand]').forEach((el) => { if (el.dataset.cand !== seul) el.remove() })
+}
+</script>
+</body>
+</html>

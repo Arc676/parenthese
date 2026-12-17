@@ -1016,6 +1016,50 @@ describe('API security and authz', () => {
     await app.close()
   })
 
+  it('sends to review a direct change on a discreet person, so marking them dead does not unmask them', async () => {
+    const app = createApp()
+    await app.ready()
+    prismaMock.tree.findFirst.mockResolvedValue({ id: 'tree-1', rootPersonId: null, settings: { contributorPolicy: 'direct' } })
+    prismaMock.person.findMany.mockResolvedValue([
+      { id: 'sophie', birthDate: new Date('1960-05-01'), deathDate: null, isDeceased: false, familyView: 'discreet' },
+    ])
+    prismaMock.person.updateMany.mockClear()
+
+    const response = await app.inject({
+      method: 'POST',
+      url: '/trees/tree-1/contributions/sessions',
+      headers: { authorization: `Bearer ${signShareToken(app)}` },
+      payload: { title: 'Sophie', changes: [{ entityType: 'person', action: 'update', entityId: 'sophie', after: { isDeceased: true } }] },
+    })
+
+    expect(response.statusCode).toBe(201)
+    expect(prismaMock.contributionSession.create).toHaveBeenCalledWith(expect.objectContaining({ data: expect.objectContaining({ status: 'pending' }) }))
+    expect(prismaMock.person.updateMany).not.toHaveBeenCalled()
+    await app.close()
+  })
+
+  it('still applies at once a direct change on a person the family can see', async () => {
+    const app = createApp()
+    await app.ready()
+    prismaMock.tree.findFirst.mockResolvedValue({ id: 'tree-1', rootPersonId: null, settings: { contributorPolicy: 'direct' } })
+    prismaMock.person.findMany.mockResolvedValue([
+      { id: 'robert', birthDate: new Date('1960-05-01'), deathDate: null, isDeceased: false, familyView: 'full' },
+    ])
+    prismaMock.person.updateMany.mockResolvedValue({ count: 1 })
+
+    const response = await app.inject({
+      method: 'POST',
+      url: '/trees/tree-1/contributions/sessions',
+      headers: { authorization: `Bearer ${signShareToken(app)}` },
+      payload: { title: 'Robert', changes: [{ entityType: 'person', action: 'update', entityId: 'robert', after: { profession: 'Instituteur' } }] },
+    })
+
+    expect(response.statusCode).toBe(201)
+    expect(prismaMock.contributionSession.create).toHaveBeenCalledWith(expect.objectContaining({ data: expect.objectContaining({ status: 'approved' }) }))
+    expect(prismaMock.person.updateMany).toHaveBeenCalled()
+    await app.close()
+  })
+
   it('drops the link of a rejected new person instead of failing the review', async () => {
     const app = createApp()
     const token = await createUserToken(app)
@@ -1614,6 +1658,29 @@ describe('API security and authz', () => {
     await app.close()
   })
 
+  it('enregistre le nom sous le prénom pour toute la famille, affiché par défaut, et refuse une valeur qui n est pas un booléen', async () => {
+    const app = createApp()
+    const token = await createUserToken(app)
+    const patch = (payload: object) => app.inject({ method: 'PATCH', url: '/trees/tree-1/settings', headers: { authorization: `Bearer ${token}` }, payload })
+
+    expect((await patch({ surnameShown: false })).statusCode).toBe(200)
+    expect(prismaMock.treeSettings.upsert).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        create: expect.objectContaining({ surnameShown: false }),
+        update: expect.objectContaining({ surnameShown: false, surnameUppercase: undefined }),
+      }),
+    )
+    expect((await patch({ surnameUppercase: true })).statusCode).toBe(200)
+    expect(prismaMock.treeSettings.upsert).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        create: expect.objectContaining({ surnameShown: true }),
+        update: expect.objectContaining({ surnameShown: undefined }),
+      }),
+    )
+    expect((await patch({ surnameShown: 'oui' })).statusCode).toBe(400)
+    await app.close()
+  })
+
   it('enregistre la forme des portraits pour tout l arbre, variées par défaut, et refuse une forme inconnue', async () => {
     const app = createApp()
     const token = await createUserToken(app)
@@ -1671,5 +1738,8 @@ describe('API security and authz', () => {
   it('masks tokens in logged addresses', async () => {
     const { redactUrl } = await import('../src/app.js')
     expect(redactUrl('/trees/t/media/m?token=abc.def&v=2')).toBe('/trees/t/media/m?token=[masqué]&v=2')
+    expect(redactUrl('/invitations/Ab3_xYz-0123456789abcd/accept')).toBe('/invitations/[masqué]/accept')
+    expect(redactUrl('/api/invitations/Ab3_xYz-0123456789abcd')).toBe('/api/invitations/[masqué]')
+    expect(redactUrl('/trees/t/invitations/inv-1')).toBe('/trees/t/invitations/inv-1')
   })
 })

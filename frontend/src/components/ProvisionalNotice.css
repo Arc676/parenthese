@@ -1,45 +1,44 @@
 .provisional-notice {
   position: fixed;
-  top: 18px;
+  top: var(--pz-space-20);
   left: 50%;
   z-index: 1001;
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: var(--pz-space-12);
   width: max-content;
   max-width: min(780px,calc(100vw - 140px));
-  padding: 6px 6px 6px 18px;
+  padding: var(--pz-space-8) var(--pz-space-8) var(--pz-space-8) var(--pz-space-20);
   transform: translateX(-50%);
   background: var(--pz-surface);
   color: var(--pz-ink);
   border: 1px solid var(--pz-line);
-  border-radius: 999px;
-  box-shadow: var(--pz-shadow);
+  border-radius: var(--pz-radius-pill);
 }
 .provisional-notice--urgent { background: var(--pz-danger-bg); border-color: var(--pz-danger); }
 
-.provisional-notice-text { margin: 0; font: 500 14px/1.35 var(--pz-sans); }
+.provisional-notice-text { margin: 0; font: 500 var(--pz-text-meta)/1.35 var(--pz-sans); }
 .provisional-notice--urgent .provisional-notice-text { color: var(--pz-danger); }
 
 .provisional-notice-keep {
   flex: none;
-  height: 34px;
-  padding: 0 14px;
+  height: var(--pz-button-height-small);
+  padding: 0 var(--pz-space-16);
   border: 0;
-  border-radius: 999px;
+  border-radius: var(--pz-radius-pill);
   background: var(--pz-ink);
   color: var(--pz-bg);
-  font: 500 13.5px var(--pz-sans);
+  font: 500 var(--pz-text-meta) var(--pz-sans);
   cursor: pointer;
 }
 .provisional-notice-close {
   flex: none;
   display: inline-grid;
   place-items: center;
-  width: 34px;
-  height: 34px;
+  width: var(--pz-button-height-small);
+  height: var(--pz-button-height-small);
   border: 0;
-  border-radius: 50%;
+  border-radius: var(--pz-radius-round);
   background: transparent;
   color: var(--pz-muted);
   cursor: pointer;
@@ -51,11 +50,11 @@
 
 body:has(.expandable-search.expanded) .provisional-notice { display: none; }
 @media (min-width: 769px) {
-  body:has(.provisional-notice) .family-tabs { max-width: calc(50vw - 410px); }
+  body:has(.provisional-notice) .centre-bar { max-width: calc(50vw - 410px); }
 }
 
 @media (max-width: 768px) {
-  .provisional-notice { top: 68px; width: calc(100vw - 24px); max-width: none; flex-wrap: wrap; border-radius: 20px; padding: 12px 8px 10px 16px; }
+  .provisional-notice { top: var(--pz-topbar-clearance-compact); width: calc(100vw - 24px); max-width: none; flex-wrap: wrap; border-radius: var(--pz-radius-sheet); padding: var(--pz-space-12) var(--pz-space-8) var(--pz-space-12) var(--pz-space-16); }
   .provisional-notice-text { flex: 1 1 calc(100% - 48px); }
   .provisional-notice-close { order: 2; }
   .provisional-notice-keep { order: 3; }

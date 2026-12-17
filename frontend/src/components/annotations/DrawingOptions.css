@@ -1,19 +1,19 @@
 .drawing-options {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: var(--pz-space-12);
 }
 
 .drawing-options__section {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: var(--pz-space-8);
 }
 
 .drawing-options__label {
-  font-size: 14px;
+  font-size: var(--pz-text-label);
   font-weight: 450;
-  color: #6B645D;
+  color: var(--pz-muted);
   text-transform: uppercase;
   letter-spacing: 0.5px;
 }
@@ -21,13 +21,13 @@
 .drawing-options__colors {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
-  gap: 6px;
+  gap: var(--pz-space-8);
 }
 
 .drawing-options__color-btn {
   width: 28px;
   height: 28px;
-  border-radius: 8px;
+  border-radius: var(--pz-radius-control);
   border: 2px solid transparent;
   cursor: pointer;
   transition: all 0.15s ease;
@@ -38,39 +38,39 @@
 }
 
 .drawing-options__color-btn--active {
-  border-color: #2A2622;
-  box-shadow: 0 0 0 2px rgba(42, 38, 34, 0.2);
+  border-color: var(--pz-ink);
+  outline: 2px solid color-mix(in srgb, var(--pz-ink) 20%, transparent);
 }
 
 .drawing-options__widths {
   display: flex;
-  gap: 6px;
+  gap: var(--pz-space-8);
 }
 
 .drawing-options__width-btn {
   flex: 1;
-  height: 36px;
+  height: var(--pz-button-height-small);
   display: flex;
   align-items: center;
   justify-content: center;
-  border-radius: 8px;
-  border: 1.5px solid rgba(147, 64, 42, 0.2);
+  border-radius: var(--pz-radius-control);
+  border: 1.5px solid color-mix(in srgb, var(--pz-a700) 20%, transparent);
   background: transparent;
   cursor: pointer;
   transition: all 0.15s ease;
 }
 
 .drawing-options__width-btn:hover {
-  background: rgba(147, 64, 42, 0.08);
+  background: color-mix(in srgb, var(--pz-a700) 8%, transparent);
 }
 
 .drawing-options__width-btn--active {
-  border-color: #93402A;
-  background: rgba(147, 64, 42, 0.1);
+  border-color: var(--pz-a700);
+  background: color-mix(in srgb, var(--pz-a700) 10%, transparent);
 }
 
 .drawing-options__width-preview {
   width: 24px;
-  border-radius: 999px;
+  border-radius: var(--pz-radius-pill);
   display: block;
 }

@@ -1,5 +1,6 @@
 // Traductions anglaises, clé = texte français exact passé à t().
 export default {
+  'Merci, c’est envoyé': "Thanks, it's sent",
   // App.jsx : récapitulatif des modifications
   'Nouvelle personne': 'New person',
   'Personne': 'Person',
@@ -14,13 +15,10 @@ export default {
   // App.jsx : ajout de personnes et contributions
   "Ajoutez d'abord un parent à {name} pour pouvoir lui rattacher un frère ou une sœur.": 'Add a parent to {name} first, so you can link a sibling to them.',
   "Ajoutez d'abord un parent à cette personne pour pouvoir lui rattacher un frère ou une sœur.": 'Add a parent to this person first, so you can link a sibling to them.',
-  "{name} est sur l'arbre, en brouillon. Envoyez quand vous avez fini.": "{name} is on the tree as a draft. Send when you're done.",
   "Erreur lors de l'ajout de la personne": 'Could not add this person',
-  'Aucune modification à soumettre.': 'No changes to send.',
   'Contribution de {name} · {date}': 'Contribution from {name} · {date}',
   'Contribution de la famille · {date}': 'Contribution from the family · {date}',
   "Erreur lors de l'envoi des contributions": 'Could not send your contributions',
-  "Merci, c'est envoyé ! C'est en pointillés sur l'arbre jusqu'à la relecture.": "Thanks, it's sent! It shows dotted on the tree until it's reviewed.",
 
   // App.jsx : mot de passe de partage
   'Session invalide.': 'Invalid session.',
@@ -46,15 +44,11 @@ export default {
   'un arbre pour votre famille, gratuit': 'a tree for your family, free',
   // Plusieurs prénoms dans le champ Prénom
   'et': 'and',
-  "{names} sont sur l'arbre, en brouillon. Envoyez quand vous avez fini.": '{names} are on the tree, as a draft. Send when you are done.',
-  'Lien ajouté à la contribution': 'Link added to your contribution',
   'Lien familial ajouté': 'Family link added',
   'Lien modifié (démo locale)': 'Link changed (local demo)',
   'Lien modifié': 'Link changed',
-  'Modification ajoutée à la contribution': 'Change added to the contribution',
   'Relation introuvable pour suppression': 'Could not find this relationship to delete',
   'Lien familial supprimé (démo locale)': 'Family link deleted (local demo)',
-  'Suppression de lien ajoutée à la contribution': 'Link deletion added to your contribution',
   'Lien familial supprimé': 'Family link deleted',
 
   // App.jsx : accès à l'arbre
@@ -73,7 +67,6 @@ export default {
   "L'application a rencontré un problème. Vous pouvez essayer de recharger ou revenir à l'écran précédent.": 'The app ran into a problem. You can try reloading or going back to the previous screen.',
   'Réessayer': 'Try again',
   'Recharger la page': 'Reload the page',
-  "Ouverture de l'arbre": 'Opening the tree',
   'Arbre prêt': 'Tree ready',
 
   // utils/mediaUpload.js
@@ -102,6 +95,8 @@ export default {
   'Le format de fichier ne correspond pas au type de média choisi.': 'The file format does not match the media type you chose.',
   'Ajoutez le texte de la citation.': 'Add the text of the quote.',
   "L'arbre n'a plus de place pour de nouveaux souvenirs. Son propriétaire peut en supprimer.": 'This tree has no room left for new memories. Its owner can delete some.',
+  "Parenthèse manque de place pour le moment. Réessayez plus tard.": "Parenthèse is short on space right now. Try again later.",
+  "Un arbre pas encore gardé a peu de place pour les souvenirs. Gardez votre arbre pour en ajouter d’autres.": "A tree you haven't kept yet has little room for memories. Keep your tree to add more.",
   "Nom d'arbre invalide : entre 2 et 120 caractères.": 'Invalid tree name: between 2 and 120 characters.',
   'Mots de passe invalides : entre 8 et 128 caractères.': 'Invalid passwords: between 8 and 128 characters.',
   'Erreur formulaire : {error}': 'Form error: {error}',

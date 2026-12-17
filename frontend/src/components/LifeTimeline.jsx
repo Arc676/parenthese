@@ -10,8 +10,6 @@ import './VideoThumb.css'
 import { shortNameLabel } from '../utils/personName.js'
 import SourceText from './SourceText.jsx'
 
-// Onglet Vie de la fiche : naissance, unions et décès en grands repères, les autres événements
-// plus petits entre eux, la famille proche en retrait. Les sources restent repliées.
 function Sources({ text }) {
   const [open, setOpen] = useState(false)
   const list = text.split('\n').map((s) => s.trim()).filter(Boolean)
@@ -30,8 +28,6 @@ function Sources({ text }) {
   )
 }
 
-// Titre d'une ligne : le prénom d'un proche ouvre sa fiche ; le reste du titre ouvre la modification du moment
-// (administrateur). Un bouton ne peut pas en contenir un autre : les deux sont côte à côte.
 function Title({ entry, editable, onEdit, onOpenPerson }) {
   const editLabel = t('Modifier « {title} »', { title: entry.title })
   const link = onOpenPerson ? entry.link : null
@@ -67,7 +63,6 @@ function FileChip({ media, onOpen }) {
   )
 }
 
-// Vidéo YouTube avec sa miniature, rangée avec les photos ; la pastille d'avant si la miniature ne vient pas
 function VideoAttachment({ media, onOpen }) {
   const { showImage, onError } = useVideoThumbnail(media.thumbUrl)
   if (!showImage) return <FileChip media={media} onOpen={onOpen} />
@@ -81,7 +76,6 @@ function VideoAttachment({ media, onOpen }) {
   )
 }
 
-// Souvenirs rattachés au moment : les photos et les vidéos YouTube en vignettes, le reste (acte, voix) en pastilles
 function Attachments({ medias, onOpen }) {
   if (medias.length === 0) return null
   const isThumb = (m) => (m.type === 'photo' && m.url) || (m.type === 'video' && m.thumbUrl)
@@ -120,13 +114,10 @@ export default function LifeTimeline({
   const noticeLine = notice && <p className="pz-success lt-notice" role="status">{notice}</p>
 
   if (entries.length === 0) {
-    // Premier chargement, aucune date connue sur la fiche : la place de la frise, au lieu d'un « pas encore de
-    // date » qui serait faux une seconde après. Avec des dates connues, elles s'affichent tout de suite.
     if (loading && !life) return <Skeleton variant="timeline" count={3} label={t('Chargement de la frise')} />
     return (
       <div className="pc-empty">
         <p className="pz-sub">{t('Pas encore de date connue pour {name}.', { name: shortNameLabel(person) })}</p>
-        <p className="pz-small">{t('Les dates de naissance, d’union et de décès, et celles de sa famille, apparaîtront ici.')}</p>
         {noticeLine}
         {addButton}
       </div>
@@ -142,7 +133,7 @@ export default function LifeTimeline({
           const attached = (entry.mediaIds || []).map((id) => mediaById.get(String(id))).filter(Boolean)
           return (
             <li key={entry.key} className={`lt-ev lt-ev--${entry.kind}`}>
-              <span className="lt-year">{entry.year ?? ''}</span>
+              <span className="lt-year">{yearLines(entry.yearLabel || entry.year || '')}</span>
               <div className="lt-body">
                 <Title entry={entry} editable={editable} onEdit={onEdit} onOpenPerson={onOpenPerson} />
                 {entry.meta && <div className="lt-meta">{entry.meta}</div>}
@@ -158,4 +149,10 @@ export default function LifeTimeline({
       {addButton}
     </div>
   )
+}
+
+function yearLines(label) {
+  const parts = String(label).match(/^(.*?[\s/])(\d{3,4})$/)
+  if (!parts) return label
+  return <><span className="lt-year-q">{parts[1].trim()}</span>{parts[2]}</>
 }

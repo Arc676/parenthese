@@ -2,6 +2,9 @@ import { X } from 'lucide-react'
 
 import { t, dateLocale } from '../i18n/index.js'
 import { fullNameLabel } from '../utils/personName.js'
+import { buildMediaUrl } from '../utils/mediaToken.js'
+import { API_BASE_URL } from '../api/client'
+import { MEDIA_TYPE_LABELS, momentLabel, momentWhen } from '../utils/proposalSummary.js'
 import PersonName from './PersonName.jsx'
 import PzBusy from './PzBusy'
 import './ProposalCard.css'
@@ -21,7 +24,7 @@ const FIELD_LABELS = {
   deathDate: t('Décès'),
   birthPlace: t('Lieu de naissance'),
   deathPlace: t('Lieu de décès'),
-  profession: t('Profession'),
+  profession: t('Métier'),
   region: t('Région'),
   nationality: t('Nationalité'),
   notes: t('Note'),
@@ -82,7 +85,7 @@ export default function ProposalCard({ person, summary = '', review = null, onCl
       </button>
       <header className="pc-head">
         <div className="pc-photo-wrap">
-          <div className="pc-photo proposal-photo"><NoPhotoPortrait /></div>
+          <div className="pc-photo proposal-photo"><NoPhotoPortrait person={person} /></div>
         </div>
         <div className="pc-id">
           <p className="pz-eyebrow proposal-eyebrow">{ghost?.source === 'draft' ? t('Brouillon') : ghost?.source === 'sent' ? t('En attente') : t('Proposition')}</p>
@@ -102,14 +105,15 @@ export default function ProposalCard({ person, summary = '', review = null, onCl
 }
 
 /**
- * Bandeau d'une fiche existante dont une modification est proposée.
- * @param {Object} props.patch - { fields, deleted, ghost }
+ * @param {Object} props.patch - { fields, deleted, media, moments, ghost } : une proposition sur cette personne
  */
-export function ProposalBanner({ patch, review = null }) {
+export function ProposalBanner({ patch, treeId = null, review = null }) {
   if (!patch) return null
   const entries = Object.entries(patch.fields || {}).filter(([key]) => FIELD_LABELS[key])
+  const media = patch.media || []
+  const moments = patch.moments || []
   return (
-    <section className="proposal-banner" aria-label={t('Modification proposée')}>
+    <section className="proposal-banner" aria-label={t('Proposition')}>
       <p className="proposal-who">{whoAndWhen(patch.ghost)}</p>
       {patch.deleted ? (
         <p className="proposal-change">{t('Supprimer cette personne de l’arbre')}</p>
@@ -117,6 +121,19 @@ export function ProposalBanner({ patch, review = null }) {
         <ul className="proposal-fields">
           {entries.map(([key, value]) => (
             <li key={key}><span className="proposal-field">{FIELD_LABELS[key]}</span> {formatValue(key, value)}</li>
+          ))}
+          {media.map((item, index) => (
+            <li key={item.id || `m${index}`} className="proposal-media">
+              {item.type === 'photo' && item.id && treeId && (
+                <img className="proposal-thumb" src={buildMediaUrl(`/trees/${encodeURIComponent(treeId)}/media/${encodeURIComponent(item.id)}`, API_BASE_URL)} alt="" />
+              )}
+              <span><span className="proposal-field">{MEDIA_TYPE_LABELS[item.type] || t('Souvenir')}</span> {item.caption}</span>
+            </li>
+          ))}
+          {moments.map((moment, index) => (
+            <li key={moment.id || `e${index}`}>
+              <span className="proposal-field">{t('Moment')}</span> {[momentLabel(moment), momentWhen(moment), moment.place].filter(Boolean).join(' · ')}
+            </li>
           ))}
         </ul>
       )}

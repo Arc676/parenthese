@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import {
+  confirmOidcClaim,
   deleteAccount,
   exchangeOidcCode,
   fetchAccountProfile,
@@ -8,14 +9,17 @@ import {
   loginUser,
   logoutUser,
   registerUser,
+  resetPassword,
   startProvisionalAccount,
   resumeProvisionalSession,
+  updateAccountFirstName,
   updateLastOpenedTree,
 } from '../api/authApi'
 import { listTrees } from '../api/treeApi'
 import { getSource, mergeIdentity, toErrorCode, trackAppEvent } from '../utils/analytics'
 import { getAccountDeletionErrorMessage, getAccountErrorMessage } from '../utils/errorMessages'
 import { clearAccountLocalData } from '../utils/localHygiene.js'
+import { t } from '../i18n/index.js'
 
 const USER_TOKEN_STORAGE_KEY = 'user_auth_token'
 const USER_PROFILE_STORAGE_KEY = 'user_auth_profile'
@@ -97,6 +101,10 @@ export function useAuth() {
   const handleLogin = (email, password, measure = {}) => signIn(() => loginUser(email, password, provisional ? userAuth.token : ''), { ...measure, method: 'login' })
 
   const handleOidcExchange = (code, measure = {}) => signIn(() => exchangeOidcCode(code), { ...measure, method: 'oidc' })
+
+  const handleOidcClaim = (code) => signIn(() => confirmOidcClaim(code), { method: 'oidc', from: 'claim' })
+
+  const handlePasswordReset = (token, password) => signIn(() => resetPassword(token, password), { method: 'reset' })
 
   const signIn = async (request, measure) => {
     const wasProvisional = loadUserProfile()?.provisional === true
@@ -229,6 +237,19 @@ export function useAuth() {
     return null
   }
 
+  const handleUpdateFirstName = async (firstName) => {
+    const token = userAuth.token
+    try {
+      const response = await updateAccountFirstName(token, firstName)
+      const merged = { ...(loadUserProfile() || {}), firstName: response.user.firstName }
+      saveUserProfile(merged)
+      setUserAuth((current) => (current.token === token ? { ...current, user: merged } : current))
+      return null
+    } catch {
+      return t('Votre prénom n’a pas pu être enregistré. Réessayez.')
+    }
+  }
+
   const persistLastOpenedTree = async (payload) => {
     if (!userAuth.token) {
       return null
@@ -258,8 +279,11 @@ export function useAuth() {
     handleKeep,
     resumeProvisional,
     handleOidcExchange,
+    handleOidcClaim,
+    handlePasswordReset,
     handleLogout,
     handleDeleteAccount,
+    handleUpdateFirstName,
     restoreUserToken,
     restoreUserProfile: loadUserProfile,
     clearStoredUserToken,

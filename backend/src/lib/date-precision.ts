@@ -1,29 +1,44 @@
 import { z } from 'zod'
 
-// Précision tapée dans le champ de date de la fiche : « vers 1920 » (about), « mars 1950 » (month, rangée au 1er du
-// mois). Les autres précisions (entre, avant, après…) ne viennent que d'un GEDCOM.
-export const typedDatePrecisionSchema = z.enum(['about', 'month']).optional().nullable()
-export type TypedPrecisions = { birthDatePrecision?: string | null; deathDatePrecision?: string | null }
-
-// Une date corrigée à la main perd la précision lue dans le GEDCOM (« vers 1879 », « entre 1914 et 1918 ») :
-// elle décrivait l'ancienne date, pas celle qu'on vient de saisir. Une date renvoyée telle quelle la garde.
+export const typedDatePrecisionSchema = z.enum(['about', 'month', 'before', 'after', 'between']).optional().nullable()
+export const typedDateEndSchema = z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional().nullable()
+export type TypedPrecisions = {
+  birthDatePrecision?: string | null
+  birthDateEnd?: string | null
+  deathDatePrecision?: string | null
+  deathDateEnd?: string | null
+}
 
 const sameDay = (a: Date | null | undefined, b: Date | null | undefined) =>
   (a ? a.toISOString().slice(0, 10) : null) === (b ? b.toISOString().slice(0, 10) : null)
 
+const endOf = (precision: string | null | undefined, end: string | null | undefined) =>
+  precision === 'between' && end ? new Date(`${end}T00:00:00.000Z`) : null
+
 type PersonDates = { birthDate: Date | null; deathDate: Date | null }
+type PrecisionColumns = { birthDatePrecision?: string | null; birthDateEnd?: Date | null; deathDatePrecision?: string | null; deathDateEnd?: Date | null }
+
+export function createdPrecisions(data: TypedPrecisions & { birthDate?: string | null; deathDate?: string | null }) {
+  const birthDatePrecision = data.birthDate ? data.birthDatePrecision ?? null : null
+  const deathDatePrecision = data.deathDate ? data.deathDatePrecision ?? null : null
+  return {
+    birthDatePrecision,
+    birthDateEnd: endOf(birthDatePrecision, data.birthDateEnd),
+    deathDatePrecision,
+    deathDateEnd: endOf(deathDatePrecision, data.deathDateEnd),
+  }
+}
 
 export function personPrecisionResets(current: PersonDates | null, next: Partial<PersonDates>, typed: TypedPrecisions = {}) {
-  const out: { birthDatePrecision?: string | null; birthDateEnd?: null; deathDatePrecision?: string | null; deathDateEnd?: null } = {}
-  // Une précision tapée avec la date (« vers 1920 ») remplace celle d'avant, et la fin d'une période lue dans un GEDCOM
+  const out: PrecisionColumns = {}
   const withTyped = () => {
     if (typed.birthDatePrecision !== undefined) {
       out.birthDatePrecision = typed.birthDatePrecision
-      out.birthDateEnd = null
+      out.birthDateEnd = endOf(typed.birthDatePrecision, typed.birthDateEnd)
     }
     if (typed.deathDatePrecision !== undefined) {
       out.deathDatePrecision = typed.deathDatePrecision
-      out.deathDateEnd = null
+      out.deathDateEnd = endOf(typed.deathDatePrecision, typed.deathDateEnd)
     }
     return out
   }

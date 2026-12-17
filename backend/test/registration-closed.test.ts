@@ -103,7 +103,7 @@ describe('inscription fermée', () => {
     const res = await app.inject({ method: 'GET', url: '/auth/options' })
 
     expect(res.statusCode).toBe(200)
-    expect(res.json()).toEqual({ registration: false, passwordLogin: true, oidc: null, provisional: false, signupPrompts: false })
+    expect(res.json()).toEqual({ registration: false, passwordLogin: true, oidc: null, provisional: false, signupPrompts: false, mail: false, contact: null })
   })
 
   it('instance neuve : le premier compte se crée, sous verrou', async () => {

@@ -235,8 +235,6 @@ export default function MomentSheet({ person, entry = null, treeId, token, media
         </button>
         <div className="pz-modal-head">
           <h2 id="ms-title" className="pz-title ms-title">{title}</h2>
-          {milestone && !union && !vital && <p className="pz-small">{t('Ajoutez ses documents, un acte en PDF ou une photo, et la source. La date et le lieu se changent dans l’onglet Infos.')}</p>}
-          {!isAdmin && <p className="pz-small">{t('Ce que vous ajoutez apparaîtra dans sa vie quand la personne qui gère l’arbre l’aura accepté.')}</p>}
         </div>
 
         <form className="ms-form" onSubmit={(e) => { e.preventDefault(); save() }}>
@@ -261,7 +259,6 @@ export default function MomentSheet({ person, entry = null, treeId, token, media
                     )}
                   </div>
                 )}
-                {typedDeath && <p className="pz-small ms-hint">{t('La fiche passera en « Décédé(e) », avec cette date et ce lieu.')}</p>}
               </div>}
 
               <div className="ms-row">
@@ -284,7 +281,6 @@ export default function MomentSheet({ person, entry = null, treeId, token, media
 
           <div className="pz-field">
             <span className="pz-label">{t('Souvenirs')} <span className="ms-optional">{t('facultatif')}</span></span>
-            <p className="pz-small ms-hint">{t('Une photo, une vidéo, un enregistrement ou un document, comme un acte en PDF. Ils rejoignent aussi ses souvenirs.')}</p>
             {(linked.length > 0 || files.length > 0) && (
               <ul className="ms-files">
                 {linked.map((media) => (
@@ -319,16 +315,18 @@ export default function MomentSheet({ person, entry = null, treeId, token, media
             {pickingImmich && <ImmichAssetPicker treeId={treeId} token={token} onSelect={(file) => addFiles([file])} onClose={() => setPickingImmich(false)} />}
             <input ref={fileRef} type="file" accept={ACCEPTED_FILES} multiple hidden onChange={(e) => { addFiles(e.target.files || []); e.target.value = '' }} />
             {picking && (
-              <div className="ms-pick" role="group" aria-label={t('Souvenirs de {name}', { name: shortNameLabel(person) })}>
-                {pickable.map((media) => {
-                  const on = linkedIds.includes(String(media.id))
-                  return (
-                    <button key={media.id} type="button" className={`ms-pick-item${on ? ' is-on' : ''}`} aria-pressed={on} onClick={() => toggleLinked(String(media.id))} title={media.label}>
-                      <FileThumb type={media.type} url={media.url} />
-                      {on && <span className="ms-pick-check"><Check size={12} strokeWidth={3} /></span>}
-                    </button>
-                  )
-                })}
+              <div className="ms-pick-cadre">
+                <div className="ms-pick" role="group" aria-label={t('Souvenirs de {name}', { name: shortNameLabel(person) })}>
+                  {pickable.map((media) => {
+                    const on = linkedIds.includes(String(media.id))
+                    return (
+                      <button key={media.id} type="button" className={`ms-pick-item${on ? ' is-on' : ''}`} aria-pressed={on} onClick={() => toggleLinked(String(media.id))} title={media.label}>
+                        <FileThumb type={media.type} url={media.url} />
+                        {on && <span className="ms-pick-check"><Check size={12} strokeWidth={3} /></span>}
+                      </button>
+                    )
+                  })}
+                </div>
               </div>
             )}
           </div>
