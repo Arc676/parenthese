@@ -113,7 +113,6 @@ export default {
   'Oui, tout accepter': '是，全部接受',
   "Ce panneau est réservé à l'administration de l'arbre.": '这个面板仅供家谱树的管理员使用。',
 
-  'modifications': '修改',
   '{n} ajout': '{n}项添加',
   '{n} ajouts': '{n}项添加',
   'Votre prénom': '你的名字',
@@ -121,8 +120,8 @@ export default {
   'Envoi en cours': '正在发送',
   'Soumission non autorisée.': '不允许提交。',
 
-  'Bienvenue dans {name}': '欢迎来到{name}',
-  "l'arbre de la famille": '家谱树',
+  "{name} vous souhaite la bienvenue": "{name}欢迎你",
+  "Bienvenue dans <em>l'arbre de la famille</em>": "欢迎来到<em>家谱树</em>",
   'Ajouter un souvenir': '添加回忆',
   'Pour {who} ?': '是给{who}的？',
   'qui': '谁',

@@ -6,6 +6,7 @@ import { t } from '../i18n/index.js'
 import { readContributorName } from '../utils/contributorName.js'
 import { NavMenuItem } from './navbar/NavMenu.jsx'
 import PortraitThumb from './PortraitThumb.jsx'
+import { withEmphasis } from '../utils/richText.jsx'
 import NoPhotoPortrait from './NoPhotoPortrait.jsx'
 import { candidateLine, lifeYears } from '../utils/candidateLine.js'
 import { Button } from '../ui'
@@ -22,7 +23,7 @@ export function FamilyWelcome({ visible, treeName, askName = true, onLook }) {
 
   if (!visible) return null
 
-  const [welcomeBefore, welcomeAfter] = t('Bienvenue dans {name}').split('{name}')
+  const [welcomeBefore, welcomeAfter] = t('{name} vous souhaite la bienvenue').split('{name}')
 
   return (
     <div className="pz-overlay fo-overlay">
@@ -34,7 +35,9 @@ export function FamilyWelcome({ visible, treeName, askName = true, onLook }) {
         onSubmit={(e) => { e.preventDefault(); onLook?.(askName ? name.trim() : '') }}
       >
         <h1 id="foWelcomeTitle" className="pz-title fo-title">
-          {welcomeBefore}<em>{treeName || t("l'arbre de la famille")}</em>{welcomeAfter}
+          {treeName
+            ? <>{welcomeBefore}<em>{treeName}</em>{welcomeAfter}</>
+            : withEmphasis(t("Bienvenue dans <em>l'arbre de la famille</em>"))}
         </h1>
         {askName && (
           <div className="pz-field">
