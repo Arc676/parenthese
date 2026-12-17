@@ -134,3 +134,50 @@ export async function finishAuthorization(callbackQuery: string, pending: OidcPe
     firstName: firstName?.slice(0, 60) ?? null,
   }
 }
+
+const DENIALS = new Set(['access_denied', 'login_required', 'consent_required', 'interaction_required'])
+const CLIENT_REJECTIONS = new Set(['invalid_client', 'unauthorized_client'])
+const UNAVAILABLE = new Set(['server_error', 'temporarily_unavailable'])
+const NETWORK_CODES = new Set(['ECONNREFUSED', 'ECONNRESET', 'ENOTFOUND', 'EAI_AGAIN', 'ETIMEDOUT', 'UND_ERR_CONNECT_TIMEOUT', 'UND_ERR_SOCKET'])
+
+function isNetworkFailure(error: unknown): boolean {
+  for (let current = error, depth = 0; current && depth < 5; current = (current as { cause?: unknown }).cause, depth++) {
+    const { name, code, message } = current as { name?: string; code?: string; message?: string }
+    if (name === 'AbortError' || name === 'TimeoutError' || (code && NETWORK_CODES.has(code)) || message === 'fetch failed') return true
+  }
+  return false
+}
+
+async function bodyError(response: Response): Promise<string | undefined> {
+  try {
+    const body: unknown = await response.clone().json()
+    const value = (body as { error?: unknown } | null)?.error
+    return typeof value === 'string' ? value : undefined
+  } catch {
+    return undefined
+  }
+}
+
+function tokenErrorCode(error: string | undefined, status: number): string {
+  if (error && CLIENT_REJECTIONS.has(error)) return 'oidc_client_rejected'
+  if ((error && UNAVAILABLE.has(error)) || status >= 500) return 'oidc_unavailable'
+  if (!error && status === 401) return 'oidc_client_rejected'
+  return 'oidc_failed'
+}
+
+export async function callbackErrorCode(error: unknown): Promise<string> {
+  if (error instanceof client.AuthorizationResponseError) {
+    if (DENIALS.has(error.error)) return 'oidc_denied'
+    if (CLIENT_REJECTIONS.has(error.error)) return 'oidc_client_rejected'
+    if (UNAVAILABLE.has(error.error)) return 'oidc_unavailable'
+    return 'oidc_failed'
+  }
+  if (error instanceof client.WWWAuthenticateChallengeError) {
+    const challenged = error.cause.map((challenge) => challenge.parameters.error).find((value): value is string => typeof value === 'string')
+    return tokenErrorCode(challenged ?? (await bodyError(error.response)), error.status)
+  }
+  if (error instanceof client.ResponseBodyError) return tokenErrorCode(error.error, error.status)
+  if (error instanceof client.ClientError && error.code === 'OAUTH_RESPONSE_IS_NOT_CONFORM' && error.cause instanceof Response && error.cause.status >= 500) return 'oidc_unavailable'
+  if (isNetworkFailure(error)) return 'oidc_unavailable'
+  return 'oidc_failed'
+}

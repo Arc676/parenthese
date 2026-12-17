@@ -18,15 +18,40 @@ const GONE = {
   invitation_invalid: t('Ce lien d’invitation ne marche pas. Demandez-en un nouveau à la personne qui vous a invité.'),
 }
 
+export const InvitationDoors = ({ invitation, providerErrorMessage = '', onOidcLogin, onClearProviderError, onChoose }) => {
+  const choose = (next) => {
+    onClearProviderError?.()
+    onChoose(next)
+  }
+
+  return (
+    <div className="invite-doors">
+      {invitation.oidc && onOidcLogin && (
+        <ProviderButton name={invitation.oidc.name} onClick={onOidcLogin} alone={!invitation.passwordLogin} />
+      )}
+      {providerErrorMessage && <div className="account-error pz-error" role="alert">{providerErrorMessage}</div>}
+      {invitation.oidc && invitation.passwordLogin && <div className="pz-divider">{t('ou')}</div>}
+      {invitation.passwordLogin && (
+        <>
+          <button type="button" className={`pz-btn pz-btn--block ${invitation.oidc ? 'pz-btn--secondary' : 'pz-btn--primary'}`} onClick={() => choose('login')}>{t('J’ai déjà un compte Parenthèse')}</button>
+          <button type="button" className="pz-btn pz-btn--ghost pz-btn--block" onClick={() => choose('register')}>{t('Créer mon compte')}</button>
+        </>
+      )}
+    </div>
+  )
+}
+
 const InvitationScreen = ({
   invitationToken,
   userToken = '',
   userEmail = '',
   loading = false,
   errorMessage = '',
+  providerErrorMessage = '',
   onLogin,
   onRegister,
   onOidcLogin,
+  onClearProviderError,
   onLogout,
   onOpenApp,
 }) => {
@@ -111,18 +136,13 @@ const InvitationScreen = ({
       body = (
         <>
           {head}
-          <div className="invite-doors">
-            {invitation.oidc && onOidcLogin && (
-              <ProviderButton name={invitation.oidc.name} onClick={onOidcLogin} alone={!invitation.passwordLogin} />
-            )}
-            {invitation.oidc && invitation.passwordLogin && <div className="pz-divider">{t('ou')}</div>}
-            {invitation.passwordLogin && (
-              <>
-                <button type="button" className={`pz-btn pz-btn--block ${invitation.oidc ? 'pz-btn--secondary' : 'pz-btn--primary'}`} onClick={() => setMode('login')}>{t('J’ai déjà un compte Parenthèse')}</button>
-                <button type="button" className="pz-btn pz-btn--ghost pz-btn--block" onClick={() => setMode('register')}>{t('Créer mon compte')}</button>
-              </>
-            )}
-          </div>
+          <InvitationDoors
+            invitation={invitation}
+            providerErrorMessage={providerErrorMessage}
+            onOidcLogin={onOidcLogin}
+            onClearProviderError={onClearProviderError}
+            onChoose={setMode}
+          />
           <p className="pz-hint">{t('Le lien sert une fois et vaut 14 jours.')}</p>
         </>
       )

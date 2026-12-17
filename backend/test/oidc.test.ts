@@ -1,3 +1,4 @@
+import * as client from 'openid-client'
 import type { FastifyInstance } from 'fastify'
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -160,6 +161,13 @@ describe('départ et retour', () => {
     expect(oidcMock.finishAuthorization).toHaveBeenCalledWith('?code=abc&state=state-1', expect.objectContaining({ state: 'state-1', nonce: 'nonce-1' }))
     expect(fragmentOf(res.headers.location).get('oidc_error')).toBe('oidc_failed')
     expect(String(res.headers['set-cookie'])).toMatch(/parenthese_oidc=;/)
+  })
+
+  it('dit quand le fournisseur ne reconnaît pas le client', async () => {
+    const { cookie } = await start()
+    oidcMock.finishAuthorization.mockRejectedValueOnce(new client.ResponseBodyError('body', { cause: { error: 'invalid_client' }, response: new Response(null, { status: 401 }) }))
+    const res = await callback(cookie)
+    expect(fragmentOf(res.headers.location).get('oidc_error')).toBe('oidc_client_rejected')
   })
 
   it('revient sur l’arbre partagé demandé au départ', async () => {
