@@ -10,6 +10,7 @@ type TokenReply = (response: http.ServerResponse) => void
 
 let tokenReply: TokenReply = () => {}
 let base = ''
+const LAST_PORT_BLOCKED_BY_FETCH = 10080
 
 const server = http.createServer((request, response) => {
   if (request.url?.startsWith('/.well-known/openid-configuration')) {
@@ -33,8 +34,14 @@ const server = http.createServer((request, response) => {
 })
 
 beforeAll(async () => {
-  await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve))
-  base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`
+  const listen = async (): Promise<number> => {
+    await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve))
+    const { port } = server.address() as AddressInfo
+    if (port > LAST_PORT_BLOCKED_BY_FETCH) return port
+    await new Promise<void>((resolve) => server.close(() => resolve()))
+    return listen()
+  }
+  base = `http://127.0.0.1:${await listen()}`
 })
 
 afterAll(async () => {
