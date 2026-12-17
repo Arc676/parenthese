@@ -37,6 +37,6 @@ Heights and widths are not in the audit. Every control that matches a size token
 
 ## Reference captures
 
-Storybook captures live in `frontend/tests/storybook/__screenshots__/linux/` and are made in the CI container (`mcr.microsoft.com/playwright:v1.65.2-noble`). A new or changed story fails the `Storybook` job once and leaves its images in the `storybook-captures` artefact, to commit.
+Storybook captures live in `frontend/tests/storybook/__screenshots__/linux/` and are made in the CI container (`mcr.microsoft.com/playwright:v1.66.0-noble`). A new or changed story fails the `Storybook` job once and leaves its images in the `storybook-captures` artefact, to commit.
 
 Touch targets use `--pz-control-hit-target` (44 px): list rows, checks and icon buttons tapped on their own on a phone.
