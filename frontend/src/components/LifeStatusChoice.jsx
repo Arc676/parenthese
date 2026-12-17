@@ -1,6 +1,7 @@
 import { Lock } from 'lucide-react'
 import { t } from '../i18n/index.js'
 import { deceasedLabel } from '../utils/lifeStatus.js'
+import SegmentedChoice from './SegmentedChoice.jsx'
 import './WhoSeesDialog.css'
 
 function privacyNote(name, sex, discreet) {
@@ -20,33 +21,10 @@ export default function LifeStatusChoice({ deceased, sex, name = '', onChange, o
     { value: false, label: t('En vie') },
     { value: true, label: deceasedLabel(sex) },
   ]
-  const onKeyDown = (e) => {
-    if (!['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(e.key)) return
-    e.preventDefault()
-    onChange(!deceased)
-    const next = e.currentTarget.parentElement?.querySelector(`[data-value="${String(!deceased)}"]`)
-    next?.focus()
-  }
   const note = deceased ? null : privacyNote(name, sex, discreet)
   return (
     <>
-      <div className={`pz-tabs ${className}`.trim()} role="radiogroup" aria-labelledby={labelledBy}>
-        {options.map(({ value, label }) => (
-          <button
-            key={String(value)}
-            type="button"
-            role="radio"
-            data-value={String(value)}
-            aria-checked={deceased === value}
-            tabIndex={Boolean(deceased) === value ? 0 : -1}
-            className={`pz-tab ${deceased === value ? 'is-active' : ''}`}
-            onClick={() => onChange(value)}
-            onKeyDown={onKeyDown}
-          >
-            {label}
-          </button>
-        ))}
-      </div>
+      <SegmentedChoice options={options} value={deceased} onChange={onChange} className={className} labelledBy={labelledBy} />
       {!deceased && (note || onWhoSees) && (
         <p className="pz-small wsd-note">
           <Lock size={14} strokeWidth={2} aria-hidden="true" className="wsd-note-ic" />

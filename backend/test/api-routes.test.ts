@@ -572,7 +572,9 @@ describe('Graph routes', () => {
     const fam = roots.find((n) => n.tag === 'FAM')!
     const family = familyExtras(fam as never, records)
     expect(family).toMatchObject({ startPlace: 'Limoges', startDatePrecision: 'estimated' })
-    expect(family.events.map((e) => e.type)).toEqual(['marriage', 'divorce'])
+    expect(family.events.map((e) => e.type)).toEqual(['marriage'])
+    expect(family).toMatchObject({ endReason: 'divorce', endDatePrecision: null })
+    expect(family.endDate?.toISOString().slice(0, 10)).toBe('1920-06-01')
     const jean = roots.find((n) => n.tag === 'INDI' && n.children.some((c) => c.tag === 'NAME' && c.value.startsWith('Jean')))!
     expect(adoptedFamilies(jean as never).size).toBe(1)
     await app.close()

@@ -2,7 +2,7 @@ import { t, dateLocale } from '../i18n/index.js'
 import { shortNameLabel, treeNameLabel } from './personName.js'
 import { formatPlace } from './place.js'
 import { ageBound, ageInYears, ageText } from './age.js'
-import { describeEntry, qualifiedYear } from './dateInput.js'
+import { datePhrase, describeEntry, qualifiedYear, sincePhrase } from './dateInput.js'
 
 const EVENT_LABELS = {
   baptism: t('Baptême'),
@@ -93,6 +93,43 @@ export function describeDate(date, end, precision) {
   }
 }
 
+const ROUGH_PRECISIONS = ['about', 'estimated', 'calculated']
+
+function yearLabel(year, precision) {
+  if (ROUGH_PRECISIONS.includes(precision)) return t('vers {year}', { year })
+  if (precision === 'before') return t('avant {year}', { year })
+  if (precision === 'after') return t('après {year}', { year })
+  return String(year)
+}
+
+export function unionPeriod({ startYear, endYear, endReason, startDatePrecision = null, endDatePrecision = null } = {}, stillTogether = false) {
+  const start = startYear ? yearLabel(startYear, startDatePrecision) : ''
+  const end = endYear ? yearLabel(endYear, endDatePrecision) : ''
+  if (start && end) return start === end ? start : `${start}–${end}`
+  if (end) return end === String(endYear) ? t('jusqu’en {end}', { end: endYear }) : t('fin {end}', { end })
+  if (!start) return ''
+  if (!stillTogether || endReason) return start
+  if (ROUGH_PRECISIONS.includes(startDatePrecision)) return t('depuis environ {year}', { year: startYear })
+  return start === String(startYear) ? t('depuis {year}', { year: startYear }) : start
+}
+
+export function unionSentence(married, start, end) {
+  if (!start) return t('Fin {end}.', { end: datePhrase(end) })
+  if (!end) return married ? t('Mariage {when}.', { when: datePhrase(start) }) : t('En couple {since}.', { since: sincePhrase(start) })
+  return married
+    ? t('Mariage {when}, fin {end}.', { when: datePhrase(start), end: datePhrase(end) })
+    : t('En couple {when}, fin {end}.', { when: datePhrase(start), end: datePhrase(end) })
+}
+
+const isDeceased = (p) => Boolean(p && (p.isAlive === false || p.deathDate || p.deathYear))
+
+export const bothAlive = (person, partner) => Boolean(partner) && !isDeceased(person) && !isDeceased(partner)
+
+const UNION_END_LABELS = {
+  divorce: t('Divorce'),
+  separation: t('Séparation'),
+}
+
 const ageAt = (birth, end, bound = 'exact') => {
   const age = ageInYears(birth, end || null)
   return age > 0 ? ageText(age, bound) || '' : ''
@@ -145,17 +182,24 @@ export function buildLifeTimeline(person, family = {}, life = null) {
     })
   }
 
+  const unionEnds = new Map()
   for (const union of family.unions || []) {
     const detail = lifeUnions.get(String(union.id)) || {}
     const year = yearOf(detail.startDate) ?? union.startYear
+    const endYear = yearOf(detail.endDate) ?? union.endYear ?? null
+    const endReason = detail.endReason ?? union.endReason ?? null
     const partnerName = union.partner ? treeNameLabel(union.partner) : t('Conjoint inconnu')
     const place = formatPlace(detail.startPlace || '')
     const extra = sourcesOf('marriage', union.id)
     const childIds = new Set((union.childIds || []).map(String))
     const childYears = (family.children || []).filter((c) => childIds.has(String(c.id))).map((c) => yearOf(c.birthDate) ?? c.birthYear).filter(within)
     const partnerDeath = union.partner ? yearOf(union.partner.deathDate) ?? union.partner.deathYear : null
-    const anchor = year ? null : (childYears.length ? Math.min(...childYears) : null) ?? union.endYear ?? (within(partnerDeath) ? partnerDeath : null)
+    const anchor = year ? null : (childYears.length ? Math.min(...childYears) : null) ?? endYear ?? (within(partnerDeath) ? partnerDeath : null)
     const married = union.unionType !== 'union' && Boolean(year || detail.startPlace || extra)
+    const period = endYear || (bothAlive(person, union.partner) && !endReason)
+      ? unionPeriod({ startYear: year, endYear, endReason, startDatePrecision: detail.startDatePrecision, endDatePrecision: detail.endDatePrecision }, true)
+      : ''
+    if (endYear && (!endReason || endReason === 'divorce')) unionEnds.set(String(union.id), { date: detail.endDate || String(endYear), precision: detail.endDatePrecision || null })
     out.push({
       key: `union-${union.id}`, year, sortYear: anchor, order: year ? 2 : 1, kind: 'mile',
       title: married ? t('Mariage avec {name}', { name: partnerName }) : t('En couple avec {name}', { name: partnerName }),
@@ -163,26 +207,32 @@ export function buildLifeTimeline(person, family = {}, life = null) {
       union: {
         id: union.id, married, startDate: detail.startDate || (year ? String(year) : ''),
         startDatePrecision: detail.startDatePrecision || null, startPlace: detail.startPlace || '',
+        endDate: detail.endDate || (endYear ? String(endYear) : ''), endDatePrecision: detail.endDatePrecision || null, endReason,
       },
       meta: year
-        ? joinMeta(place, detail.startDatePrecision ? describeDate(detail.startDate, null, detail.startDatePrecision) : '', ageAt(birthDate, detail.startDate || year, birthBound))
-        : joinMeta(place, t('date inconnue')),
+        ? joinMeta(place, !period && detail.startDatePrecision ? describeDate(detail.startDate, null, detail.startDatePrecision) : '', period, ageAt(birthDate, detail.startDate || year, birthBound))
+        : joinMeta(place, period || t('date inconnue')),
       note: extra?.notes || '', sources: extra?.sources || '',
       ...milestoneFields(extra, { type: 'marriage', unionId: union.id }),
     })
     const hasEndEvent = events.some((e) => String(e.unionId) === String(union.id) && ['divorce', 'annulment'].includes(e.type))
-    if (union.endYear && !hasEndEvent) {
-      out.push({ key: `union-end-${union.id}`, year: union.endYear, order: 3, kind: 'minor', title: t('Fin de l’union avec {name}', { name: String(union.partner?.firstName ?? '').trim() || partnerName }), meta: ageAt(birthDate, union.endYear, birthBound) })
+    const endedByPartnerDeath = endReason === 'death' && within(partnerDeath) && (!endYear || endYear === partnerDeath)
+    if (endYear && !hasEndEvent && !endedByPartnerDeath) {
+      const firstName = String(union.partner?.firstName ?? '').trim() || partnerName
+      const title = UNION_END_LABELS[endReason] ? `${UNION_END_LABELS[endReason]} (${firstName})` : t('Fin de l’union avec {name}', { name: firstName })
+      const endDate = detail.endDate || endYear
+      out.push({ key: `union-end-${union.id}`, year: endYear, order: 3, kind: 'minor', title, meta: joinMeta(detail.endDatePrecision ? describeDate(detail.endDate, null, detail.endDatePrecision) : dayMonth(detail.endDate), ageAt(birthDate, endDate, birthBound)) })
     }
-    if (union.partner && within(yearOf(union.partner.deathDate) ?? union.partner.deathYear)) {
-      const year2 = yearOf(union.partner.deathDate) ?? union.partner.deathYear
-      out.push({ key: `partner-death-${union.id}`, year: year2, order: 4, kind: 'fam', title: t('Décès de {name}', { name: shortNameLabel(union.partner) }), link: linkTo(union.partner) })
+    if (union.partner && within(partnerDeath)) {
+      out.push({ key: `partner-death-${union.id}`, year: partnerDeath, order: 4, kind: 'fam', title: t('Décès de {name}', { name: shortNameLabel(union.partner) }), link: linkTo(union.partner) })
     }
   }
 
   for (const event of events) {
     if (['birth', 'death', 'marriage'].includes(event.type)) continue
-    const year = yearOf(event.date)
+    const unionEnd = event.type === 'divorce' && event.unionId ? unionEnds.get(String(event.unionId)) : null
+    const when = unionEnd ? { date: unionEnd.date, dateEnd: null, datePrecision: unionEnd.precision } : event
+    const year = yearOf(when.date)
     let title = eventTitle(event)
     if (event.unionId) {
       const union = (family.unions || []).find((u) => String(u.id) === String(event.unionId))
@@ -190,7 +240,7 @@ export function buildLifeTimeline(person, family = {}, life = null) {
     }
     out.push({
       key: `event-${event.id}`, year, order: 1, kind: 'minor', title,
-      meta: joinMeta(formatPlace(event.place || ''), year ? describeDate(event.date, event.dateEnd, event.datePrecision) : t('date inconnue'), ageAt(birthDate, event.date || year, birthBound)),
+      meta: joinMeta(formatPlace(event.place || ''), year ? describeDate(when.date, when.dateEnd, when.datePrecision) : t('date inconnue'), ageAt(birthDate, when.date || year, birthBound)),
       note: event.notes || '', sources: event.sources || '',
       mediaIds: event.mediaIds || [],
       event: event.unionId ? null : event,

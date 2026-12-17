@@ -94,12 +94,12 @@ export function parseDateInput(text, { order } = dateFormat) {
 
 export const isYearOnly = (value) => /^\d{4}(-01-01)?$/.test(String(value ?? '').slice(0, 10))
 
-const ABOUT_WORDS = ['vers', 'v', 'env', 'environ', 'about', 'abt', 'around', 'circa', 'ca', 'c', 'um', 'etwa', 'ungefahr', 'gegen']
+const ABOUT_WORDS = ['vers', 'v', 'env', 'environ', 'about', 'abt', 'around', 'circa', 'ca', 'c', 'um', 'etwa', 'ungefahr', 'gegen', 'verso']
 function stripAbout(raw) {
   const tilde = raw.match(/^~\s*(.+)$/)
   if (tilde) return tilde[1]
   const match = raw.match(/^([^\s\d]+)\.?\s+(.+)$/)
-  if (match && ABOUT_WORDS.includes(normalize(match[1]).replace(/\.$/, ''))) return match[2]
+  if (match && ABOUT_WORDS.includes(normalize(match[1]).replace(/\.$/, ''))) return match[2].replace(/^(?:nel|il)\s+/i, '')
   return null
 }
 
@@ -268,4 +268,105 @@ export function dateWarnings({ birthDate, deathDate, birthDatePrecision = null, 
     if (before) out.death = t('Le décès est avant la naissance')
   }
   return out
+}
+
+export function formatLongDate(value) {
+  if (!value) return ''
+  const [year, month, day] = String(value).split('-').map(Number)
+  if (!month) return String(year)
+  const date = new Date(Date.UTC(year, month - 1, day || 1))
+  const options = day ? { day: 'numeric', month: 'long', year: 'numeric' } : { month: 'long', year: 'numeric' }
+  const text = date.toLocaleDateString(dateLocale, { ...options, timeZone: 'UTC' })
+  return dateLocale.startsWith('fr') && day === 1 ? text.replace(/^1 /, '1er ') : text
+}
+
+const ABOUT_PRECISIONS = ['about', 'estimated', 'calculated']
+const shownPrecision = (precision) => (ABOUT_PRECISIONS.includes(precision) ? 'about' : ['month', 'before', 'after'].includes(precision) ? precision : null)
+
+function wordedPhrase(precision, year) {
+  if (precision === 'before') return t('avant {year}', { year })
+  if (precision === 'after' || precision === 'between') return t('après {year}', { year })
+  if (precision === 'from') return t('depuis {year}', { year })
+  if (precision === 'to') return t('jusqu’en {year}', { year })
+  return ''
+}
+
+export function datePhrase({ date, precision }) {
+  const year = String(date).slice(0, 4)
+  const worded = wordedPhrase(precision, year)
+  if (worded) return worded
+  const shown = shownPrecision(precision)
+  if (shown === 'about') return t('vers {year}', { year })
+  if (shown === 'month') return t('en {date}', { date: formatLongDate(String(date).slice(0, 7)) })
+  if (isYearOnly(date)) return t('en {date}', { date: year })
+  return t('le {date}', { date: formatLongDate(String(date).slice(0, 10)) })
+}
+
+export function sincePhrase({ date, precision }) {
+  const year = String(date).slice(0, 4)
+  const worded = wordedPhrase(precision, year)
+  if (worded) return worded
+  const shown = shownPrecision(precision)
+  if (shown === 'about') return t('depuis environ {year}', { year })
+  if (shown === 'month') return t('depuis {date}', { date: formatLongDate(String(date).slice(0, 7)) })
+  if (isYearOnly(date)) return t('depuis {year}', { year })
+  return t('depuis le {date}', { date: formatLongDate(String(date).slice(0, 10)) })
+}
+
+const SPAN_SEPARATORS = /\s*[–—-]\s*|\s+(?:à|au|a|to|until|bis|al)\s+|\s*[至到]\s*/giu
+const SPAN_PREFIX = /^(?:de|du|dal|von|vom|from)\s+/iu
+
+function spanSplits(raw) {
+  return [...raw.matchAll(SPAN_SEPARATORS)].map((m) => [raw.slice(0, m.index), raw.slice(m.index + m[0].length)])
+}
+
+function endsBefore(start, end) {
+  const rough = isRough(start.date, start.precision) || isRough(end.date, end.precision)
+  return rough ? yearOf(end.date) < yearOf(start.date) : end.date < start.date
+}
+
+export function parseDateSpan(text, { allowMonth = true, format = dateFormat } = {}) {
+  const raw = String(text ?? '').trim()
+  if (!raw) return { status: 'empty', start: null, end: null }
+  const bound = (value) => {
+    const entry = parseDateEntry(value, format)
+    if (!entry?.date || entry.precision === 'between' || (!allowMonth && entry.precision === 'month')) return undefined
+    return entry
+  }
+  const single = bound(raw)
+  if (single) return { status: 'ok', start: single, end: null }
+  const unprefixed = raw.replace(SPAN_PREFIX, '')
+  const splits = unprefixed === raw ? spanSplits(raw) : spanSplits(unprefixed).filter(([left]) => left.trim())
+  for (const [left, right] of splits) {
+    const end = bound(right)
+    const start = left.trim() ? bound(left) : null
+    if (!end || start === undefined) continue
+    return { status: start && endsBefore(start, end) ? 'reversed' : 'ok', start, end }
+  }
+  return { status: 'invalid', start: null, end: null }
+}
+
+export function dateSpanToText(start, end, format = dateFormat) {
+  const text = (bound) => (bound?.date ? dateEntryToText(bound.date, shownPrecision(bound.precision), format) : '')
+  const last = text(end)
+  return last ? `${text(start)}–${last}` : text(start)
+}
+
+const storedDay = (value) => (/^\d{4}$/.test(String(value)) ? `${value}-01-01` : String(value).slice(0, 10))
+
+function sameBound(typed, stored) {
+  if (!typed || !stored?.date) return !typed && !stored?.date
+  return typed.date === storedDay(stored.date) && (typed.precision || null) === shownPrecision(stored.precision)
+}
+
+export function keepUnchangedBounds(span, start, end) {
+  if (span.status !== 'ok' && span.status !== 'empty') return null
+  const startKept = sameBound(span.start, start)
+  const endKept = sameBound(span.end, end)
+  return {
+    start: startKept ? (start?.date ? start : null) : span.start,
+    end: endKept ? (end?.date ? end : null) : span.end,
+    startChanged: !startKept,
+    endChanged: !endKept,
+  }
 }

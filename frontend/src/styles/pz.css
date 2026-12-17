@@ -39,6 +39,7 @@ p, li, blockquote, figcaption, dd, .pz-sub, .pz-small, .pz-hint, .pz-error, .pz-
 }
 .pz-link { background: none; border: 0; padding: 0; cursor: pointer; font: 500 var(--pz-text-label) var(--pz-sans); color: var(--pz-link); text-decoration: underline; text-underline-offset: 3px; }
 .pz-source-link { color: var(--pz-link); text-decoration: underline; text-underline-offset: 3px; overflow-wrap: anywhere; }
+.pz-add-links { display: flex; flex-wrap: wrap; gap: var(--pz-space-8) var(--pz-space-16); }
 .pz-inline-link { color: inherit; font-weight: 500; text-decoration: underline; text-underline-offset: 3px; }
 
 .pz-field { display: grid; gap: var(--pz-space-8); }

@@ -227,7 +227,7 @@ export const graphRoutes: FastifyPluginAsync = async (app) => {
 
     const unions = await app.prisma.union.findMany({
       where: { treeId, deletedAt: null, OR: [{ partner1PersonId: personId }, { partner2PersonId: personId }] },
-      select: { id: true, partner1PersonId: true, partner2PersonId: true, startDate: true, startPlace: true, startDatePrecision: true, endDate: true },
+      select: { id: true, partner1PersonId: true, partner2PersonId: true, startDate: true, startPlace: true, startDatePrecision: true, endDate: true, endDatePrecision: true, endReason: true },
       orderBy: [{ displayOrder: 'asc' }, { createdAt: 'asc' }],
     })
     const partnerIds = unions.map((union) => (union.partner1PersonId === personId ? union.partner2PersonId : union.partner1PersonId)).filter((id): id is string => Boolean(id))
@@ -282,6 +282,8 @@ export const graphRoutes: FastifyPluginAsync = async (app) => {
           startPlace: hidden ? null : union.startPlace,
           startDatePrecision: hidden ? null : union.startDatePrecision,
           endDate: hidden ? null : day(union.endDate),
+          endDatePrecision: hidden ? null : union.endDatePrecision,
+          endReason: hidden ? null : union.endReason,
         }
       }),
       // L'ancienne colonne mediaId est reprise par media_items.lifeEventId (migration du 17/10)

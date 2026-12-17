@@ -168,8 +168,8 @@ export async function scrubDeletedEntities(db: PrismaClient, now = new Date()): 
     data: { label: null, date: null, dateEnd: null, datePrecision: null, dateText: null, place: null, description: null, notes: null, sources: null },
   })
   const unions = await db.union.updateMany({
-    where: { deletedAt, OR: [{ startDate: { not: null } }, { endDate: { not: null } }, { startPlace: { not: null } }] },
-    data: { startDate: null, endDate: null, startDatePrecision: null, startPlace: null },
+    where: { deletedAt, OR: [{ startDate: { not: null } }, { endDate: { not: null } }, { endReason: { not: null } }, { startPlace: { not: null } }] },
+    data: { startDate: null, endDate: null, startDatePrecision: null, endDatePrecision: null, endReason: null, startPlace: null },
   })
   return { persons: persons.count, lifeEvents: lifeEvents.count, unions: unions.count }
 }

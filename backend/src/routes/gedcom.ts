@@ -248,6 +248,17 @@ function pushLifeEvent(lines: string[], event: ExportedEvent, tags: Record<strin
   pushNotesAndSources(lines, 2, event)
 }
 
+function pushDivorce(lines: string[], union: { endDate: Date | null; endDatePrecision: string | null }, event: ExportedEvent | undefined) {
+  const date = union.endDate
+    ? qualifiedGedcomDate(union.endDate, null, union.endDatePrecision)
+    : event ? qualifiedGedcomDate(event.date, event.dateEnd, event.datePrecision, event.dateText) : null
+  const value = event?.description ? ` ${oneLine(event.description)}` : date || event?.place || event?.notes || event?.sources ? '' : ' Y'
+  lines.push(`1 DIV${value}`)
+  if (date) lines.push(`2 DATE ${date}`)
+  if (event?.place) lines.push(`2 PLAC ${oneLine(event.place)}`)
+  pushNotesAndSources(lines, 2, event)
+}
+
 // ─── Name Parsing ────────────────────────────────────────────────────────────
 
 // Valeur de « 1 NAME ». Prénom inconnu (chaîne vide) : « /Dupont/ », sans espace de tête
@@ -541,9 +552,11 @@ export async function gedcomContent(prisma: PrismaClient, treeId: string, filesB
       if (union.startPlace) lines.push(`2 PLAC ${oneLine(union.startPlace)}`)
       pushNotesAndSources(lines, 2, marriageDetails)
     }
+    const divorceEvent = !union.endReason || union.endReason === 'divorce' ? unionEvents.find((event) => event.type === 'divorce') : undefined
     for (const event of unionEvents) {
-      if (event.type !== 'marriage') pushLifeEvent(lines, event, FAMILY_EVENT_TAGS)
+      if (event.type !== 'marriage' && event !== divorceEvent) pushLifeEvent(lines, event, FAMILY_EVENT_TAGS)
     }
+    if (union.endReason === 'divorce' || divorceEvent) pushDivorce(lines, union, divorceEvent)
   }
 
   for (const [familyId, parentIds] of syntheticParents) {

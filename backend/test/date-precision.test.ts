@@ -16,9 +16,17 @@ describe('précision d’une date corrigée à la main', () => {
   })
 
   it('mariage', () => {
-    expect(unionPrecisionResets({ startDate: d('1905-01-01') }, { startDate: d('1906-01-01') })).toEqual({ startDatePrecision: null })
-    expect(unionPrecisionResets({ startDate: d('1905-01-01') }, { startDate: d('1905-01-01') })).toEqual({})
-    expect(unionPrecisionResets({ startDate: d('1905-01-01') }, {})).toEqual({})
+    const union = { startDate: d('1905-01-01'), endDate: null }
+    expect(unionPrecisionResets(union, { startDate: d('1906-01-01') })).toEqual({ startDatePrecision: null })
+    expect(unionPrecisionResets(union, { startDate: d('1905-01-01') })).toEqual({})
+    expect(unionPrecisionResets(union, {})).toEqual({})
+  })
+
+  it('fin d’union', () => {
+    const union = { startDate: d('2002-01-01'), endDate: d('2005-01-01') }
+    expect(unionPrecisionResets(union, { endDate: d('2006-01-01') })).toEqual({ endDatePrecision: null })
+    expect(unionPrecisionResets(union, { endDate: null })).toEqual({ endDatePrecision: null })
+    expect(unionPrecisionResets(union, { endDate: d('2005-01-01') })).toEqual({})
   })
 })
 

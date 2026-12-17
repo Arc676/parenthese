@@ -4,6 +4,7 @@ import { Save, Trash2, Plus, X, Search, Check, Play, ImagePlus, Camera, Crop, Sp
 import { getParents, getChildren, getPersonUnions, getPersonMedias, getPersonTaggedMedias, getDemoLife, getPersonById, filiations, persons, unions } from '../data/mockData'
 import { deleteLifeEvent, fetchPersonLife } from '../api/treeApi.js'
 import LifeTimeline from './LifeTimeline.jsx'
+import { bothAlive, unionPeriod } from '../utils/lifeTimeline.js'
 import LifeStatusChoice from './LifeStatusChoice.jsx'
 import MomentSheet from './MomentSheet.jsx'
 import { fetchImmichConfig } from '../api/immichApi.js'
@@ -52,6 +53,10 @@ const UNION_TYPE_LABELS = {
   union: t('union'),
 }
 const unionTypeLabel = (type) => UNION_TYPE_LABELS[type] || type
+const UNION_END_WORDS = {
+  divorce: t('divorce'),
+  separation: t('séparation'),
+}
 
 const VOICE_WAVE = [40, 64, 48, 82, 58, 92, 70, 46, 68, 86, 52, 74, 42, 62, 88, 56, 46, 72, 84, 50, 64, 42]
 
@@ -667,8 +672,8 @@ const PersonCard = ({
                 {personUnions.map(u => {
                   const partnerId = u.partner1Id === person.id ? u.partner2Id : u.partner1Id
                   const partner = persons.find(p => p.id === partnerId)
-                  const yearRange = u.startYear ? (u.endYear ? `${u.startYear}–${u.endYear}` : t('depuis {year}', { year: u.startYear })) : ''
-                  return `${partner ? treeNameLabel(partner) : '?'}${yearRange ? ` (${yearRange})` : ''}`
+                  const details = [unionPeriod(u, bothAlive(person, partner)), UNION_END_WORDS[u.endReason]].filter(Boolean).join(', ')
+                  return `${partner ? treeNameLabel(partner) : '?'}${details ? ` (${details})` : ''}`
                 }).join(', ')}
               </span>
             </div>
@@ -1258,9 +1263,9 @@ const PersonCard = ({
               undo: () => setLifeRevision((r) => r + 1),
             })
           } : undefined}
-          onUnionSaved={(unionId, { unionType, startYear }) => {
+          onUnionSaved={(unionId, changes) => {
             const union = personUnions.find((u) => String(u.id) === String(unionId))
-            if (union) Object.assign(union, { unionType, startYear })
+            if (union) Object.assign(union, changes)
           }}
           onSaved={({ pending, uploaded }) => {
             setMomentSheet(null)

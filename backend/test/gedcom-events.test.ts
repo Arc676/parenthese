@@ -89,11 +89,32 @@ describe('événements de vie d’une personne', () => {
 describe('événements d’un couple', () => {
   const extras = familyExtras(fam as never, records)
 
-  it('lieu et précision du mariage, sources du mariage, divorce', () => {
+  it('lieu et précision du mariage, sources du mariage, divorce porté par le couple', () => {
     expect(extras.startPlace).toBe('Limoges, Haute-Vienne, Nouvelle-Aquitaine, France')
     expect(extras.startDatePrecision).toBe('estimated')
-    expect(extras.events.map((e) => e.type)).toEqual(['marriage', 'divorce'])
+    expect(extras.events.map((e) => e.type)).toEqual(['marriage'])
     expect(extras.events[0]).toMatchObject({ sources: 'Registre des mariages de Limoges', place: null })
+  })
+
+  it('un divorce marque la fin de l’union, avec sa date quand elle est donnée', () => {
+    expect(extras).toMatchObject({ endReason: 'divorce', endDate: null, endDatePrecision: null })
+    const dated = parseGedcom(['0 @F1@ FAM', '1 DIV', '2 DATE ABT 1931'].join('\n'))[0]
+    const end = familyExtras(dated as never, records)
+    expect(end.endReason).toBe('divorce')
+    expect(end.endDate?.toISOString().slice(0, 10)).toBe('1931-01-01')
+    expect(end.endDatePrecision).toBe('about')
+    const together = parseGedcom(['0 @F2@ FAM', '1 MARR', '2 DATE 1905'].join('\n'))[0]
+    expect(familyExtras(together as never, records)).toMatchObject({ endReason: null, endDate: null })
+  })
+
+  it('un divorce sans détails ne crée pas d’événement, un divorce avec détails le garde pour les porter', () => {
+    const bare = parseGedcom(['0 @F3@ FAM', '1 DIV', '2 DATE 1931'].join('\n'))[0]
+    expect(familyExtras(bare as never, records).events).toEqual([])
+    const detailed = parseGedcom(['0 @F4@ FAM', '1 DIV', '2 DATE 1931', '2 PLAC Limoges', '2 NOTE Jugement du tribunal'].join('\n'))[0]
+    const extrasOf = familyExtras(detailed as never, records)
+    expect(extrasOf.events).toHaveLength(1)
+    expect(extrasOf.events[0]).toMatchObject({ type: 'divorce', place: 'Limoges', notes: 'Jugement du tribunal' })
+    expect(extrasOf.endDate?.toISOString().slice(0, 10)).toBe('1931-01-01')
   })
 })
 

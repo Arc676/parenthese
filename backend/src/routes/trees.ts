@@ -20,7 +20,7 @@ import { createHmac } from 'node:crypto'
 import { reserveTreeUnlockAttempt, serializePasswordCheck } from '../lib/unlock-guard.js'
 import type { MembershipRole } from '../types/auth.js'
 import { findParentChildValidationError, findUnionValidationError } from '../utils/relationship-guards.js'
-import { createdPrecisions, personPrecisionResets, typedDateEndSchema, typedDatePrecisionSchema, unionPrecisionResets } from '../lib/date-precision.js'
+import { createdPrecisions, personPrecisionResets, typedDateEndSchema, typedDatePrecisionSchema, unionDatePrecisionSchema, unionEndReasonSchema, unionPrecisionResets } from '../lib/date-precision.js'
 import { sexSchema } from '../lib/person-sex.js'
 import { FAMILY_VIEWS } from '../lib/family-view.js'
 import { ASK_TOKEN_PATTERN, MAX_ASK_ABOUT, MAX_ASK_NAME, askSummary, countTreePersons, createAsk, findValidAsk, listTreeAsks, markAskSent, renewAsk } from '../lib/family-asks.js'
@@ -170,6 +170,8 @@ const createUnionSchema = z.object({
   unionType: z.string().max(50).optional().nullable(),
   startDate: z.string().regex(isoDateRegex).optional().nullable(),
   endDate: z.string().regex(isoDateRegex).optional().nullable(),
+  endDatePrecision: unionDatePrecisionSchema,
+  endReason: unionEndReasonSchema,
   displayOrder: z.number().int().positive().optional(),
 })
 
@@ -179,10 +181,11 @@ const patchUnionSchema = z
     partner2PersonId: z.string().min(1).optional().nullable(),
     unionType: z.string().max(50).optional().nullable(),
     startDate: z.string().regex(isoDateRegex).optional().nullable(),
-    // Lieu et précision de la date du couple, saisis dans l'onglet Vie (« vers 1980 »)
     startPlace: z.string().trim().max(300).optional().nullable(),
-    startDatePrecision: z.enum(['about', 'estimated', 'calculated', 'before', 'after']).optional().nullable(),
+    startDatePrecision: unionDatePrecisionSchema,
     endDate: z.string().regex(isoDateRegex).optional().nullable(),
+    endDatePrecision: unionDatePrecisionSchema,
+    endReason: unionEndReasonSchema,
     displayOrder: z.number().int().positive().optional(),
   })
   .refine((value) => Object.keys(value).length > 0, {
@@ -1818,6 +1821,8 @@ export const treeRoutes: FastifyPluginAsync = async (app) => {
         unionType: payload.data.unionType ?? null,
         startDate: toDateOrNull(payload.data.startDate),
         endDate: toDateOrNull(payload.data.endDate),
+        endDatePrecision: payload.data.endDatePrecision ?? null,
+        endReason: payload.data.endReason ?? null,
         displayOrder: payload.data.displayOrder ?? 1,
       },
     })
@@ -1871,6 +1876,7 @@ export const treeRoutes: FastifyPluginAsync = async (app) => {
         partner1PersonId: true,
         partner2PersonId: true,
         startDate: true,
+        endDate: true,
       },
     })
 
@@ -1922,6 +1928,7 @@ export const treeRoutes: FastifyPluginAsync = async (app) => {
     }
 
     const startDate = payload.data.startDate !== undefined ? toDateOrNull(payload.data.startDate) : undefined
+    const endDate = payload.data.endDate !== undefined ? toDateOrNull(payload.data.endDate) : undefined
     const updated = await app.prisma.union.updateMany({
       where: {
         id: params.data.unionId,
@@ -1929,14 +1936,16 @@ export const treeRoutes: FastifyPluginAsync = async (app) => {
         deletedAt: null,
       },
       data: {
-        ...unionPrecisionResets(existingUnion, { startDate }),
+        ...unionPrecisionResets(existingUnion, { startDate, endDate }),
         ...(payload.data.startDatePrecision !== undefined ? { startDatePrecision: payload.data.startDatePrecision } : {}),
+        ...(payload.data.endDatePrecision !== undefined ? { endDatePrecision: payload.data.endDatePrecision } : {}),
+        endReason: payload.data.endReason,
         startPlace: payload.data.startPlace !== undefined ? payload.data.startPlace || null : undefined,
         partner1PersonId: payload.data.partner1PersonId,
         partner2PersonId: payload.data.partner2PersonId,
         unionType: payload.data.unionType,
         startDate,
-        endDate: payload.data.endDate !== undefined ? toDateOrNull(payload.data.endDate) : undefined,
+        endDate,
         displayOrder: payload.data.displayOrder,
       },
     })

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { dateEntryToText, dateWarnings, dateToInputText, datePrecisionsOf, describeEntry, formatDigitsAsDate, isYearOnly, parseDateEntry, parseDateInput, lifeSpanLabel, qualifiedYear, qualifierOf } from './dateInput.js'
+import { dateEntryToText, datePhrase, datePrecisionsOf, dateSpanToText, dateToInputText, dateWarnings, describeEntry, formatDigitsAsDate, formatLongDate, isYearOnly, keepUnchangedBounds, lifeSpanLabel, parseDateEntry, parseDateInput, parseDateSpan, qualifiedYear, qualifierOf, sincePhrase } from './dateInput.js'
 
 describe('saisie d’une date (issue #77)', () => {
   it('une année seule ou une date complète', () => {
@@ -178,6 +178,157 @@ describe('avertissements doux des dates (cas limites du 20/11)', () => {
     expect(dateWarnings({ birthDate: '2026-12-01' }, today).birth).toBe('Cette date est dans le futur')
     expect(dateWarnings({ birthDate: '2026-01-01' }, today).birth).toBe('')
     expect(dateWarnings({ birthDate: '1950-01-01', deathDate: '2027-01-01' }, today).death).toBe('Cette date est dans le futur')
+  })
+})
+
+describe('un seul champ pour une date ou une période (feuille du couple)', () => {
+  const fr = { format: { order: 'dmy', sep: '/' } }
+  const read = (text, options = fr) => parseDateSpan(text, options)
+  const year = (y, precision = null) => ({ date: `${y}-01-01`, precision })
+
+  it('une date seule : année, vers une année, jour exact', () => {
+    expect(read('2002')).toEqual({ status: 'ok', start: year(2002), end: null })
+    for (const text of ['vers 2002', 'Vers 2002', 'v. 2002', '~2002', '~ 2002', 'about 2002', 'ca. 2002', 'circa 2002', 'etwa 2002', 'um 2002', 'circa nel 2002', '约2002']) {
+      expect(read(text)).toEqual({ status: 'ok', start: year(2002, 'about'), end: null })
+    }
+    expect(read('14/06/2002')).toEqual({ status: 'ok', start: { date: '2002-06-14', precision: null }, end: null })
+    expect(read('  14/06/2002 ')).toEqual({ status: 'ok', start: { date: '2002-06-14', precision: null }, end: null })
+  })
+
+  it('une période : tiret long, trait d’union, « à », et chaque borne à sa précision', () => {
+    for (const text of ['2002–2005', '2002-2005', '2002 - 2005', '2002 — 2005', '2002 à 2005', '2002 to 2005', '2002 bis 2005', '2002 a 2005', '2002至2005']) {
+      expect(read(text)).toEqual({ status: 'ok', start: year(2002), end: year(2005) })
+    }
+    expect(read('2002–14/06/2005')).toEqual({ status: 'ok', start: year(2002), end: { date: '2005-06-14', precision: null } })
+    expect(read('14/06/2002-2005')).toEqual({ status: 'ok', start: { date: '2002-06-14', precision: null }, end: year(2005) })
+    expect(read('vers 2002–vers 2005')).toEqual({ status: 'ok', start: year(2002, 'about'), end: year(2005, 'about') })
+    expect(read('~2002 à 14/06/2005')).toEqual({ status: 'ok', start: year(2002, 'about'), end: { date: '2005-06-14', precision: null } })
+    expect(read('12/05/1998–14/06/2005')).toEqual({ status: 'ok', start: { date: '1998-05-12', precision: null }, end: { date: '2005-06-14', precision: null } })
+  })
+
+  it('une fin sans début', () => {
+    expect(read('–2005')).toEqual({ status: 'ok', start: null, end: year(2005) })
+  })
+
+  it('l’année en premier avec des tirets (fr-CA) : une date seule n’est pas coupée en période', () => {
+    const ca = { format: { order: 'ymd', sep: '-' } }
+    expect(read('2002-06-14', ca)).toEqual({ status: 'ok', start: { date: '2002-06-14', precision: null }, end: null })
+    expect(read('2002-06-14-2005', ca)).toEqual({ status: 'ok', start: { date: '2002-06-14', precision: null }, end: year(2005) })
+    expect(read('2002–2005-06-14', ca)).toEqual({ status: 'ok', start: year(2002), end: { date: '2005-06-14', precision: null } })
+  })
+
+  it('en-US : le mois avant le jour, dans chaque borne', () => {
+    const us = { format: { order: 'mdy', sep: '/' } }
+    expect(read('2002–06/14/2005', us)).toEqual({ status: 'ok', start: year(2002), end: { date: '2005-06-14', precision: null } })
+    expect(read('2002–14/06/2005', us).status).toBe('invalid')
+  })
+
+  it('vide', () => {
+    expect(read('')).toEqual({ status: 'empty', start: null, end: null })
+    expect(read('   ')).toEqual({ status: 'empty', start: null, end: null })
+    expect(read(null)).toEqual({ status: 'empty', start: null, end: null })
+  })
+
+  it('illisible', () => {
+    for (const text of ['bientôt', 'vers', '200', '20022', '2002–', '2002–2005–2008', 'vers 02', 'hier à 2005', '2002 et 2005', '2002/2005', '13/13/2002']) {
+      expect(read(text).status).toBe('invalid')
+    }
+  })
+
+  it('jours impossibles refusés, seuls ou en borne', () => {
+    for (const text of ['31/02/2002', '29/02/2001', '31/04/2002', '2002–31/02/2005', '30/02/2002–2005']) {
+      expect(read(text).status).toBe('invalid')
+    }
+    expect(read('29/02/2004').status).toBe('ok')
+  })
+
+  it('bornes inversées refusées, comparées à l’année près quand une borne est approchée', () => {
+    expect(read('2005–2002').status).toBe('reversed')
+    expect(read('14/06/2005–12/05/2005').status).toBe('reversed')
+    expect(read('vers 2005–2002').status).toBe('reversed')
+    expect(read('14/06/2005–2005').status).toBe('ok')
+    expect(read('2002–2002').status).toBe('ok')
+    expect(read('14/06/2005–14/06/2005').status).toBe('ok')
+  })
+
+  it('un mois se refuse quand la donnée ne le garde pas', () => {
+    expect(read('mars 2002')).toEqual({ status: 'ok', start: { date: '2002-03-01', precision: 'month' }, end: null })
+    const noMonth = { ...fr, allowMonth: false }
+    expect(read('mars 2002', noMonth).status).toBe('invalid')
+    expect(read('2002–mars 2005', noMonth).status).toBe('invalid')
+    expect(read('2002-05', noMonth).status).toBe('invalid')
+  })
+
+  it('réécrit les données au format qu’on tape, et se relit à l’identique', () => {
+    const f = fr.format
+    expect(dateSpanToText(year(2002), null, f)).toBe('2002')
+    expect(dateSpanToText(year(2002, 'about'), null, f)).toBe('vers 2002')
+    expect(dateSpanToText(year(2002, 'estimated'), null, f)).toBe('vers 2002')
+    expect(dateSpanToText({ date: '2002-06-14', precision: null }, null, f)).toBe('14/06/2002')
+    expect(dateSpanToText(year(2002), { date: '2005-06-14', precision: null }, f)).toBe('2002–14/06/2005')
+    expect(dateSpanToText(null, year(2005), f)).toBe('–2005')
+    expect(dateSpanToText({ date: '2002', precision: null }, null, f)).toBe('2002')
+    expect(dateSpanToText(null, null, f)).toBe('')
+    for (const text of ['2002', 'vers 2002', '14/06/2002', '2002–14/06/2005', 'vers 1998–vers 2004', '–2005']) {
+      const { start, end } = read(text)
+      expect(dateSpanToText(start, end, f)).toBe(text)
+    }
+  })
+
+  it('dit la date comme une phrase', () => {
+    expect(datePhrase(year(2002))).toBe('en 2002')
+    expect(datePhrase(year(2002, 'about'))).toBe('vers 2002')
+    expect(datePhrase({ date: '2005-06-14', precision: null })).toBe('le 14 juin 2005')
+    expect(datePhrase({ date: '2005-06-01', precision: null })).toBe('le 1er juin 2005')
+    expect(datePhrase({ date: '2005-03-01', precision: 'month' })).toBe('en mars 2005')
+    expect(sincePhrase(year(2002))).toBe('depuis 2002')
+    expect(sincePhrase(year(2002, 'about'))).toBe('depuis environ 2002')
+    expect(sincePhrase({ date: '2005-06-14', precision: null })).toBe('depuis le 14 juin 2005')
+    expect(formatLongDate('1898')).toBe('1898')
+    expect(formatLongDate('1898-03')).toBe('mars 1898')
+  })
+})
+
+describe('période annoncée et précisions que le champ ne sait pas écrire', () => {
+  const fr = { format: { order: 'dmy', sep: '/' } }
+  const year = (y, precision = null) => ({ date: `${y}-01-01`, precision })
+
+  it('« de … à », « du … au », « dal … al », « von … bis », « from … to »', () => {
+    for (const text of ['de 2002 à 2005', 'De 2002 à 2005', 'dal 2002 al 2005', 'von 2002 bis 2005', 'from 2002 to 2005']) {
+      expect(parseDateSpan(text, fr)).toEqual({ status: 'ok', start: year(2002), end: year(2005) })
+    }
+    expect(parseDateSpan('du 14/06/2002 au 2005', fr)).toEqual({ status: 'ok', start: { date: '2002-06-14', precision: null }, end: year(2005) })
+    expect(parseDateSpan('de vers 2002 à 2005', fr)).toEqual({ status: 'ok', start: year(2002, 'about'), end: year(2005) })
+    for (const text of ['de 2002', 'du –2005', 'de 2005 à 2002']) expect(parseDateSpan(text, fr).status).not.toBe('ok')
+  })
+
+  it('la phrase dit avant, après, depuis, jusqu’en', () => {
+    expect(datePhrase(year(1900, 'before'))).toBe('avant 1900')
+    expect(datePhrase(year(1900, 'after'))).toBe('après 1900')
+    expect(datePhrase(year(1900, 'between'))).toBe('après 1900')
+    expect(datePhrase(year(1900, 'from'))).toBe('depuis 1900')
+    expect(datePhrase(year(1900, 'to'))).toBe('jusqu’en 1900')
+    expect(datePhrase(year(1900, 'calculated'))).toBe('vers 1900')
+    expect(sincePhrase(year(1900, 'before'))).toBe('avant 1900')
+  })
+
+  it('une borne inchangée se reconnaît malgré une précision que le champ réécrit', () => {
+    const span = parseDateSpan('avant 1900–vers 1920', fr)
+    expect(keepUnchangedBounds(span, year(1900, 'before'), year(1920, 'estimated'))).toEqual({
+      start: year(1900, 'before'), end: year(1920, 'estimated'), startChanged: false, endChanged: false,
+    })
+    expect(keepUnchangedBounds(parseDateSpan('1900', fr), { date: '1900', precision: null }, null)).toMatchObject({ startChanged: false, endChanged: false })
+    expect(keepUnchangedBounds(parseDateSpan('1901', fr), year(1900), null)).toMatchObject({ start: year(1901), startChanged: true, endChanged: false })
+    expect(keepUnchangedBounds(parseDateSpan('2005–2002', fr), null, null)).toBeNull()
+  })
+
+  it('avant et après se tapent, « entre » ne dit pas une période', () => {
+    const start = { date: '1900-01-01', precision: 'before' }
+    const end = { date: '1920-01-01', precision: 'after' }
+    const text = dateSpanToText(start, end, fr.format)
+    expect(text).toBe('avant 1900–après 1920')
+    expect(parseDateSpan(text, fr)).toEqual({ status: 'ok', start, end })
+    expect(parseDateSpan('entre 1900 et 1910', fr).status).toBe('invalid')
   })
 })
 

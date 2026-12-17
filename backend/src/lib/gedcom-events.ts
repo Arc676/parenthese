@@ -154,6 +154,9 @@ export function personExtras(indi: Node, records: GedcomRecords): PersonExtras {
 export type UnionExtras = {
   startPlace: string | null
   startDatePrecision: string | null
+  endDate: Date | null
+  endDatePrecision: string | null
+  endReason: string | null
   events: ImportedEvent[]
 }
 
@@ -169,13 +172,18 @@ export function familyExtras(fam: Node, records: GedcomRecords): UnionExtras {
     const type = FAMILY_EVENT_TYPES[c.tag]
     if (!type || events.length >= MAX_EVENTS_PER_OWNER) continue
     const event = readEvent(c, type, records)
-    // « 1 DIV Y » sans rien d'autre dit quand même qu'il y a eu divorce
+    if (type === 'divorce' && !event.place && !event.description && !hasDetails(event)) continue
     if (!event.date && !event.place && !event.description && !event.label && !hasDetails(event) && c.value.toUpperCase() !== 'Y') continue
     events.push(event)
   }
+  const divorce = child(fam, 'DIV')
+  const divorceDate = parseGedcomDate(child(divorce, 'DATE')?.value)
   return {
     startPlace: clip(cleanGedcomPlace(child(marriage, 'PLAC')?.value), 300),
     startDatePrecision: date && date.precision !== 'exact' ? date.precision : null,
+    endDate: isoToDbDate(divorceDate?.iso),
+    endDatePrecision: divorceDate && divorceDate.precision !== 'exact' ? divorceDate.precision : null,
+    endReason: divorce ? 'divorce' : null,
     events,
   }
 }

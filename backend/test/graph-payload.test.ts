@@ -70,7 +70,9 @@ describe('buildGraphPayload', () => {
           partner2PersonId: 'p-2',
           unionType: 'mariage',
           startDate: new Date('2012-01-01T00:00:00.000Z'),
-          endDate: null,
+          endDate: new Date('2016-01-01T00:00:00.000Z'),
+          endDatePrecision: 'about',
+          endReason: 'divorce',
           displayOrder: 2,
           createdAt: new Date(),
           updatedAt: new Date(),
@@ -129,9 +131,9 @@ describe('buildGraphPayload', () => {
     expect(graph.persons[1].avatarFromImmich).toBe(false)
     expect(graph.persons[2].avatarFromImmich).toBe(true)
     expect(graph.persons[1].avatarUrlPath).toBeNull()
+    expect(graph.unions[0]).toMatchObject({ id: 'u-1', endDate: '2016-01-01', endDatePrecision: 'about', endReason: 'divorce' })
     expect(graph.persons[1].avatarThumbUrlPath).toBeNull()
     expect(graph.medias[0].thumbUrlPath).toBeNull()
-    expect(graph.unions[0].id).toBe('u-1')
     expect(graph.filiations[0].viaUnionId).toBe('u-1')
     expect(graph.medias[0].source).toBe('Archives départementales')
   })
