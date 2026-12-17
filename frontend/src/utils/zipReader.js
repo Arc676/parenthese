@@ -98,12 +98,15 @@ export async function openZip(file) {
 const MIME_BY_EXTENSION = {
   jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', gif: 'image/gif', webp: 'image/webp', heic: 'image/heic',
   tif: 'image/tiff', tiff: 'image/tiff', bmp: 'image/bmp',
-  pdf: 'application/pdf',
+  pdf: 'application/pdf', txt: 'text/plain', doc: 'application/msword',
+  docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+  geojson: 'application/geo+json', gpx: 'application/gpx+xml',
   mp4: 'video/mp4', mov: 'video/quicktime', m4v: 'video/mp4', webm: 'video/webm', avi: 'video/x-msvideo',
   mp3: 'audio/mpeg', m4a: 'audio/mp4', wav: 'audio/wav', ogg: 'audio/ogg',
+  aac: 'audio/aac', flac: 'audio/flac', weba: 'audio/webm',
 }
 
-export const extensionOf = (name) => (String(name).match(/\.([a-z0-9]{1,5})$/i)?.[1] || '').toLowerCase()
+export const extensionOf = (name) => (String(name).match(/\.([a-z0-9]{1,7})$/i)?.[1] || '').toLowerCase()
 const mimeTypeOf = (name) => MIME_BY_EXTENSION[extensionOf(name)] || ''
 
 // Fichier du zip qu'on peut rapprocher comme un fichier de dossier (nom, chemin), et ne lire qu'au moment

@@ -3969,7 +3969,7 @@ function App() {
             source: source ? String(source).slice(0, 500) : null,
             ...(await videoThumbnailField(prepared, type)),
           }
-          // Trop d'envois d'un coup (429) : on attend et on réessaie, deux fois au plus
+          // Trop d'envois d'un coup (429) : la limite se lève au bout d'une minute
           for (let attempt = 0; ; attempt += 1) {
             try {
               await uploadPersonMedia(tree.treeContext.treeId, personId, payload, accessToken)
@@ -3977,7 +3977,7 @@ function App() {
               photoStartDirtyRef.current = true
               break
             } catch (error) {
-              if (error?.status === 429 && attempt < 2) {
+              if (error?.status === 429 && attempt < 4) {
                 await new Promise((resolve) => window.setTimeout(resolve, 15000))
                 continue
               }

@@ -25,6 +25,7 @@ import { oidcRoutes } from './routes/oidc.js'
 import { passwordResetRoutes } from './routes/password-reset.js'
 import { publicRoutes } from './routes/public.js'
 import { annotationRoutes } from './routes/annotations.js'
+import { exportRoutes } from './routes/export.js'
 import { gedcomRoutes } from './routes/gedcom.js'
 import { treeRoutes } from './routes/trees.js'
 import { visitRoutes } from './routes/visits.js'
@@ -182,6 +183,7 @@ export function createApp() {
   app.register(contributionRoutes)
   app.register(annotationRoutes)
   app.register(gedcomRoutes)
+  app.register(exportRoutes)
   app.register(visitRoutes)
   app.register(immichRoutes)
   app.register(managerRoutes)

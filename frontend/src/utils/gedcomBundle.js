@@ -4,7 +4,7 @@
 import { t } from '../i18n/index.js'
 import { ZipError, extensionOf, isZipFile, lazyZipFile, openZip } from './zipReader.js'
 
-const MEDIA_EXTENSIONS = new Set(['jpg', 'jpeg', 'png', 'gif', 'webp', 'heic', 'tif', 'tiff', 'bmp', 'pdf', 'mp4', 'mov', 'm4v', 'webm', 'avi', 'mp3', 'm4a', 'wav', 'ogg'])
+const MEDIA_EXTENSIONS = new Set(['jpg', 'jpeg', 'png', 'gif', 'webp', 'heic', 'tif', 'tiff', 'bmp', 'pdf', 'txt', 'doc', 'docx', 'geojson', 'gpx', 'mp4', 'mov', 'm4v', 'webm', 'avi', 'mp3', 'm4a', 'wav', 'ogg', 'aac', 'flac', 'weba'])
 
 // Fichiers sans intérêt glissés par macOS ou Windows dans un zip
 const isJunk = (path) => /(^|\/)(__MACOSX|\.DS_Store|Thumbs\.db|desktop\.ini)(\/|$)/i.test(path) || /(^|\/)\._/.test(path)

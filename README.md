@@ -19,7 +19,7 @@ Website: [parenthese.io/en](https://parenthese.io/en/) · Demo, no account neede
 - Sharing by link: each tree has an address `/arbre/<name>` protected by a sharing password. With it, relatives can look around and suggest additions.
 - No account needed to visit: someone who receives the link and the password opens the tree directly.
 - Reviewed contributions: the owner chooses whether the family's changes apply right away or go through a review queue, where each change is approved or declined.
-- GEDCOM import and export, to come from another program or leave for one (the export holds the people and their links, not the media files).
+- GEDCOM import and export, to come from another program or leave for one (the .ged file holds the people and their links, the zip adds the photos, videos, recordings and documents).
 - English, French, German and Chinese (Simplified) interface. It follows the browser's language, with a switch in the app, and `?lang=en`, `?lang=fr`, `?lang=de` or `?lang=zh` in the address forces one.
 
 ## The promise
@@ -145,7 +145,7 @@ docker compose exec -T db pg_dump -U parenthese -Fc parenthese > parenthese-db-$
 docker run --rm -v parenthese_media:/data -v "$PWD":/backup alpine tar -czf /backup/parenthese-media-$(date +%F).tar.gz -C /data .
 ```
 
-The first command saves the database. It holds the people, their links, the accounts and the contributions, plus the record of which photo, video or recording belongs to whom. The second saves the files themselves. You need both. Restore only the database and the memories point to files that are gone. Restore only the archive and you get a folder of files with no names attached. The GEDCOM export is not a backup either. It moves the tree to another genealogy program and leaves the media and the annotations behind.
+The first command saves the database. It holds the people, their links, the accounts and the contributions, plus the record of which photo, video or recording belongs to whom. The second saves the files themselves. You need both. Restore only the database and the memories point to files that are gone. Restore only the archive and you get a folder of files with no names attached. The exports in the tree settings are not a backup either. They move the tree to another genealogy program, with its media if you take the zip, and leave the accounts, the contributions and the annotations behind.
 
 Adjust `-U parenthese` and the database name if you changed `POSTGRES_USER` or `POSTGRES_DB`. To restore the database, run `docker compose exec -T db pg_restore -U parenthese -d parenthese --clean --if-exists < parenthese-db-YYYY-MM-DD.dump`, then extract the media archive into the volume with the same `docker run` command, using `tar -xzf` instead of `-czf`.
 

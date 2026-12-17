@@ -55,7 +55,14 @@ export type OidcClaimJwtPayload = {
   adopt?: string
 }
 
-export type AnyJwtPayload = UserJwtPayload | TreeAccessJwtPayload | MediaJwtPayload | OidcHandoffJwtPayload | OidcLinkJwtPayload | OidcClaimJwtPayload
+export type ExportJwtPayload = {
+  kind: 'export'
+  sub: string
+  treeId: string
+  userId: string
+}
+
+export type AnyJwtPayload = ExportJwtPayload | UserJwtPayload | TreeAccessJwtPayload | MediaJwtPayload | OidcHandoffJwtPayload | OidcLinkJwtPayload | OidcClaimJwtPayload
 
 export type UserActor = {
   kind: 'user'
