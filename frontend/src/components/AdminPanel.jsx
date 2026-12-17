@@ -4,6 +4,7 @@ import './SettingsPanels.css'
 import {
   deleteTree,
   exportGedcom,
+  treeZipUrl,
   fetchTreeSettings,
   getTree,
   importGedcom,
@@ -294,6 +295,23 @@ const AdminPanel = ({
       URL.revokeObjectURL(url)
     } catch {
       setErrorMessage(t('Échec du téléchargement GEDCOM.'))
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  const handleExportZip = async () => {
+    if (!treeId || !authToken || saving) return
+    setSaving(true)
+    setErrorMessage('')
+    setSuccessMessage('')
+    try {
+      const link = document.createElement('a')
+      link.href = await treeZipUrl(treeId, authToken)
+      link.download = ''
+      link.click()
+    } catch {
+      setErrorMessage(t('Le téléchargement n’a pas pu démarrer.'))
     } finally {
       setSaving(false)
     }
@@ -673,12 +691,14 @@ const AdminPanel = ({
                       </div>
                     </div>
 
-                    <div className="ts-row ts-row--muted">
+                    <div className="ts-row">
                       <div className="ts-row-text">
-                        <strong>{t('Sauvegarde complète')}</strong>
+                        <strong>{t('Télécharger avec les médias')}</strong>
+                        <p className="pz-small">{t('Un zip avec le GEDCOM, les photos, les vidéos, les voix et les documents. Les textes et les dessins posés sur l’arbre n’y sont pas.')}</p>
                       </div>
                       <div className="ts-row-actions">
-                        <button type="button" className="pz-btn pz-btn--secondary pz-btn--sm" disabled>
+                        <button type="button" className="pz-btn pz-btn--secondary pz-btn--sm" onClick={handleExportZip} disabled={saving}>
+                          <Download size={15} aria-hidden="true" />
                           {t('Télécharger .zip')}
                         </button>
                       </div>

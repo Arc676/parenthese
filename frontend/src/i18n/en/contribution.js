@@ -117,7 +117,6 @@ export default {
   'Oui, tout accepter': 'Yes, accept all',
   "Ce panneau est réservé à l'administration de l'arbre.": 'This panel is only for managing the tree.',
 
-  'modifications': 'changes',
   '{n} ajout': '{n} addition',
   '{n} ajouts': '{n} additions',
   'Votre prénom': 'Your first name',
@@ -125,8 +124,8 @@ export default {
   'Envoi en cours': 'Sending',
   'Soumission non autorisée.': 'Submission not allowed.',
 
-  'Bienvenue dans {name}': 'Welcome to {name}',
-  "l'arbre de la famille": 'the family tree',
+  "{name} vous souhaite la bienvenue": "{name} welcomes you",
+  "Bienvenue dans <em>l'arbre de la famille</em>": "Welcome to <em>the family tree</em>",
   'Ajouter un souvenir': 'Add a memory',
   'Pour {who} ?': '{who} is it for?',
   'qui': 'Who',

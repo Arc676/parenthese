@@ -6,6 +6,7 @@ import { z } from 'zod'
 import { env } from '../config/env.js'
 import {
   appBaseUrl,
+  callbackErrorCode,
   finishAuthorization,
   isOidcEnabled,
   safeReturnTo,
@@ -239,7 +240,7 @@ export const oidcRoutes: FastifyPluginAsync = async (app) => {
         identity = await finishAuthorization(query, pending)
       } catch (error) {
         request.log.warn({ err: error }, 'OIDC callback rejected')
-        return redirectToApp(reply, returnTo, 'oidc_error=oidc_failed')
+        return redirectToApp(reply, returnTo, `oidc_error=${await callbackErrorCode(error)}`)
       }
 
       const linkUserId = pending.linkUserId

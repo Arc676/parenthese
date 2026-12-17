@@ -7,6 +7,8 @@ import { adoptedFamilies, cleanGedcomPlace, FAMILY_EVENT_TYPES, familyExtras, PE
 import { citedMediaForPerson, indexGedcomRecords, noteText, photoPathForPerson, webPhotoSite } from '../lib/gedcom-photos.js'
 import { gedcomSoftware } from '../lib/gedcom-software.js'
 import type { GedcomRecords } from '../lib/gedcom-photos.js'
+import type { CitedFile } from '../lib/tree-export.js'
+import type { PrismaClient } from '../generated/prisma/client.js'
 import type { MembershipRole } from '../types/auth.js'
 import { nextSiblingOrder } from '../lib/sibling-order.js'
 import { sexOrNull, type PersonSex } from '../lib/person-sex.js'
@@ -309,6 +311,271 @@ function sanitizeXref(id: string): string {
   return id.replace(/[^A-Za-z0-9_]/g, '_')
 }
 
+function pushFiles(lines: string[], level: number, files: CitedFile[]) {
+  for (const cited of files) {
+    const source = oneLine(cited.source).trim()
+    if (source) lines.push(`${level} SOUR ${source}`)
+    const at = source ? level + 1 : level
+    lines.push(`${at} OBJE`)
+    lines.push(`${at + 1} FILE ${oneLine(cited.file)}`)
+    lines.push(`${at + 2} FORM ${cited.format}`)
+    const title = oneLine(cited.title).trim()
+    if (title) lines.push(`${at + 1} TITL ${title}`)
+    if (cited.people.length) lines.push(`${at + 1} NOTE Sur la photo : ${oneLine(cited.people.join(', '))}`)
+    if (cited.isPortrait) lines.push(`${at + 1} _PRIM Y`)
+  }
+}
+
+export async function gedcomContent(prisma: PrismaClient, treeId: string, filesByPerson: Map<string, CitedFile[]> = new Map()): Promise<string> {
+  const [persons, unions, links, lifeEvents] = await Promise.all([
+    prisma.person.findMany({ where: { treeId, deletedAt: null } }),
+    prisma.union.findMany({ where: { treeId, deletedAt: null } }),
+    prisma.parentChildLink.findMany({ where: { treeId, deletedAt: null } }),
+    prisma.lifeEvent.findMany({ where: { treeId, deletedAt: null, status: 'approved' }, orderBy: [{ date: 'asc' }, { displayOrder: 'asc' }] }),
+  ])
+
+  const personById = new Map(persons.map((p) => [p.id, p]))
+
+  // ── Build all cross-reference maps first (needed for FAMS/FAMC in INDI) ──
+
+  // Map: "parentA|parentB" (sorted) → unionId
+  const unionByPair = new Map<string, string>()
+  for (const union of unions) {
+    if (union.partner1PersonId && union.partner2PersonId) {
+      const [a, b] = [union.partner1PersonId, union.partner2PersonId].sort()
+      unionByPair.set(`${a}|${b}`, union.id)
+    }
+  }
+
+  // Familles sans union en base : un parent seul (l'« Inconnu » de l'arbre), ou deux parents jamais mis en
+  // couple. Elles s'écrivent comme des FAM à part, jamais sous l'union d'un des parents avec quelqu'un d'autre
+  // (ce repli faisait du conjoint d'un remariage le parent de l'enfant, et un parent seul disparaissait du fichier).
+  const syntheticParents = new Map<string, string[]>()
+  const syntheticFamily = (parentIds: string[]) => {
+    const sorted = [...parentIds].sort()
+    const id = sorted.length === 1 ? `S${sorted[0]}` : `P${sorted.join('_')}`
+    if (!syntheticParents.has(id)) syntheticParents.set(id, sorted)
+    return id
+  }
+
+  const unionIds = new Set(unions.map((union) => union.id))
+  const linksByChild = new Map<string, typeof links>()
+  for (const link of links) {
+    linksByChild.set(link.childPersonId, [...(linksByChild.get(link.childPersonId) ?? []), link])
+  }
+
+  // Chaque enfant rangé dans ses familles
+  const childrenByUnion = new Map<string, Set<string>>()
+  const adoptedInUnion = new Set<string>()
+  const place = (familyId: string, childId: string, adopted: boolean) => {
+    if (adopted) adoptedInUnion.add(`${familyId}|${childId}`)
+    const set = childrenByUnion.get(familyId) ?? new Set()
+    set.add(childId)
+    childrenByUnion.set(familyId, set)
+  }
+  for (const [childId, childLinks] of linksByChild) {
+    const loose: typeof childLinks = []
+    for (const link of childLinks) {
+      if (link.viaUnionId && unionIds.has(link.viaUnionId)) place(link.viaUnionId, childId, link.parentageType === 'adoption')
+      else loose.push(link)
+    }
+    // Parents sans union indiquée : leur couple s'il existe, sinon une famille à part
+    while (loose.length > 0) {
+      const link = loose.shift()!
+      const partnerIndex = loose.findIndex((other) => unionByPair.has([link.parentPersonId, other.parentPersonId].sort().join('|')))
+      if (partnerIndex >= 0) {
+        const [other] = loose.splice(partnerIndex, 1)
+        const unionId = unionByPair.get([link.parentPersonId, other.parentPersonId].sort().join('|'))!
+        place(unionId, childId, link.parentageType === 'adoption' || other.parentageType === 'adoption')
+      } else if (loose.length > 0) {
+        // Deux parents connus, jamais mis en couple : une famille pour les deux
+        const other = loose.shift()!
+        place(syntheticFamily([link.parentPersonId, other.parentPersonId]), childId, link.parentageType === 'adoption' || other.parentageType === 'adoption')
+      } else {
+        // Parent seul : son union sans conjoint (import GEDCOM) si elle existe, sinon une famille à part
+        const alone = unions.find((u) => u.partner1PersonId === link.parentPersonId && !u.partner2PersonId)
+        place(alone ? alone.id : syntheticFamily([link.parentPersonId]), childId, link.parentageType === 'adoption')
+      }
+    }
+  }
+
+  // FAMS: personId → [unionIds where person is a spouse]
+  const famsByPerson = new Map<string, string[]>()
+  for (const union of unions) {
+    for (const pid of [union.partner1PersonId, union.partner2PersonId]) {
+      if (!pid) continue
+      const arr = famsByPerson.get(pid) ?? []
+      arr.push(union.id)
+      famsByPerson.set(pid, arr)
+    }
+  }
+
+  for (const [familyId, parentIds] of syntheticParents) {
+    for (const pid of parentIds) famsByPerson.set(pid, [...(famsByPerson.get(pid) ?? []), familyId])
+  }
+
+  // FAMC: personId → [unionIds where person appears as CHIL]
+  const famcByPerson = new Map<string, string[]>()
+  for (const [unionId, childSet] of childrenByUnion) {
+    for (const childId of childSet) {
+      const arr = famcByPerson.get(childId) ?? []
+      arr.push(unionId)
+      famcByPerson.set(childId, arr)
+    }
+  }
+
+  // Événements de vie : rangés par personne et par union, pour les réécrire sous leur propriétaire
+  const eventsByPerson = new Map<string, typeof lifeEvents>()
+  const eventsByUnion = new Map<string, typeof lifeEvents>()
+  for (const event of lifeEvents) {
+    const target = event.personId ? eventsByPerson : event.unionId ? eventsByUnion : null
+    const key = event.personId ?? event.unionId
+    if (!target || !key) continue
+    target.set(key, [...(target.get(key) ?? []), event])
+  }
+
+  // ── Write GEDCOM ──
+  const lines: string[] = []
+  const now = new Date()
+  const nowDate = `${now.getDate()} ${MONTHS_ARR[now.getMonth()]} ${now.getFullYear()}`
+
+  lines.push('0 HEAD')
+  lines.push('1 SOUR Parenthese')
+  lines.push('2 NAME Parenthèse')
+  lines.push(`1 DATE ${nowDate}`)
+  lines.push('1 CHAR UTF-8')
+  lines.push('1 GEDC')
+  lines.push('2 VERS 5.5.1')
+
+  for (const person of persons) {
+    const xref = sanitizeXref(person.id)
+    lines.push(`0 @I${xref}@ INDI`)
+    lines.push(`1 NAME ${gedcomNameValue(person.firstName, person.lastName)}`)
+    if (person.nickname) lines.push(`2 NICK ${oneLine(person.nickname)}`)
+
+    const sexValue = gedcomSexValue(sexOrNull(person.sex))
+    if (sexValue) lines.push(`1 SEX ${sexValue}`)
+
+    const personEvents = eventsByPerson.get(person.id) ?? []
+    const birthDetails = personEvents.find((event) => event.type === 'birth')
+    const deathDetails = personEvents.find((event) => event.type === 'death')
+    const files = filesByPerson.get(person.id) ?? []
+    const eventIds = new Set([birthDetails, deathDetails, ...personEvents.filter((event) => event.type !== 'birth' && event.type !== 'death')].map((event) => event?.id))
+    // Un fichier qui a sa propre source reste sous la personne : posée sous le moment, elle en deviendrait une source
+    const underEvent = (file: CitedFile) => Boolean(file.lifeEventId && !file.source && eventIds.has(file.lifeEventId))
+    const filesOf = (event: { id: string } | undefined) => files.filter((file) => event && underEvent(file) && file.lifeEventId === event.id)
+
+    const birthDate = qualifiedGedcomDate(person.birthDate, person.birthDateEnd, person.birthDatePrecision)
+    if (birthDate || person.birthPlace || birthDetails) {
+      lines.push('1 BIRT')
+      if (birthDate) lines.push(`2 DATE ${birthDate}`)
+      if (person.birthPlace) lines.push(`2 PLAC ${oneLine(person.birthPlace)}`)
+      pushNotesAndSources(lines, 2, birthDetails)
+      pushFiles(lines, 2, filesOf(birthDetails))
+    }
+
+    const deathDate = qualifiedGedcomDate(person.deathDate, person.deathDateEnd, person.deathDatePrecision)
+    if (deathDate || person.deathPlace || deathDetails) {
+      lines.push('1 DEAT')
+      if (deathDate) lines.push(`2 DATE ${deathDate}`)
+      if (person.deathPlace) lines.push(`2 PLAC ${oneLine(person.deathPlace)}`)
+      pushNotesAndSources(lines, 2, deathDetails)
+      pushFiles(lines, 2, filesOf(deathDetails))
+    } else if (person.isDeceased) {
+      // Décédé(e) sans rien d'autre : la forme courte de la norme
+      lines.push('1 DEAT Y')
+    }
+
+    // Le champ « profession » s'écrit seulement s'il n'est pas déjà un des métiers datés
+    const professionKnown = personEvents.some(
+      (event) => event.type === 'occupation' && event.description?.trim().toLowerCase() === person.profession?.trim().toLowerCase(),
+    )
+    if (person.profession && !professionKnown) lines.push(`1 OCCU ${oneLine(person.profession)}`)
+    for (const event of personEvents) {
+      if (event.type === 'birth' || event.type === 'death') continue
+      pushLifeEvent(lines, event, PERSON_EVENT_TAGS)
+      pushFiles(lines, 2, filesOf(event))
+    }
+
+    if (person.notes) {
+      const noteLines = person.notes.split(/\r\n|\r|\n/)
+      lines.push(`1 NOTE ${noteLines[0]}`)
+      for (let i = 1; i < noteLines.length; i++) {
+        lines.push(`2 CONT ${noteLines[i]}`)
+      }
+    }
+
+    pushFiles(lines, 1, files.filter((file) => !underEvent(file)))
+
+    // FAMS: links this person to their own family (as spouse)
+    for (const uid of famsByPerson.get(person.id) ?? []) {
+      lines.push(`1 FAMS @F${sanitizeXref(uid)}@`)
+    }
+
+    // FAMC: links this person to their parent family (as child)
+    for (const uid of famcByPerson.get(person.id) ?? []) {
+      lines.push(`1 FAMC @F${sanitizeXref(uid)}@`)
+      if (adoptedInUnion.has(`${uid}|${person.id}`)) lines.push('2 PEDI adopted')
+    }
+  }
+
+  // ── Write FAM records ──
+  for (const union of unions) {
+    const xref = sanitizeXref(union.id)
+    lines.push(`0 @F${xref}@ FAM`)
+
+    const p1 = union.partner1PersonId ? personById.get(union.partner1PersonId) : null
+    const p2 = union.partner2PersonId ? personById.get(union.partner2PersonId) : null
+
+    const p1IsFemale = sexOrNull(p1?.sex) === 'female'
+    const p1IsMale = sexOrNull(p1?.sex) === 'male'
+    const p2IsMale = sexOrNull(p2?.sex) === 'male'
+
+    // Swap to HUSB=male if we know p1 is female and p2 is male (or unknown)
+    const shouldSwap = p1IsFemale && !p2IsMale === false ? false : p1IsFemale && (p2IsMale || !p1IsMale)
+    const husbId = shouldSwap ? union.partner2PersonId : union.partner1PersonId
+    const wifeId = shouldSwap ? union.partner1PersonId : union.partner2PersonId
+
+    if (husbId) lines.push(`1 HUSB @I${sanitizeXref(husbId)}@`)
+    if (wifeId && wifeId !== husbId) lines.push(`1 WIFE @I${sanitizeXref(wifeId)}@`)
+
+    for (const childId of childrenByUnion.get(union.id) ?? []) {
+      lines.push(`1 CHIL @I${sanitizeXref(childId)}@`)
+    }
+
+    const unionEvents = eventsByUnion.get(union.id) ?? []
+    const marriageDetails = unionEvents.find((event) => event.type === 'marriage')
+    const marriageDate = qualifiedGedcomDate(union.startDate, null, union.startDatePrecision)
+    if (marriageDate || union.startPlace || marriageDetails) {
+      lines.push('1 MARR')
+      if (marriageDate) lines.push(`2 DATE ${marriageDate}`)
+      if (union.startPlace) lines.push(`2 PLAC ${oneLine(union.startPlace)}`)
+      pushNotesAndSources(lines, 2, marriageDetails)
+    }
+    const divorceEvent = !union.endReason || union.endReason === 'divorce' ? unionEvents.find((event) => event.type === 'divorce') : undefined
+    for (const event of unionEvents) {
+      if (event.type !== 'marriage' && event !== divorceEvent) pushLifeEvent(lines, event, FAMILY_EVENT_TAGS)
+    }
+    if (union.endReason === 'divorce' || divorceEvent) pushDivorce(lines, union, divorceEvent)
+  }
+
+  for (const [familyId, parentIds] of syntheticParents) {
+    lines.push(`0 @F${sanitizeXref(familyId)}@ FAM`)
+    const ordered = [...parentIds].sort((a, b) => Number(sexOrNull(personById.get(a)?.sex) === 'female') - Number(sexOrNull(personById.get(b)?.sex) === 'female'))
+    const [first, second] = ordered
+    const firstTag = !second && sexOrNull(personById.get(first)?.sex) === 'female' ? 'WIFE' : 'HUSB'
+    lines.push(`1 ${firstTag} @I${sanitizeXref(first)}@`)
+    if (second) lines.push(`1 WIFE @I${sanitizeXref(second)}@`)
+    for (const childId of childrenByUnion.get(familyId) ?? []) {
+      lines.push(`1 CHIL @I${sanitizeXref(childId)}@`)
+    }
+  }
+
+  lines.push('0 TRLR')
+
+  return lines.join('\r\n')
+}
+
 // ─── Routes ─────────────────────────────────────────────────────────────────
 
 export const gedcomRoutes: FastifyPluginAsync = async (app) => {
@@ -340,242 +607,7 @@ export const gedcomRoutes: FastifyPluginAsync = async (app) => {
     }
     const treeName = membership.tree.name || 'arbre'
 
-    const [persons, unions, links, lifeEvents] = await Promise.all([
-      app.prisma.person.findMany({ where: { treeId, deletedAt: null } }),
-      app.prisma.union.findMany({ where: { treeId, deletedAt: null } }),
-      app.prisma.parentChildLink.findMany({ where: { treeId, deletedAt: null } }),
-      app.prisma.lifeEvent.findMany({ where: { treeId, deletedAt: null, status: 'approved' }, orderBy: [{ date: 'asc' }, { displayOrder: 'asc' }] }),
-    ])
-
-    const personById = new Map(persons.map((p) => [p.id, p]))
-
-    // ── Build all cross-reference maps first (needed for FAMS/FAMC in INDI) ──
-
-    // Map: "parentA|parentB" (sorted) → unionId
-    const unionByPair = new Map<string, string>()
-    for (const union of unions) {
-      if (union.partner1PersonId && union.partner2PersonId) {
-        const [a, b] = [union.partner1PersonId, union.partner2PersonId].sort()
-        unionByPair.set(`${a}|${b}`, union.id)
-      }
-    }
-
-    // Familles sans union en base : un parent seul (l'« Inconnu » de l'arbre), ou deux parents jamais mis en
-    // couple. Elles s'écrivent comme des FAM à part, jamais sous l'union d'un des parents avec quelqu'un d'autre
-    // (ce repli faisait du conjoint d'un remariage le parent de l'enfant, et un parent seul disparaissait du fichier).
-    const syntheticParents = new Map<string, string[]>()
-    const syntheticFamily = (parentIds: string[]) => {
-      const sorted = [...parentIds].sort()
-      const id = sorted.length === 1 ? `S${sorted[0]}` : `P${sorted.join('_')}`
-      if (!syntheticParents.has(id)) syntheticParents.set(id, sorted)
-      return id
-    }
-
-    const unionIds = new Set(unions.map((union) => union.id))
-    const linksByChild = new Map<string, typeof links>()
-    for (const link of links) {
-      linksByChild.set(link.childPersonId, [...(linksByChild.get(link.childPersonId) ?? []), link])
-    }
-
-    // Chaque enfant rangé dans ses familles
-    const childrenByUnion = new Map<string, Set<string>>()
-    const adoptedInUnion = new Set<string>()
-    const place = (familyId: string, childId: string, adopted: boolean) => {
-      if (adopted) adoptedInUnion.add(`${familyId}|${childId}`)
-      const set = childrenByUnion.get(familyId) ?? new Set()
-      set.add(childId)
-      childrenByUnion.set(familyId, set)
-    }
-    for (const [childId, childLinks] of linksByChild) {
-      const loose: typeof childLinks = []
-      for (const link of childLinks) {
-        if (link.viaUnionId && unionIds.has(link.viaUnionId)) place(link.viaUnionId, childId, link.parentageType === 'adoption')
-        else loose.push(link)
-      }
-      // Parents sans union indiquée : leur couple s'il existe, sinon une famille à part
-      while (loose.length > 0) {
-        const link = loose.shift()!
-        const partnerIndex = loose.findIndex((other) => unionByPair.has([link.parentPersonId, other.parentPersonId].sort().join('|')))
-        if (partnerIndex >= 0) {
-          const [other] = loose.splice(partnerIndex, 1)
-          const unionId = unionByPair.get([link.parentPersonId, other.parentPersonId].sort().join('|'))!
-          place(unionId, childId, link.parentageType === 'adoption' || other.parentageType === 'adoption')
-        } else if (loose.length > 0) {
-          // Deux parents connus, jamais mis en couple : une famille pour les deux
-          const other = loose.shift()!
-          place(syntheticFamily([link.parentPersonId, other.parentPersonId]), childId, link.parentageType === 'adoption' || other.parentageType === 'adoption')
-        } else {
-          // Parent seul : son union sans conjoint (import GEDCOM) si elle existe, sinon une famille à part
-          const alone = unions.find((u) => u.partner1PersonId === link.parentPersonId && !u.partner2PersonId)
-          place(alone ? alone.id : syntheticFamily([link.parentPersonId]), childId, link.parentageType === 'adoption')
-        }
-      }
-    }
-
-    // FAMS: personId → [unionIds where person is a spouse]
-    const famsByPerson = new Map<string, string[]>()
-    for (const union of unions) {
-      for (const pid of [union.partner1PersonId, union.partner2PersonId]) {
-        if (!pid) continue
-        const arr = famsByPerson.get(pid) ?? []
-        arr.push(union.id)
-        famsByPerson.set(pid, arr)
-      }
-    }
-
-    for (const [familyId, parentIds] of syntheticParents) {
-      for (const pid of parentIds) famsByPerson.set(pid, [...(famsByPerson.get(pid) ?? []), familyId])
-    }
-
-    // FAMC: personId → [unionIds where person appears as CHIL]
-    const famcByPerson = new Map<string, string[]>()
-    for (const [unionId, childSet] of childrenByUnion) {
-      for (const childId of childSet) {
-        const arr = famcByPerson.get(childId) ?? []
-        arr.push(unionId)
-        famcByPerson.set(childId, arr)
-      }
-    }
-
-    // Événements de vie : rangés par personne et par union, pour les réécrire sous leur propriétaire
-    const eventsByPerson = new Map<string, typeof lifeEvents>()
-    const eventsByUnion = new Map<string, typeof lifeEvents>()
-    for (const event of lifeEvents) {
-      const target = event.personId ? eventsByPerson : event.unionId ? eventsByUnion : null
-      const key = event.personId ?? event.unionId
-      if (!target || !key) continue
-      target.set(key, [...(target.get(key) ?? []), event])
-    }
-
-    // ── Write GEDCOM ──
-    const lines: string[] = []
-    const now = new Date()
-    const nowDate = `${now.getDate()} ${MONTHS_ARR[now.getMonth()]} ${now.getFullYear()}`
-
-    lines.push('0 HEAD')
-    lines.push('1 SOUR ArbreGeneralogique')
-    lines.push('1 VERS 1.0')
-    lines.push(`1 DATE ${nowDate}`)
-    lines.push('1 CHAR UTF-8')
-    lines.push('1 GEDC')
-    lines.push('2 VERS 5.5.1')
-
-    for (const person of persons) {
-      const xref = sanitizeXref(person.id)
-      lines.push(`0 @I${xref}@ INDI`)
-      lines.push(`1 NAME ${gedcomNameValue(person.firstName, person.lastName)}`)
-      if (person.nickname) lines.push(`2 NICK ${oneLine(person.nickname)}`)
-
-      const sexValue = gedcomSexValue(sexOrNull(person.sex))
-      if (sexValue) lines.push(`1 SEX ${sexValue}`)
-
-      const personEvents = eventsByPerson.get(person.id) ?? []
-      const birthDetails = personEvents.find((event) => event.type === 'birth')
-      const deathDetails = personEvents.find((event) => event.type === 'death')
-
-      const birthDate = qualifiedGedcomDate(person.birthDate, person.birthDateEnd, person.birthDatePrecision)
-      if (birthDate || person.birthPlace || birthDetails) {
-        lines.push('1 BIRT')
-        if (birthDate) lines.push(`2 DATE ${birthDate}`)
-        if (person.birthPlace) lines.push(`2 PLAC ${oneLine(person.birthPlace)}`)
-        pushNotesAndSources(lines, 2, birthDetails)
-      }
-
-      const deathDate = qualifiedGedcomDate(person.deathDate, person.deathDateEnd, person.deathDatePrecision)
-      if (deathDate || person.deathPlace || deathDetails) {
-        lines.push('1 DEAT')
-        if (deathDate) lines.push(`2 DATE ${deathDate}`)
-        if (person.deathPlace) lines.push(`2 PLAC ${oneLine(person.deathPlace)}`)
-        pushNotesAndSources(lines, 2, deathDetails)
-      } else if (person.isDeceased) {
-        // Décédé(e) sans rien d'autre : la forme courte de la norme
-        lines.push('1 DEAT Y')
-      }
-
-      // Le champ « profession » s'écrit seulement s'il n'est pas déjà un des métiers datés
-      const professionKnown = personEvents.some(
-        (event) => event.type === 'occupation' && event.description?.trim().toLowerCase() === person.profession?.trim().toLowerCase(),
-      )
-      if (person.profession && !professionKnown) lines.push(`1 OCCU ${oneLine(person.profession)}`)
-      for (const event of personEvents) {
-        if (event.type !== 'birth' && event.type !== 'death') pushLifeEvent(lines, event, PERSON_EVENT_TAGS)
-      }
-
-      if (person.notes) {
-        const noteLines = person.notes.split(/\r\n|\r|\n/)
-        lines.push(`1 NOTE ${noteLines[0]}`)
-        for (let i = 1; i < noteLines.length; i++) {
-          lines.push(`2 CONT ${noteLines[i]}`)
-        }
-      }
-
-      // FAMS: links this person to their own family (as spouse)
-      for (const uid of famsByPerson.get(person.id) ?? []) {
-        lines.push(`1 FAMS @F${sanitizeXref(uid)}@`)
-      }
-
-      // FAMC: links this person to their parent family (as child)
-      for (const uid of famcByPerson.get(person.id) ?? []) {
-        lines.push(`1 FAMC @F${sanitizeXref(uid)}@`)
-        if (adoptedInUnion.has(`${uid}|${person.id}`)) lines.push('2 PEDI adopted')
-      }
-    }
-
-    // ── Write FAM records ──
-    for (const union of unions) {
-      const xref = sanitizeXref(union.id)
-      lines.push(`0 @F${xref}@ FAM`)
-
-      const p1 = union.partner1PersonId ? personById.get(union.partner1PersonId) : null
-      const p2 = union.partner2PersonId ? personById.get(union.partner2PersonId) : null
-
-      const p1IsFemale = sexOrNull(p1?.sex) === 'female'
-      const p1IsMale = sexOrNull(p1?.sex) === 'male'
-      const p2IsMale = sexOrNull(p2?.sex) === 'male'
-
-      // Swap to HUSB=male if we know p1 is female and p2 is male (or unknown)
-      const shouldSwap = p1IsFemale && !p2IsMale === false ? false : p1IsFemale && (p2IsMale || !p1IsMale)
-      const husbId = shouldSwap ? union.partner2PersonId : union.partner1PersonId
-      const wifeId = shouldSwap ? union.partner1PersonId : union.partner2PersonId
-
-      if (husbId) lines.push(`1 HUSB @I${sanitizeXref(husbId)}@`)
-      if (wifeId && wifeId !== husbId) lines.push(`1 WIFE @I${sanitizeXref(wifeId)}@`)
-
-      for (const childId of childrenByUnion.get(union.id) ?? []) {
-        lines.push(`1 CHIL @I${sanitizeXref(childId)}@`)
-      }
-
-      const unionEvents = eventsByUnion.get(union.id) ?? []
-      const marriageDetails = unionEvents.find((event) => event.type === 'marriage')
-      const marriageDate = qualifiedGedcomDate(union.startDate, null, union.startDatePrecision)
-      if (marriageDate || union.startPlace || marriageDetails) {
-        lines.push('1 MARR')
-        if (marriageDate) lines.push(`2 DATE ${marriageDate}`)
-        if (union.startPlace) lines.push(`2 PLAC ${oneLine(union.startPlace)}`)
-        pushNotesAndSources(lines, 2, marriageDetails)
-      }
-      const divorceEvent = !union.endReason || union.endReason === 'divorce' ? unionEvents.find((event) => event.type === 'divorce') : undefined
-      for (const event of unionEvents) {
-        if (event.type !== 'marriage' && event !== divorceEvent) pushLifeEvent(lines, event, FAMILY_EVENT_TAGS)
-      }
-      if (union.endReason === 'divorce' || divorceEvent) pushDivorce(lines, union, divorceEvent)
-    }
-
-    for (const [familyId, parentIds] of syntheticParents) {
-      lines.push(`0 @F${sanitizeXref(familyId)}@ FAM`)
-      const ordered = [...parentIds].sort((a, b) => Number(sexOrNull(personById.get(a)?.sex) === 'female') - Number(sexOrNull(personById.get(b)?.sex) === 'female'))
-      const [first, second] = ordered
-      const firstTag = !second && sexOrNull(personById.get(first)?.sex) === 'female' ? 'WIFE' : 'HUSB'
-      lines.push(`1 ${firstTag} @I${sanitizeXref(first)}@`)
-      if (second) lines.push(`1 WIFE @I${sanitizeXref(second)}@`)
-      for (const childId of childrenByUnion.get(familyId) ?? []) {
-        lines.push(`1 CHIL @I${sanitizeXref(childId)}@`)
-      }
-    }
-
-    lines.push('0 TRLR')
-
-    const content = lines.join('\r\n')
+    const content = await gedcomContent(app.prisma, treeId)
     const filename = treeName.replace(/[^a-zA-Z0-9_\-]/g, '_') + '.ged'
 
     reply.header('Content-Type', 'text/x-gedcom; charset=utf-8')
@@ -640,6 +672,7 @@ export const gedcomRoutes: FastifyPluginAsync = async (app) => {
 
     const xrefToPersonId = new Map<string, string>()
     const records = indexGedcomRecords(roots)
+    const software = gedcomSoftware(roots)
     const objeByXref = records.obje
     const photoRefs: Array<{ personId: string; file: string }> = []
     const mediaRefs: Array<{ personId: string; file: string; caption: string | null; source: string | null }> = []
@@ -735,7 +768,7 @@ export const gedcomRoutes: FastifyPluginAsync = async (app) => {
           personsSkipped++
           continue
         }
-        const photoPath = photoPathForPerson(indi, objeByXref)
+        const photoPath = photoPathForPerson(indi, objeByXref, { primaryOnly: software === 'parenthese' })
 
         const existing = reusablePersons.get(personKey(personFirstName, personLastName, birthDate, deathDate))?.shift()
         if (existing) {
@@ -889,7 +922,6 @@ export const gedcomRoutes: FastifyPluginAsync = async (app) => {
       if (provisional) provisionalImportRunning = false
     }
 
-    const software = gedcomSoftware(roots)
     const webPhotos = { count: webPhotoAddresses.size, persons: webPhotoPersons, site: webPhotoSite(webPhotoAddresses, software) }
     return reply.send({ personsCreated, personsReused, personsSkipped, unionsCreated, linksCreated, eventsCreated, relationsSkipped, photoRefs, mediaRefs, webPhotos, software })
   })

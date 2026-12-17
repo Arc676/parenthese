@@ -14,7 +14,7 @@ Site et démo : [parenthese.io](https://parenthese.io) · [English version](READ
 - Un partage par lien : chaque arbre a une adresse `/arbre/<nom>` protégée par un mot de passe de partage, qui permet de regarder et de proposer des ajouts.
 - Une consultation sans compte : un proche qui reçoit le lien et le mot de passe ouvre l'arbre directement.
 - Des contributions validées : le propriétaire choisit si les modifications des contributeurs s'appliquent tout de suite ou passent par une file de relecture, où il approuve ou rejette chaque changement.
-- Import et export GEDCOM pour venir d'un autre logiciel ou en repartir (l'export contient les personnes et leurs liens, pas les fichiers médias).
+- Import et export GEDCOM pour venir d'un autre logiciel ou en repartir (le fichier .ged contient les personnes et leurs liens, le zip y ajoute les photos, les vidéos, les enregistrements et les documents).
 
 ## La promesse
 
@@ -137,7 +137,7 @@ docker compose exec -T db pg_dump -U parenthese -Fc parenthese > parenthese-db-$
 docker run --rm -v parenthese_media:/data -v "$PWD":/backup alpine tar -czf /backup/parenthese-media-$(date +%F).tar.gz -C /data .
 ```
 
-La première commande sauvegarde la base. Elle contient les personnes, leurs liens, les comptes et les contributions, et elle sait à qui appartient chaque photo, vidéo ou enregistrement. La seconde sauvegarde les fichiers eux-mêmes. Il faut les deux. Restaurez la base seule et les souvenirs pointent vers des fichiers disparus. Restaurez l'archive seule et vous avez un dossier de fichiers rattachés à personne. L'export GEDCOM n'est pas une sauvegarde non plus. Il sert à emmener l'arbre vers un autre logiciel de généalogie et laisse de côté les médias et les annotations.
+La première commande sauvegarde la base. Elle contient les personnes, leurs liens, les comptes et les contributions, et elle sait à qui appartient chaque photo, vidéo ou enregistrement. La seconde sauvegarde les fichiers eux-mêmes. Il faut les deux. Restaurez la base seule et les souvenirs pointent vers des fichiers disparus. Restaurez l'archive seule et vous avez un dossier de fichiers rattachés à personne. Les exports des paramètres de l'arbre ne sont pas une sauvegarde non plus. Ils servent à emmener l'arbre vers un autre logiciel de généalogie, avec ses médias si vous prenez le zip, et laissent de côté les comptes, les contributions et les annotations.
 
 Adaptez `-U parenthese` et le nom de base si vous avez changé `POSTGRES_USER` ou `POSTGRES_DB`. Pour restaurer la base : `docker compose exec -T db pg_restore -U parenthese -d parenthese --clean --if-exists < parenthese-db-AAAA-MM-JJ.dump`, puis décompressez l'archive des médias dans le volume avec la même commande `docker run`, `tar -xzf` à la place de `-czf`.
 

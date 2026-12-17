@@ -112,7 +112,6 @@ export default {
   'Accepter toutes les modifications de cette proposition ?': 'Accettare tutte le modifiche di questa proposta?',
   'Oui, tout accepter': 'Sì, accetta tutto',
   "Ce panneau est réservé à l'administration de l'arbre.": 'Questo pannello è riservato alla gestione dell’albero.',
-  'modifications': 'modifiche',
   '{n} ajout': '{n} aggiunta',
   '{n} ajouts': '{n} aggiunte',
   'Votre prénom': 'Il tuo nome',
@@ -120,8 +119,8 @@ export default {
   'Envoi en cours': 'Invio',
   'Soumission non autorisée.': 'Invio non autorizzato.',
 
-  'Bienvenue dans {name}': 'Benvenuto/a a {name}',
-  "l'arbre de la famille": 'questo albero della famiglia',
+  "{name} vous souhaite la bienvenue": "{name} ti dà il benvenuto",
+  "Bienvenue dans <em>l'arbre de la famille</em>": "Benvenuto/a nell'<em>albero di famiglia</em>",
   'Ajouter un souvenir': 'Aggiungi un ricordo',
   'Pour {who} ?': 'Per {who}? ',
   'qui': 'chi',

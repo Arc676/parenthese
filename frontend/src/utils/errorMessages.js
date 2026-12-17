@@ -176,6 +176,14 @@ export function getAccountErrorMessage(error, providerName = '') {
     return t('Le fournisseur de connexion ne répond pas. Réessayez dans un moment.')
   }
 
+  if (errorCode === 'oidc_denied') {
+    return t("{name} a refusé la connexion. Votre compte n'a peut-être pas accès à cette instance.", { name: providerName || t('Le fournisseur de connexion') })
+  }
+
+  if (errorCode === 'oidc_client_rejected') {
+    return t("{name} ne reconnaît pas Parenthèse. La personne qui héberge l'instance doit vérifier l'identifiant et le secret du client.", { name: providerName || t('Le fournisseur de connexion') })
+  }
+
   if (errorCode === 'oidc_failed' || errorCode === 'invalid_handoff') {
     return t("La connexion n'a pas abouti. Réessayez.")
   }

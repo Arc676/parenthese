@@ -543,6 +543,12 @@ export async function exportGedcom(treeId, token) {
   return { blob, filename }
 }
 
+export async function treeZipUrl(treeId, token) {
+  const path = `/trees/${encodeURIComponent(treeId)}/export/zip`
+  const data = await apiRequest(path, { method: 'POST', headers: bearer(token) })
+  return `${API_BASE_URL}${path}?token=${encodeURIComponent(data.token)}`
+}
+
 export async function importGedcom(treeId, fileContent, token) {
   const data = await apiRequest(`/trees/${encodeURIComponent(treeId)}/import/gedcom`, {
     method: 'POST',

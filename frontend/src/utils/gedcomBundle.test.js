@@ -81,7 +81,7 @@ describe('import d’un zip', () => {
     expect(bundle.fromZip).toBe(true)
     expect(bundle.gedcomFile.name).toBe('Famille Martin.ged')
     expect(await bundle.gedcomFile.text()).toBe(GED)
-    expect(bundle.bundledFiles.map((f) => f.webkitRelativePath)).toEqual(['Export/Médias/louis.jpg', 'Export/Médias/acte-naissance.pdf'])
+    expect(bundle.bundledFiles.map((f) => f.webkitRelativePath)).toEqual(['Export/Médias/louis.jpg', 'Export/Médias/acte-naissance.pdf', 'Export/notes.txt'])
 
     // Rapprochés avec les chemins cités par le logiciel, comme un dossier, puis lus au moment de l'envoi
     const { matches } = matchPhotoFiles([{ personId: 'p1', file: 'C:\\Généalogie\\Médias\\louis.jpg' }], bundle.bundledFiles)
