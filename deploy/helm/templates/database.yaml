@@ -52,6 +52,9 @@ spec:
             - name: data
               mountPath: /var/lib/postgresql/data
               readOnly: false
+              {{- with .Values.database.volumeClaim.subPath }}
+              subPath: {{ . }}
+              {{- end }}
           ports:
             - containerPort: 5432
       volumes:

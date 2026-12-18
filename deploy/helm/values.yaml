@@ -13,6 +13,7 @@ database:
     create: false
     name: db-data
     size: 2Gi
+    subPath: null
 
 api:
   auth:
