@@ -10,7 +10,9 @@ spec:
   resources:
     requests:
       storage: "{{ .Values.database.volumeClaim.size }}"
-  storageClassName: "{{ .Values.database.volumeClaim.class }}"
+  {{- with .Values.database.volumeClaim.class }}
+  storageClassName: "{{ . }}"
+  {{- end }}
 {{- end }}
 {{- if .Values.api.volumeClaim.create }}
 ---
@@ -24,6 +26,8 @@ spec:
   resources:
     requests:
       storage: "{{ .Values.api.volumeClaim.size }}"
-  storageClassName: "{{ .Values.api.volumeClaim.class }}"
+  {{- with .Values.api.volumeClaim.class }}
+  storageClassName: "{{ . }}"
+  {{- end }}
 {{- end }}
 

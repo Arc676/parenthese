@@ -19,7 +19,7 @@ api:
     allowPasswords: true
     oidc:
       enabled: false
-      requireVerifiedEmail: false
+      requireVerifiedEmail: true
       secret:
         name: null
         idKey: clientID
@@ -28,17 +28,12 @@ api:
         nameKey: provider
         redirectKey: redirect
   dbUrl: db
-  hostnames: []
   image:
     name: ghcr.io/iliesallali/parenthese-api
     tag: null
-  jwt:
-    expiry: 7d
-    treeExpiry: 24h
-    secret:
-      name: null
-      secretKey: secret
-  replicas: 1
+  jwtSecret:
+    name: null
+    secretKey: secret
   volumeClaim:
     class: null
     create: false

@@ -5,7 +5,9 @@ metadata:
   name: api
   namespace: "{{ .Release.Namespace }}"
 spec:
-  replicas: {{ .Values.api.replicas }}
+  replicas: 1
+  strategy:
+    type: Recreate
   selector:
     matchLabels:
       app: parenthese-api
@@ -14,6 +16,8 @@ spec:
       labels:
         app: parenthese-api
     spec:
+      securityContext:
+        fsGroup: 1000
       containers:
         - name: api
           image: >-
@@ -80,8 +84,8 @@ spec:
             - name: JWT_SECRET
               valueFrom:
                 secretKeyRef:
-                  name: "{{ .Values.api.jwt.secret.name }}"
-                  key: "{{ .Values.api.jwt.secret.secretKey }}"
+                  name: "{{ .Values.api.jwtSecret.name }}"
+                  key: "{{ .Values.api.jwtSecret.secretKey }}"
 
             {{- with .Values.api.extraEnv -}}
             {{- . | toYaml | nindent 12 }}
