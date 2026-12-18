@@ -90,6 +90,10 @@ spec:
             {{- with .Values.api.extraEnv -}}
             {{- . | toYaml | nindent 12 }}
             {{- end }}
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 4000
           volumeMounts:
             - name: data
               mountPath: /app/storage/media
