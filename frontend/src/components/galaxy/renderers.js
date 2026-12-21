@@ -8,6 +8,7 @@ import {
   MAX_ORBIT_MEDIAS, ORBIT_MEDIA_SIZE,
   COLORS, NO_PHOTO_ICON_SCALE, NODE_LABEL_Y, NODE_LABEL_LINE,
   LOD_SHADOW_MIN_SCALE, LOD_DETAIL_MIN_SCALE, LOD_LABEL_FADE_IN, LOD_LABEL_FADE_OUT, CULL_MARGIN,
+  SIB_STRAIGHT_DX,
 } from './constants'
 import { getEntranceProgress, drawPartialBezier } from './utils'
 import { fitNickname, wrapSurname } from '../../utils/nickname.js'
@@ -89,7 +90,6 @@ const GHOST = { color: token('a500'), dash: [5, 4], wash: withAlpha('bg', 0.55),
 const GHOST_LABELS = { draft: () => t('Brouillon'), sent: () => t('En attente'), pending: () => t('Proposé') }
 const BUS_DY = 100
 const SIB_R = 24
-const SIB_STRAIGHT_DX = SIB_R * 2
 
 const RAIL_STEP = 6
 function busY(lift, sy) {

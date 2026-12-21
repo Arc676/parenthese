@@ -61,3 +61,4 @@ export const COLORS = {
   placeholderBorder: token('tree-canvas-unknown-border'),
   placeholderFill: token('line'),
 }
+export const SIB_STRAIGHT_DX = 48
