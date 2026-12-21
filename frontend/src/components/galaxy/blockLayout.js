@@ -1,4 +1,5 @@
 import { computeLayout, componentOrderPerGen, chainGap } from './elkLayout'
+import { SIB_STRAIGHT_DX } from './constants'
 
 const NODE_SPACING = 30
 const FAMILY_GAP = 60
@@ -7,6 +8,7 @@ const RENVOI_FAR_PX = 1440
 const PARENT_SHIFT_PX = 400
 const RESERVE_PX = 400
 const SIDE_SWITCH_PX = 1440
+const SECOND_TRY_MAX = 300
 
 export function filCroiseAutreFamille(nodes, childrenOfUnion, spouseKeysOf, u, c) {
   const byIdLocal = new Map(nodes.map(n => [n.id, n]))
@@ -44,10 +46,45 @@ const extentOf = (rows) => {
 }
 const overlaps = (l, r, list, gap) => list.some(([a, b]) => l < b + gap && r > a - gap)
 
+// Géométrie de traceSibship (renderers.js) : tronc sous l'union, ligne de fratrie, descente sur chaque enfant.
+export function crossedLines(result) {
+  const byId = new Map(result.children.map(n => [n.id, n]))
+  const cx = (n) => n.x + n.width / 2
+  const families = new Map()
+  let count = 0
+  for (const e of result.edges) {
+    if (e._renvoi) { count++; continue }
+    const u = byId.get(e.sources[0]), k = byId.get(e.targets[0])
+    if (!u || !k) continue
+    if (!families.has(u.id)) families.set(u.id, { gen: u._generation, x: cx(u), lift: u._railLift || 0, kids: [], l: cx(u), r: cx(u) })
+    const f = families.get(u.id)
+    f.kids.push(cx(k))
+    if (Math.abs(cx(k) - f.x) >= SIB_STRAIGHT_DX) { f.l = Math.min(f.l, cx(k)); f.r = Math.max(f.r, cx(k)) }
+  }
+  const byRow = new Map()
+  for (const f of families.values()) { if (!byRow.has(f.gen)) byRow.set(f.gen, []); byRow.get(f.gen).push(f) }
+  const under = (x, f) => x > f.l + 1 && x < f.r - 1
+  for (const row of byRow.values()) {
+    for (const high of row) for (const low of row) {
+      if (high.lift <= low.lift) continue
+      if (under(low.x, high)) count++
+      count += high.kids.filter(x => under(x, low)).length
+    }
+  }
+  return count
+}
+
 export function computeBlockLayout(graphData, referenceId = null) {
+  const direct = settleSides(graphData, referenceId, false)
+  if (!direct._switched || graphData.persons.length > SECOND_TRY_MAX) return direct
+  const reserved = settleSides(graphData, referenceId, true)
+  return crossedLines(reserved) < crossedLines(direct) ? reserved : direct
+}
+
+function settleSides(graphData, referenceId, reserveFirst) {
   const forced = new Map()
   const learnedTurn = new Map()
-  let result = layoutOnce(graphData, referenceId, forced, learnedTurn)
+  let result = layoutOnce(graphData, referenceId, forced, learnedTurn, reserveFirst)
   for (let pass = 0; pass < 4 && result._inlaws?.length; pass++) {
     const byId = new Map(result.children.map(n => [n.id, n]))
     const persons = result.children.filter(n => n._type === 'person')
@@ -60,12 +97,12 @@ export function computeBlockLayout(graphData, referenceId = null) {
       if (want !== side && forced.get(anchorId) !== want) { forced.set(anchorId, want); changed = true }
     }
     if (!changed) break
-    result = layoutOnce(graphData, referenceId, forced, learnedTurn)
+    result = layoutOnce(graphData, referenceId, forced, learnedTurn, reserveFirst)
   }
   return result
 }
 
-function layoutOnce(graphData, referenceId, forcedSide, learnedTurn) {
+function layoutOnce(graphData, referenceId, forcedSide, learnedTurn, reserveFirst) {
   const result = computeLayout(graphData, referenceId)
   const nodes = result.children
   const byId = new Map(nodes.map(n => [n.id, n]))
@@ -274,6 +311,7 @@ function layoutOnce(graphData, referenceId, forcedSide, learnedTurn) {
   }
   const inlaws = []
   const reserves = new Map()
+  let switched = false
 
   const chainsOf = (members) => new Set([...members].map(m => chainOf.get(m)).filter(Boolean))
   const unplace = (members) => { for (const ch of chainsOf(members)) placed.delete(ch) }
@@ -458,6 +496,7 @@ function layoutOnce(graphData, referenceId, forcedSide, learnedTurn) {
       reserveAbove(trial, rowX)
       for (const p of built) {
         if (chain.length !== 3) break
+        if (reserveFirst && attempt < 3 && lineage.has(p.anchorId)) continue
         const ideal = idealOf(p, rowX)
         const x = pushHybrid(p.block.rows, ideal, trial, p.side, FAMILY_GAP)
         const other = -p.side
@@ -465,6 +504,7 @@ function layoutOnce(graphData, referenceId, forcedSide, learnedTurn) {
         const idealOther = ideal + (offsets.get(mirrored) - offsets.get(p.anchorId))
         const xOther = pushHybrid(p.block.rows, idealOther, trial, other, FAMILY_GAP)
         if (Math.abs(xOther - idealOther) + SIDE_SWITCH_PX < Math.abs(x - ideal)) {
+          if (lineage.has(p.anchorId)) switched = true
           p.side = other
           orient(chain, mirrored, other)
           offsets = chainOffsets(chain)
@@ -924,6 +964,7 @@ function layoutOnce(graphData, referenceId, forcedSide, learnedTurn) {
   }
 
   result._inlaws = inlaws
+  result._switched = switched
 
   return result
 }

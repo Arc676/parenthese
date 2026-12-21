@@ -60,6 +60,7 @@ Les grandes règles :
 Le détail :
 - **Un seul arbre.** Une belle-famille (parents, fratrie, ancêtres du conjoint) se colle au conjoint en poussant les voisins, jamais posée dans un trou ailleurs. Le conjoint est tourné vers l'extérieur de sa fratrie, pour que sa famille ne passe pas au-dessus des frères et sœurs.
 - **Réservation.** Quand les générations suivantes, construites avant, prennent la place d'une belle-famille au-dessus de son conjoint, la place est réservée et le bloc de l'enfant refait (trois fois au plus). Une rangée d'ancêtres se lit ainsi dans l'ordre des lignées, sans fil qui en croise un autre. La fratrie du conjoint a la même réserve sur sa rangée (archétype `sablier-fratrie-conjoint`).
+- **Réserver avant de basculer.** Une belle-famille repoussée trop loin de son conjoint peut passer de l'autre côté du couple (`SIDE_SWITCH_PX`). Pour la lignée, cette bascule prenait effet avant la réservation : la famille d'une grand-mère changeait de côté, et celle du grand-père partait au bout de la rangée, derrière l'autre branche. Quand une telle bascule a lieu, le placement est calculé une seconde fois en réservant d'abord, et on garde celui des deux dont les fils se croisent le moins (`crossedLines`). Une vue de plus de 300 personnes (`SECOND_TRY_MAX`) garde le premier calcul, le second y coûterait trop cher (archétype `grand-pere-paternel`).
 - **Débord.** Un enfant dont le bloc déborde de son côté, sur sa rangée ou au-dessus, va au bout de sa fratrie de ce côté (`belle-famille-arriere-petit-fils`).
 - **Sablier.** Un couple seul sous ses parents, dont le conjoint amène les siens, glisse avec ses descendants à mi-chemin entre ses deux couples de parents, si le trajet est libre et vaut au moins deux écarts de famille.
 - **Portée.** Réservation et sablier valent pour les ancêtres de la référence et ceux de ses descendants ; ailleurs, refaire des blocs coûterait cher pour rien.
@@ -115,7 +116,7 @@ Les défauts dessinés sont ceux du banc : invariants (`invariants.mjs`), défau
 
 ## Coût
 
-Une vue avec sentiers demande plusieurs placements complets : un pour la vue, un par essai de lignée dans `keepTrails` (un même ensemble de personnes n'est calculé qu'une fois), un pour la vue finale. Chacun peut refaire le calcul jusqu'à cinq fois pour le côté des belles-familles, et chaque passe recalcule aussi les X de `computeLayout` qui ne servent pas.
+Une vue avec sentiers demande plusieurs placements complets : un pour la vue, un par essai de lignée dans `keepTrails` (un même ensemble de personnes n'est calculé qu'une fois), un pour la vue finale. Chacun peut refaire le calcul jusqu'à cinq fois pour le côté des belles-familles, et chaque passe recalcule aussi les X de `computeLayout` qui ne servent pas. Une bascule dans la lignée double ce calcul, jusqu'à 300 personnes.
 
 Le calcul tourne dans un worker (`layoutClient.js`, `layoutWorker.js`, `viewLayout.js`) : la page reste fluide pendant qu'un grand arbre se place, et une nouvelle vue annule le calcul en cours. `coupleBarMeta` et `componentOrderPerGen`, calculés dans le worker, sont rendus à la page avec le résultat (`restoreLayoutState`).
 

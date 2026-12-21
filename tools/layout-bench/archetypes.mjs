@@ -236,4 +236,18 @@ export const archetypes = [
       filiations: [D('Kid', 'M'), D('Kid', 'F'), D('M', 'GF'), D('F', 'GM2'), D('GM2', 'AGM2'), L('GF', 'uGF'), D('GFp', 'AA', 1), D('Tante', 'AA', 2), D('GFm', 'BB'), D('BB', 'CC')],
     },
   },
+  {
+    slug: 'grand-pere-paternel',
+    note: "Comme quatre-grands-parents, avec les frères et sœurs de GA, d'Ap et d'Am : les parents de GA restent au-dessus de lui, à gauche des parents de GB, et ne passent pas derrière ceux de GC et GD (signalé par un utilisateur le 06/12).",
+    reference: 'Kid',
+    graph: {
+      persons: ids(['Kid', 'F', 'M', 'GA', 'GB', 'GC', 'GD', 'Ap', 'Am', 'Bp', 'Bm', 'Cp', 'Cm', 'Dp', 'Dm', 'App', 'Bpp', 'Bp3', 'Bmm', 'Dpp', 'Dpm', 'Dp3', 'Dp4', 'Amm', 'Ap2', 'A2', 'Am2', 'Am3', 'Am4']),
+      unions: [U('uFM', 'F', 'M'), U('uAB', 'GA', 'GB'), U('uDC', 'GD', 'GC'), U('uA', 'Ap', 'Am'), U('uB', 'Bp', 'Bm'), U('uC', 'Cp', 'Cm'), U('uD', 'Dp', 'Dm'), U('uDp', 'Dpp', 'Dpm')],
+      filiations: [
+        L('Kid', 'uFM'), L('F', 'uAB'), L('M', 'uDC'), L('GA', 'uA', 1), L('A2', 'uA', 2), L('GB', 'uB'), L('GC', 'uC'), L('GD', 'uD'),
+        D('Ap', 'App', 1), D('Ap2', 'App', 2), D('Am', 'Amm', 1), D('Am2', 'Amm', 2), D('Am3', 'Amm', 3), D('Am4', 'Amm', 4),
+        D('Bp', 'Bpp'), D('Bpp', 'Bp3'), D('Bm', 'Bmm'), L('Dp', 'uDp'), D('Dpp', 'Dp3'), D('Dpm', 'Dp4'),
+      ],
+    },
+  },
 ]
